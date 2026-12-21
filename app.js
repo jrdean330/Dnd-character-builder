@@ -62,6 +62,7 @@ const fallbackSpeciesCatalog = {
 let speciesCatalog = fallbackSpeciesCatalog;
 let speciesOptions = Object.keys(speciesCatalog);
 let speciesSourceIndex = null;
+let speciesDetails = null;
 let optionCatalog = null;
 let spellCatalog = null;
 let classCatalog = null;
@@ -88,18 +89,19 @@ async function loadSpeciesCatalog(){
 }
 async function loadOptionCatalogs(){
  try{
-  const [options,base,part1,part2,classes,skills]=await Promise.all([
+  const [options,base,part1,part2,classes,skills,speciesData]=await Promise.all([
    fetch(`data/catalog/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}-part1.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}-part2.json`,{cache:"no-cache"}),
    fetch(`data/classes/${state.edition}.json`,{cache:"no-cache"}),
-   fetch(`data/skills/${state.edition}.json`,{cache:"no-cache"})
+   fetch(`data/skills/${state.edition}.json`,{cache:"no-cache"}),
+   fetch(`data/species/details-${state.edition}.json`,{cache:"no-cache"})
   ]);
-  if(!options.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!skills.ok) throw new Error("Option data unavailable");
+  if(!options.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!skills.ok||!speciesData.ok) throw new Error("Option data unavailable");
   optionCatalog=await options.json();
   const [baseData,one,two]=await Promise.all([base.json(),part1.json(),part2.json()]);
-  classCatalog=await classes.json(); skillCatalog=await skills.json();
+  classCatalog=await classes.json(); skillCatalog=await skills.json(); speciesDetails=await speciesData.json();
   const all=new Map();
   [...(baseData.spells||[]),...(one.spells||[]),...(two.spells||[])].forEach(sp=>all.set(sp.name+"|"+sp.source,sp));
   spellCatalog={count:all.size,spells:[...all.values()].sort((a,b)=>a.name.localeCompare(b.name))};
@@ -114,6 +116,14 @@ function selectOptions(items,selected,placeholder){
 }
 function speciesVariantOptions(name){return speciesCatalog[name]||[];}
 function speciesLabel(name,variant){return variant?name+" — "+variant:name;}
+function speciesDetailMarkup(){
+ if(!state.species||!speciesDetails)return "<p>Select a species to see its source entries and traits.</p>";
+ const records=(speciesDetails.races||[]).filter(x=>x.name===state.species);
+ const lineages=(speciesDetails.lineages||[]).filter(x=>x.raceName===state.species);
+ const chosen=state.speciesVariant?lineages.filter(x=>x.name===state.speciesVariant.split(" · ")[0]):[];
+ const render=r=>`<div class="species-source-card"><strong>${r.name} · ${r.source}</strong><span>Size: ${(r.size||[]).join("/")||"—"} · Speed: ${typeof r.speed==="object"?Object.entries(r.speed).map(([k,v])=>k+" "+v+" ft.").join(", "):r.speed||"—"}</span><ul>${(r.entries||[]).map(e=>e.name?`<li><b>${e.name}</b></li>`:"").join("")}</ul></div>`;
+ return `<p>Source records: ${records.length} · Lineage records: ${lineages.length}</p>${(chosen.length?chosen:records).map(render).join("")}`;
+}
 const speciesInfo = {Aasimar:"Celestial heritage with lineage traits to explore.",Dragonborn:"Draconic heritage with ancestry, resistance, and breath-weapon options.",Dwarf:"Dwarven heritage with resilience and sensory traits.",Elf:"Elven heritage with keen senses and lineage traits.",Gnome:"Gnomish heritage with magical or mental resilience.",Goliath:"Giant ancestry with physical and giant-related traits.",Halfling:"Small folk heritage with luck and nimble traits.",Human:"Versatile humanoid heritage with edition-specific options.",Orc:"Orcish heritage with endurance and mobility traits.",Tiefling:"Fiendish heritage with legacy and innate-magic options."};
 const classInfo = {Artificer:"A magical inventor who uses tools, infusions, and Intelligence.",Barbarian:"A durable martial combatant whose Rage shapes their fighting style.",Bard:"A Charisma-based performer and spellcaster with broad skills.",Cleric:"A divine spellcaster whose domain shapes their abilities.",Druid:"A nature-focused spellcaster with primal magic and transformation.",Fighter:"A weapon specialist with strong combat foundations.",Monk:"A mobile martial artist commonly focused on Dexterity and Wisdom.",Paladin:"A martial champion combining weapons, resilience, and divine magic.",Ranger:"A martial explorer combining weapon skill and nature magic.",Rogue:"A skill specialist built around precision and Sneak Attack.",Sorcerer:"A Charisma-based spellcaster with innate magic.",Warlock:"A Charisma-based spellcaster whose power comes through a pact.",Wizard:"An Intelligence-based spellcaster who studies arcane magic."};
 const classes = ["Artificer","Barbarian","Bard","Cleric","Druid","Fighter","Monk","Paladin","Ranger","Rogue","Sorcerer","Warlock","Wizard"];
@@ -177,7 +187,7 @@ function renderPanel(panel){
 <div class="form-row"><div class="panel-card"><h3>Skills & Proficiencies</h3><p>Skill choices and proficiency bonuses will appear here as your character is built.</p></div><div class="panel-card"><h3>Attacks & Equipment</h3><p>Weapons, attack bonuses, damage, armor, and inventory will appear here as equipment is selected.</p></div></div>
 <div class="panel-card"><h3>Features & Traits</h3><p>${state.species||state.characterClass?"Your selected options will be summarized here as rules data is connected.":"Choose a species and class to begin building your features and traits."}</p></div>
 <div class="sheet-inline-grid">
- <details class="sheet-inline-section"><summary>Species & Traits</summary><p>${state.species?speciesLabel(state.species,state.speciesVariant):"Choose your species and lineage in the sheet controls above."}</p><p>${state.species?speciesInfo[state.species]||"Species traits will be displayed here as the rules data is connected.":"Your selected species traits will be collected here."}</p></details>
+ <details class="sheet-inline-section"><summary>Species & Traits</summary><p>${state.species?speciesLabel(state.species,state.speciesVariant):"Choose your species and lineage in the sheet controls above."}</p><p>${state.species?speciesInfo[state.species]||"Sourcebook species records are loaded below.":"Your selected species traits will be collected here."}</p>${speciesDetailMarkup()}</details>
  <details class="sheet-inline-section"><summary>Class & Features</summary><p>${classCatalog?.classes?.length||0} class records and ${classCatalog?.classes?.reduce((n,x)=>n+x.subclasses.length,0)||0} subclass records loaded for this ruleset.</p><div class="field"><label for="subclassChoice">${classCatalog?.classes?.find(x=>x.name===state.characterClass)?.subclassTitle||"Subclass"}</label><select id="subclassChoice" ${state.characterClass?"":"disabled"}><option value="">Choose subclass…</option>${selectOptions(classCatalog?.classes?.find(x=>x.name===state.characterClass)?.subclasses||[],state.subclass,"Choose subclass…")}</select></div><p>${classCatalog?.classes?.find(x=>x.name===state.characterClass)?.hitDie?"Hit Die: d"+classCatalog.classes.find(x=>x.name===state.characterClass).hitDie:"Select a class above to view its progression data."}</p></details>
  <details class="sheet-inline-section"><summary>Backgrounds</summary><p>Choose from ${optionCatalog?.counts.backgrounds||0} backgrounds indexed for this ruleset.</p><select id="backgroundChoice"><option value="">Choose background…</option>${selectOptions(optionCatalog?.backgrounds,state.background,"Choose background…")}</select></details>
  <details class="sheet-inline-section"><summary>Skills & Saving Throws</summary><p>Skill proficiencies, saving throw proficiencies, tools, and languages will be managed here without leaving the character sheet.</p><p>${skillCatalog?.skills?.length||0} skill references loaded. Select your proficiencies.</p><div class="form-row">${(skillCatalog?.skills||[]).map(x=>`<label class="inline-choice"><input type="checkbox" data-skill-choice value="${x.name}" ${state.skillProficiencies.includes(x.name)?"checked":""}> ${x.name} (${(x.ability||"").toUpperCase()})</label>`).join("")}</div></details>
