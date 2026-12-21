@@ -111,8 +111,15 @@ async function loadOptionCatalogs(){
   return true;
  }catch(error){console.warn("Some option catalogs could not be loaded.",error);return false;}
 }
+function escapeHtml(value){return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function renderSelectedChoices(values,kind){
- return (values||[]).map(name=>'<p>'+name.replace(/&/g,"&amp;").replace(/</g,"&lt;")+' <button type="button" data-remove-'+kind+'="'+name.replace(/"/g,"&quot;")+'">Remove</button></p>').join("");
+ const sourceList=kind==="spell"?(spellCatalog?.spells||[]):kind==="feat"?(optionCatalog?.feats||[]):(optionCatalog?.items||[]);
+ return (values||[]).map(name=>{
+  const record=sourceList.find(x=>x.name===name);
+  const detail=kind==="spell"&&record?[`Level ${record.level===0?"Cantrip":record.level}`,record.school,record.time?.[0]?.number?record.time[0].number+" "+record.time[0].unit:"",record.range?.distance?.amount?record.range.distance.amount+" "+record.range.distance.type:""].filter(Boolean).join(" · "):kind==="feat"&&record?[`Source: ${record.source||"—"}`,record.prerequisite?.length?"Prerequisite: "+JSON.stringify(record.prerequisite):""].filter(Boolean).join(" · "):kind==="item"&&record?[`Source: ${record.source||"—"}`,record.type,record.rarity,record.reqAttune?"Attunement: "+record.reqAttune:""].filter(Boolean).join(" · "):"";
+  const safe=escapeHtml(name);
+  return `<div class="selected-choice"><strong>${safe}</strong>${detail?`<small>${escapeHtml(detail)}</small>`:""} <button type="button" data-remove-${kind}="${safe}">Remove</button></div>`;
+ }).join("");
 }
 function selectOptions(items,selected,placeholder){
  return `<option value="">${placeholder}</option>${(items||[]).map(x=>{const name=typeof x==="string"?x:x.name;const source=typeof x==="string"?"":` · ${x.source||""}`;return `<option value="${name.replace(/&/g,"&amp;").replace(/"/g,"&quot;")}" ${selected===name?"selected":""}>${name}${source}</option>`;}).join("")}`;
