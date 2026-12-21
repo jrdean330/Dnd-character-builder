@@ -28,3 +28,5 @@
 .species-source-card strong,.species-source-card span{display:block;font-size:12px;margin-bottom:5px}
 .species-source-card span{color:var(--muted)}
 .species-source-card ul{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--muted)}
+
+.selected-choice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px solid #46515e;padding:9px 0;font-size:12px}.selected-choice strong{color:var(--text);font-weight:650}.selected-choice small{flex-basis:100%;color:var(--muted);line-height:1.45}.selected-choice button{margin-left:auto}
