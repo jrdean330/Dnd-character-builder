@@ -93,7 +93,7 @@ const $ = id => document.getElementById(id);
 function modifier(score){return Math.floor((Number(score)-10)/2)}
 function modText(score){if(score===null||score===undefined||score==="")return "—";const m=modifier(score);return (m>=0?"+":"")+m}
 function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2300)}
-function selectGroup(container, selector, key){$(container).querySelectorAll(selector).forEach(btn=>btn.addEventListener("click",()=>{state[key]=btn.dataset.value;if(key==="method"&&state.method==="standard")state.scores={STR:null,DEX:null,CON:null,INT:null,WIS:null,CHA:null};$(container).querySelectorAll(selector).forEach(x=>x.classList.toggle("selected",x===btn))}))}
+function selectGroup(container, selector, key){$(container).querySelectorAll(selector).forEach(btn=>btn.addEventListener("click",()=>{state[key]=btn.dataset.value;if(key==="method"&&(state.method==="standard"||state.method==="pointbuy"))state.scores={STR:null,DEX:null,CON:null,INT:null,WIS:null,CHA:null};$(container).querySelectorAll(selector).forEach(x=>x.classList.toggle("selected",x===btn))}))}
 selectGroup("editionChoices",".choice-card","edition");
 selectGroup("methodChoices",".method-choice","method");
 document.querySelectorAll("#editionChoices [data-value]").forEach(b=>b.classList.toggle("selected",b.dataset.value===state.edition));
@@ -146,7 +146,6 @@ function renderPanel(panel){
 <div class="form-row"><div class="panel-card"><h3>Skills & Proficiencies</h3><p>Skill choices and proficiency bonuses will appear here as your character is built.</p></div><div class="panel-card"><h3>Attacks & Equipment</h3><p>Weapons, attack bonuses, damage, armor, and inventory will appear here as equipment is selected.</p></div></div>
 <div class="panel-card"><h3>Features & Traits</h3><p>${state.species||state.characterClass?"Your selected options will be summarized here as rules data is connected.":"Choose a species and class to begin building your features and traits."}</p></div>
 <div class="sheet-inline-grid">
- <details class="sheet-inline-section"><summary>Ability Scores & Modifiers</summary><p>Assign your scores directly on the sheet above. Current generation method: ${labels[state.method]}.</p>${scoreCards()}</details>
  <details class="sheet-inline-section"><summary>Species & Traits</summary><p>${state.species?speciesLabel(state.species,state.speciesVariant):"Choose your species and lineage in the sheet controls above."}</p><p>${state.species?speciesInfo[state.species]||"Species traits will be displayed here as the rules data is connected.":"Your selected species traits will be collected here."}</p></details>
  <details class="sheet-inline-section"><summary>Class & Features</summary><p>${state.characterClass?classInfo[state.characterClass]:"Choose your class in the sheet controls above."}</p><p>Class features and subclass choices will be listed here as they are selected.</p></details>
  <details class="sheet-inline-section"><summary>Skills & Saving Throws</summary><p>Skill proficiencies, saving throw proficiencies, tools, and languages will be managed here without leaving the character sheet.</p></details>
