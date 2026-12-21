@@ -7,7 +7,7 @@ try {
   }
 } catch (_) {}
 const labels = { rolled: "Rolled stats", standard: "Standard Array", pointbuy: "Point Buy", custom: "Custom / House Rules" };
-const speciesCatalog = {
+const fallbackSpeciesCatalog = {
  "Aasimar":["Aasimar"],
  "Dragonborn":["Chromatic","Gem","Metallic","Draconblood","Ravenite"],
  "Dwarf":["Hill Dwarf","Mountain Dwarf","Duergar"],
@@ -59,7 +59,29 @@ const speciesCatalog = {
  "Yuan-ti":["Yuan-ti"],
  "Warforged":["Warforged"]
 };
-const speciesOptions = Object.keys(speciesCatalog);
+let speciesCatalog = fallbackSpeciesCatalog;
+let speciesOptions = Object.keys(speciesCatalog);
+let speciesSourceIndex = null;
+async function loadSpeciesCatalog(){
+ try {
+  const response = await fetch(`data/species/${state.edition}.json`, {cache:"no-cache"});
+  if(!response.ok) throw new Error("Species index unavailable");
+  speciesSourceIndex = await response.json();
+  const grouped = {};
+  for(const race of speciesSourceIndex.races||[]){
+   if(!grouped[race.name]) grouped[race.name] = new Set();
+   for(const variant of race.subraces||[]){
+    grouped[race.name].add(`${variant.name} · ${variant.source}`);
+   }
+  }
+  speciesCatalog = Object.fromEntries(Object.keys(grouped).sort((a,b)=>a.localeCompare(b)).map(name=>[name,[...grouped[name]].sort((a,b)=>a.localeCompare(b))]));
+  speciesOptions = Object.keys(speciesCatalog);
+  return true;
+ } catch(error) {
+  console.warn("Using starter species list; source index could not be loaded.", error);
+  return false;
+ }
+}
 function speciesVariantOptions(name){return speciesCatalog[name]||[];}
 function speciesLabel(name,variant){return variant?name+" — "+variant:name;}
 const speciesInfo = {Aasimar:"Celestial heritage with lineage traits to explore.",Dragonborn:"Draconic heritage with ancestry, resistance, and breath-weapon options.",Dwarf:"Dwarven heritage with resilience and sensory traits.",Elf:"Elven heritage with keen senses and lineage traits.",Gnome:"Gnomish heritage with magical or mental resilience.",Goliath:"Giant ancestry with physical and giant-related traits.",Halfling:"Small folk heritage with luck and nimble traits.",Human:"Versatile humanoid heritage with edition-specific options.",Orc:"Orcish heritage with endurance and mobility traits.",Tiefling:"Fiendish heritage with legacy and innate-magic options."};
@@ -76,7 +98,7 @@ selectGroup("editionChoices",".choice-card","edition");
 selectGroup("methodChoices",".method-choice","method");
 document.querySelectorAll("#editionChoices [data-value]").forEach(b=>b.classList.toggle("selected",b.dataset.value===state.edition));
 document.querySelectorAll("#methodChoices [data-value]").forEach(b=>b.classList.toggle("selected",b.dataset.value===state.method));
-$("continueButton").addEventListener("click",()=>{ $("welcomeScreen").classList.add("hidden");$("sheetScreen").classList.remove("hidden");$("rulesetPill").textContent=state.edition+" RULES";$("characterName").value=state.characterName||"";renderPanel("overview");window.scrollTo(0,0)});
+$("continueButton").addEventListener("click",async()=>{await loadSpeciesCatalog();$("welcomeScreen").classList.add("hidden");$("sheetScreen").classList.remove("hidden");$("rulesetPill").textContent=state.edition+" RULES";$("characterName").value=state.characterName||"";renderPanel("overview");window.scrollTo(0,0)});
 $("homeLink").addEventListener("click",e=>{e.preventDefault();$("sheetScreen").classList.add("hidden");$("welcomeScreen").classList.remove("hidden");window.scrollTo(0,0)});
 $("changeSetupButton").addEventListener("click",()=>{$("sheetScreen").classList.add("hidden");$("welcomeScreen").classList.remove("hidden");window.scrollTo(0,0)});
 
