@@ -1,4 +1,4 @@
-const state = { edition: "2014", method: "rolled", panel: "overview", scores: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 }, species: "", speciesVariant: "", characterClass: "", characterName: "", background:"", feat:"", spell:"", item:"", subclass:"", skillProficiencies:[], characterLevel:1 };
+const state = { edition: "2014", method: "rolled", panel: "overview", scores: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 }, species: "", speciesVariant: "", characterClass: "", characterName: "", background:"", feat:"", spell:"", item:"", subclass:"", subclassSource:"", skillProficiencies:[], characterLevel:1 };
 try {
   const saved = JSON.parse(localStorage.getItem("dnd-architect-draft") || "null");
   if (saved && typeof saved === "object") {
@@ -134,11 +134,15 @@ function selectedClassFeatures(){
  const all=(classCatalog.featureFiles||[]).flatMap(file=>file.classFeature||[]);
  return all.filter(x=>x.className===cl.name&&x.classSource===cl.source&&Number(x.level)<=Number(state.characterLevel||1));
 }
+function subclassSelectOptions(){
+ const cl=selectedClassRecord();
+ return `<option value="">Choose subclass…</option>${(cl?.subclasses||[]).map(x=>{const value=x.name+"|"+x.source;return `<option value="${value.replace(/&/g,"&amp;").replace(/"/g,"&quot;")}" ${state.subclass===x.name&&state.subclassSource===x.source?"selected":""}>${x.name} · ${x.source}</option>`;}).join("")}`;
+}
 function selectedSubclassFeatures(){
  const cl=selectedClassRecord();
  if(!cl||!state.subclass)return [];
  const all=(classCatalog.featureFiles||[]).flatMap(file=>file.subclassFeature||[]);
- return all.filter(x=>x.className===cl.name&&x.classSource===cl.source&&x.subclassShortName===state.subclass&&Number(x.level)<=Number(state.characterLevel||1));
+ return all.filter(x=>x.className===cl.name&&x.classSource===cl.source&&x.subclassShortName===state.subclass&&x.subclassSource===state.subclassSource&&Number(x.level)<=Number(state.characterLevel||1));
 }
 function speciesVariantOptions(name){return speciesCatalog[name]||[];}
 function speciesLabel(name,variant){return variant?name+" — "+variant:name;}
@@ -215,7 +219,7 @@ function renderPanel(panel){
 <div class="panel-card"><h3>Features & Traits</h3><p>${state.species||state.characterClass?"Your selected options will be summarized here as rules data is connected.":"Choose a species and class to begin building your features and traits."}</p></div>
 <div class="sheet-inline-grid">
  <details class="sheet-inline-section"><summary>Species & Traits</summary><p>${state.species?speciesLabel(state.species,state.speciesVariant):"Choose your species and lineage in the sheet controls above."}</p><p>${state.species?speciesInfo[state.species]||"Sourcebook species records are loaded below.":"Your selected species traits will be collected here."}</p>${speciesDetailMarkup()}</details>
- <details class="sheet-inline-section"><summary>Class & Features</summary><p>${classCatalog?.classes?.length||0} class records and ${classCatalog?.classes?.reduce((n,x)=>n+x.subclasses.length,0)||0} subclass records loaded for this ruleset.</p><div class="field"><label for="subclassChoice">${selectedClassRecord()?.subclassTitle||"Subclass"}</label><select id="subclassChoice" ${state.characterClass?"":"disabled"}><option value="">Choose subclass…</option>${selectOptions(selectedClassRecord()?.subclasses||[],state.subclass,"Choose subclass…")}</select></div><p>${selectedClassRecord()?.hitDie?"Hit Die: d"+selectedClassRecord().hitDie:"Select a class above to view its progression data."}</p></details>
+ <details class="sheet-inline-section"><summary>Class & Features</summary><p>${classCatalog?.classes?.length||0} class records and ${classCatalog?.classes?.reduce((n,x)=>n+x.subclasses.length,0)||0} subclass records loaded for this ruleset.</p><div class="field"><label for="subclassChoice">${selectedClassRecord()?.subclassTitle||"Subclass"}</label><select id="subclassChoice" ${state.characterClass?"":"disabled"}><option value="">Choose subclass…</option>${subclassSelectOptions()}</select></div><p>${selectedClassRecord()?.hitDie?"Hit Die: d"+selectedClassRecord().hitDie:"Select a class above to view its progression data."}</p></details>
  <details class="sheet-inline-section"><summary>Backgrounds</summary><p>Choose from ${optionCatalog?.counts.backgrounds||0} backgrounds indexed for this ruleset.</p><select id="backgroundChoice"><option value="">Choose background…</option>${selectOptions(optionCatalog?.backgrounds,state.background,"Choose background…")}</select></details>
  <details class="sheet-inline-section"><summary>Skills & Saving Throws</summary><p>Skill proficiencies, saving throw proficiencies, tools, and languages will be managed here without leaving the character sheet.</p><p>${skillCatalog?.skills?.length||0} skill references loaded. Select your proficiencies.</p><div class="form-row">${(skillCatalog?.skills||[]).map(x=>`<label class="inline-choice"><input type="checkbox" data-skill-choice value="${x.name}" ${state.skillProficiencies.includes(x.name)?"checked":""}> ${x.name} (${(x.ability||"").toUpperCase()})</label>`).join("")}</div></details>
  <details class="sheet-inline-section"><summary>Spells & Cantrips</summary><p>${spellCatalog?.count||0} spell entries indexed. The list is filtered to the selected class where class access is identified.</p><select id="spellChoice"><option value="">Choose a spell to add…</option>${selectOptions((spellCatalog?.spells||[]).filter(x=>!x.classes?.length||!state.characterClass||x.classes.some(n=>n.toLowerCase()===state.characterClass.toLowerCase())),"","Choose a spell…")}</select><div id="selectedSpellList">${renderSelectedChoices(state.selectedSpells,"spell")}</div></details>
@@ -242,7 +246,7 @@ function renderPanel(panel){
  ["itemChoice","item"].forEach(([id,key])=>{const el=panelEl.querySelector("#"+id);if(el)el.addEventListener("change",()=>{state[key]=el.value;saveDraftSilently()})});
  ["featChoice","feat"].forEach(([id,key])=>{const el=panelEl.querySelector("#"+id);if(el)el.addEventListener("change",()=>{state[key]=el.value;saveDraftSilently()})});
  const overviewSpecies=panelEl.querySelector("#overviewSpecies");if(overviewSpecies)overviewSpecies.addEventListener("change",()=>{state.species=overviewSpecies.value;state.speciesVariant="";saveDraftSilently();renderPanel(state.panel)});
- const overviewClass=panelEl.querySelector("#overviewClass");if(overviewClass)overviewClass.addEventListener("change",()=>{state.characterClass=overviewClass.value;state.subclass="";saveDraftSilently();renderPanel(state.panel)});
+ const overviewClass=panelEl.querySelector("#overviewClass");if(overviewClass)overviewClass.addEventListener("change",()=>{state.characterClass=overviewClass.value;state.subclass="";state.subclassSource="";saveDraftSilently();renderPanel(state.panel)});
  const overviewVariant=panelEl.querySelector("#overviewVariant");if(overviewVariant)overviewVariant.addEventListener("change",()=>{state.speciesVariant=overviewVariant.value;saveDraftSilently();renderPanel(state.panel)});
  panelEl.querySelectorAll("[data-overview-score]").forEach(input=>input.addEventListener("change",()=>{const n=Number(input.value);if(input.value===""&&state.method==="standard"){state.scores[input.dataset.overviewScore]=null;renderPanel("overview");return;}if(Number.isFinite(n)&&n>=1&&n<=30&&(state.method==="rolled"||state.method==="custom"||(state.method==="standard"&&standardArray.includes(n))||(state.method==="pointbuy"&&pointBuyCosts[n]!==undefined&&pointBuySpent(input.dataset.overviewScore)+pointBuyCosts[n]<=27))){if(state.method==="standard"&&abilities.some(a=>a!==input.dataset.overviewScore&&Number(state.scores[a])===n)){toast("That number is already assigned.");renderPanel("overview");return;}state.scores[input.dataset.overviewScore]=n;renderPanel("overview");}else{input.value=state.scores[input.dataset.overviewScore];toast("Choose a valid ability score")}}));
  const species=panelEl.querySelector("#speciesSelect");if(species)species.addEventListener("change",()=>{state.species=species.value;state.speciesVariant="";renderPanel("species")});
@@ -253,10 +257,10 @@ function renderPanel(panel){
  panelEl.querySelectorAll("[data-remove-item]").forEach(el=>el.addEventListener("click",()=>{state.selectedItems=state.selectedItems.filter(x=>x!==el.dataset.removeItem);saveDraftSilently();renderPanel(state.panel)}));
  const featChoice=panelEl.querySelector("#featChoice");if(featChoice)featChoice.addEventListener("change",()=>{if(featChoice.value&&!state.selectedFeats.includes(featChoice.value))state.selectedFeats.push(featChoice.value);saveDraftSilently();renderPanel(state.panel)});
  panelEl.querySelectorAll("[data-remove-feat]").forEach(el=>el.addEventListener("click",()=>{state.selectedFeats=state.selectedFeats.filter(x=>x!==el.dataset.removeFeat);saveDraftSilently();renderPanel(state.panel)}));
- const subclassChoice=panelEl.querySelector("#subclassChoice");if(subclassChoice)subclassChoice.addEventListener("change",()=>{state.subclass=subclassChoice.value;saveDraftSilently()});
+ const subclassChoice=panelEl.querySelector("#subclassChoice");if(subclassChoice)subclassChoice.addEventListener("change",()=>{const [name,source]=subclassChoice.value.split("|");state.subclass=name||"";state.subclassSource=source||"";saveDraftSilently()});
  panelEl.querySelectorAll("[data-skill-choice]").forEach(el=>el.addEventListener("change",()=>{state.skillProficiencies=Array.from(panelEl.querySelectorAll("[data-skill-choice]:checked")).map(x=>x.value);saveDraftSilently()}));
  const levelChoice=panelEl.querySelector("#characterLevel");if(levelChoice)levelChoice.addEventListener("change",()=>{state.characterLevel=Number(levelChoice.value);saveDraftSilently();renderPanel(state.panel)});
- const classSelect=panelEl.querySelector("#classSelect");if(classSelect)classSelect.addEventListener("change",()=>{state.characterClass=classSelect.value;state.subclass="";saveDraftSilently();renderPanel(state.panel)});
+ const classSelect=panelEl.querySelector("#classSelect");if(classSelect)classSelect.addEventListener("change",()=>{state.characterClass=classSelect.value;state.subclass="";state.subclassSource="";saveDraftSilently();renderPanel(state.panel)});
  const clear=panelEl.querySelector("#clearSpecies");if(clear)clear.addEventListener("click",()=>{state.species="";state.speciesVariant="";renderPanel("species")});
  
 }
