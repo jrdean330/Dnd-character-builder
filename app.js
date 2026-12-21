@@ -143,7 +143,7 @@ function startingEquipmentGroups(){
  const cl=selectedClassRecord(),raw=cl?.startingEquipment?.defaultData||[];
  if(!raw.length)return [];
  return raw.map((group,index)=>{
-  const options=Object.entries(group||{}).filter(([key])=>/^[A-Z]$/.test(key)).map(([key,entries])=>({key,entries:Array.isArray(entries)?entries:[entries]}));
+  const options=Object.entries(group||{}).filter(([key])=>/^[A-Z]$/i.test(key)).map(([key,entries])=>({key,entries:Array.isArray(entries)?entries:[entries]}));
   return {index,options};
  }).filter(x=>x.options.length);
 }
