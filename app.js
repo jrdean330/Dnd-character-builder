@@ -190,6 +190,7 @@ function speciesSummary(name){return `<p class="section-kicker">SPECIES OVERVIEW
 function combinationSummary(){if(!state.species&&!state.characterClass)return "Choose a species and class to see an interaction overview.";if(!state.species||!state.characterClass)return "Choose both a species and class to see how their features may interact. No choice is recommended automatically.";return `${speciesLabel(state.species,state.speciesVariant)} + ${state.characterClass}: compare the species traits with the class focus (${primary[state.characterClass]}). No mechanical bonus or penalty is assumed until the edition-specific rules data is connected.`;}
 function saveDraftSilently(){try{localStorage.setItem("dnd-architect-draft",JSON.stringify(state));}catch(_){}}
 function renderPanel(panel){
+ state.panel=panel;
  const panelEl=$("sheetPanel");
  const content={
  overview:()=>header("Character Sheet","Your character sheet is the interface. Tap a section below to open its choices and details.")+`
@@ -242,11 +243,11 @@ function renderPanel(panel){
  const species=panelEl.querySelector("#speciesSelect");if(species)species.addEventListener("change",()=>{state.species=species.value;state.speciesVariant="";renderPanel("species")});
  const variant=panelEl.querySelector("#speciesVariantSelect");if(variant)variant.addEventListener("change",()=>{state.speciesVariant=variant.value;renderPanel("species")});
  const spellChoice=panelEl.querySelector("#spellChoice");if(spellChoice)spellChoice.addEventListener("change",()=>{if(spellChoice.value&&!state.selectedSpells.includes(spellChoice.value))state.selectedSpells.push(spellChoice.value);saveDraftSilently();renderPanel(state.panel)});
- panelEl.querySelectorAll("[data-remove-spell]").forEach(el=>el.addEventListener("click",()=>{state.selectedSpells=state.selectedSpells.filter(x=>x!==el.dataset.removeSpell);renderPanel("overview")}));
+ panelEl.querySelectorAll("[data-remove-spell]").forEach(el=>el.addEventListener("click",()=>{state.selectedSpells=state.selectedSpells.filter(x=>x!==el.dataset.removeSpell);saveDraftSilently();renderPanel(state.panel)}));
  const itemChoice=panelEl.querySelector("#itemChoice");if(itemChoice)itemChoice.addEventListener("change",()=>{if(itemChoice.value&&!state.selectedItems.includes(itemChoice.value))state.selectedItems.push(itemChoice.value);saveDraftSilently();renderPanel(state.panel)});
- panelEl.querySelectorAll("[data-remove-item]").forEach(el=>el.addEventListener("click",()=>{state.selectedItems=state.selectedItems.filter(x=>x!==el.dataset.removeItem);renderPanel("overview")}));
+ panelEl.querySelectorAll("[data-remove-item]").forEach(el=>el.addEventListener("click",()=>{state.selectedItems=state.selectedItems.filter(x=>x!==el.dataset.removeItem);saveDraftSilently();renderPanel(state.panel)}));
  const featChoice=panelEl.querySelector("#featChoice");if(featChoice)featChoice.addEventListener("change",()=>{if(featChoice.value&&!state.selectedFeats.includes(featChoice.value))state.selectedFeats.push(featChoice.value);saveDraftSilently();renderPanel(state.panel)});
- panelEl.querySelectorAll("[data-remove-feat]").forEach(el=>el.addEventListener("click",()=>{state.selectedFeats=state.selectedFeats.filter(x=>x!==el.dataset.removeFeat);renderPanel("overview")}));
+ panelEl.querySelectorAll("[data-remove-feat]").forEach(el=>el.addEventListener("click",()=>{state.selectedFeats=state.selectedFeats.filter(x=>x!==el.dataset.removeFeat);saveDraftSilently();renderPanel(state.panel)}));
  const subclassChoice=panelEl.querySelector("#subclassChoice");if(subclassChoice)subclassChoice.addEventListener("change",()=>{state.subclass=subclassChoice.value;saveDraftSilently()});
  panelEl.querySelectorAll("[data-skill-choice]").forEach(el=>el.addEventListener("change",()=>{state.skillProficiencies=Array.from(panelEl.querySelectorAll("[data-skill-choice]:checked")).map(x=>x.value);saveDraftSilently()}));
  const levelChoice=panelEl.querySelector("#characterLevel");if(levelChoice)levelChoice.addEventListener("change",()=>{state.characterLevel=Number(levelChoice.value);saveDraftSilently();renderPanel(state.panel)});
