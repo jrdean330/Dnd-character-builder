@@ -1,4 +1,4 @@
-const state = { edition: "2014", method: "rolled", panel: "overview", scores: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 }, species: "", speciesVariant: "", characterClass: "", characterName: "" };
+const state = { edition: "2014", method: "rolled", panel: "overview", scores: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 }, species: "", speciesVariant: "", characterClass: "", characterName: "", background:"", feat:"", spell:"", item:"" };
 try {
   const saved = JSON.parse(localStorage.getItem("dnd-architect-draft") || "null");
   if (saved && typeof saved === "object") {
@@ -61,7 +61,7 @@ const fallbackSpeciesCatalog = {
 };
 let speciesCatalog = fallbackSpeciesCatalog;
 let speciesOptions = Object.keys(speciesCatalog);
-let speciesSourceIndex = null;
+let speciesSourceIndex = null;\nlet optionCatalog = null;\nlet spellCatalog = null;
 async function loadSpeciesCatalog(){
  try {
   const response = await fetch(`data/species/${state.edition}.json`, {cache:"no-cache"});
@@ -82,6 +82,19 @@ async function loadSpeciesCatalog(){
   return false;
  }
 }
+async function loadOptionCatalogs(){
+ try{
+  const [options,spells]=await Promise.all([
+   fetch(`data/catalog/${state.edition}.json`,{cache:"no-cache"}),
+   fetch(`data/spells/${state.edition}.json`,{cache:"no-cache"})
+  ]);
+  if(!options.ok||!spells.ok) throw new Error("Option data unavailable");
+  optionCatalog=await options.json(); spellCatalog=await spells.json(); return true;
+ }catch(error){console.warn("Some option catalogs could not be loaded.",error);return false;}
+}
+function selectOptions(items,selected,placeholder){
+ return `<option value="">${placeholder}</option>${(items||[]).map(x=>{const name=typeof x==="string"?x:x.name;const source=typeof x==="string"?"":` · ${x.source||""}`;return `<option value="${name.replace(/&/g,"&amp;").replace(/"/g,"&quot;")}" ${selected===name?"selected":""}>${name}${source}</option>`;}).join("")}`;
+}
 function speciesVariantOptions(name){return speciesCatalog[name]||[];}
 function speciesLabel(name,variant){return variant?name+" — "+variant:name;}
 const speciesInfo = {Aasimar:"Celestial heritage with lineage traits to explore.",Dragonborn:"Draconic heritage with ancestry, resistance, and breath-weapon options.",Dwarf:"Dwarven heritage with resilience and sensory traits.",Elf:"Elven heritage with keen senses and lineage traits.",Gnome:"Gnomish heritage with magical or mental resilience.",Goliath:"Giant ancestry with physical and giant-related traits.",Halfling:"Small folk heritage with luck and nimble traits.",Human:"Versatile humanoid heritage with edition-specific options.",Orc:"Orcish heritage with endurance and mobility traits.",Tiefling:"Fiendish heritage with legacy and innate-magic options."};
@@ -98,7 +111,7 @@ selectGroup("editionChoices",".choice-card","edition");
 selectGroup("methodChoices",".method-choice","method");
 document.querySelectorAll("#editionChoices [data-value]").forEach(b=>b.classList.toggle("selected",b.dataset.value===state.edition));
 document.querySelectorAll("#methodChoices [data-value]").forEach(b=>b.classList.toggle("selected",b.dataset.value===state.method));
-$("continueButton").addEventListener("click",async()=>{await loadSpeciesCatalog();$("welcomeScreen").classList.add("hidden");$("sheetScreen").classList.remove("hidden");$("rulesetPill").textContent=state.edition+" RULES";$("characterName").value=state.characterName||"";renderPanel("overview");window.scrollTo(0,0)});
+$("continueButton").addEventListener("click",async()=>{await loadSpeciesCatalog();await loadOptionCatalogs();$("welcomeScreen").classList.add("hidden");$("sheetScreen").classList.remove("hidden");$("rulesetPill").textContent=state.edition+" RULES";$("characterName").value=state.characterName||"";renderPanel("overview");window.scrollTo(0,0)});
 $("homeLink").addEventListener("click",e=>{e.preventDefault();$("sheetScreen").classList.add("hidden");$("welcomeScreen").classList.remove("hidden");window.scrollTo(0,0)});
 $("changeSetupButton").addEventListener("click",()=>{$("sheetScreen").classList.add("hidden");$("welcomeScreen").classList.remove("hidden");window.scrollTo(0,0)});
 
@@ -127,7 +140,7 @@ function scoreCards(){
 }
 function speciesSummary(name){return `<p class="section-kicker">SPECIES OVERVIEW · ${state.edition} RULES</p><h3>${speciesLabel(name,state.speciesVariant)}</h3><p>${speciesInfo[name]||"Species details will be added from the selected source content."}</p><p class="detail-hint">Species entries, book variants, traits, and exact mechanics will be populated from the rules reference as the source catalog and rules engine are connected.</p>`;}
 function combinationSummary(){if(!state.species&&!state.characterClass)return "Choose a species and class to see an interaction overview.";if(!state.species||!state.characterClass)return "Choose both a species and class to see how their features may interact. No choice is recommended automatically.";return `${speciesLabel(state.species,state.speciesVariant)} + ${state.characterClass}: compare the species traits with the class focus (${primary[state.characterClass]}). No mechanical bonus or penalty is assumed until the edition-specific rules data is connected.`;}
-function renderPanel(panel){
+function saveDraftSilently(){try{localStorage.setItem("dnd-architect-draft",JSON.stringify(state));}catch(_){}}\nfunction renderPanel(panel){
  const panelEl=$("sheetPanel");
  const content={
  overview:()=>header("Character Sheet","Your character sheet is the interface. Tap a section below to open its choices and details.")+`
@@ -148,10 +161,11 @@ function renderPanel(panel){
 <div class="sheet-inline-grid">
  <details class="sheet-inline-section"><summary>Species & Traits</summary><p>${state.species?speciesLabel(state.species,state.speciesVariant):"Choose your species and lineage in the sheet controls above."}</p><p>${state.species?speciesInfo[state.species]||"Species traits will be displayed here as the rules data is connected.":"Your selected species traits will be collected here."}</p></details>
  <details class="sheet-inline-section"><summary>Class & Features</summary><p>${state.characterClass?classInfo[state.characterClass]:"Choose your class in the sheet controls above."}</p><p>Class features and subclass choices will be listed here as they are selected.</p></details>
- <details class="sheet-inline-section"><summary>Skills & Saving Throws</summary><p>Skill proficiencies, saving throw proficiencies, tools, and languages will be managed here without leaving the character sheet.</p></details>
- <details class="sheet-inline-section"><summary>Spells & Cantrips</summary><p>Eligible spells, known spells, prepared spells, spellbook entries, cantrips, and spell slots will be managed here.</p></details>
- <details class="sheet-inline-section"><summary>Equipment & Attacks</summary><p>Weapons, armor, attack bonuses, damage, equipment, and inventory will be managed here.</p></details>
- <details class="sheet-inline-section"><summary>Feats</summary><p>Available feats, prerequisites, and their effects will be displayed here when choosing or reviewing feats.</p></details>
+ <details class="sheet-inline-section"><summary>Backgrounds</summary><p>Choose from ${optionCatalog?.counts.backgrounds||0} backgrounds indexed for this ruleset.</p><select id="backgroundChoice"><option value="">Choose background…</option>${selectOptions(optionCatalog?.backgrounds,state.background,"Choose background…")}</select></details>
+ <details class="sheet-inline-section"><summary>Skills & Saving Throws</summary><p>Skill proficiencies, saving throw proficiencies, tools, and languages will be managed here without leaving the character sheet.</p><div class="form-row">${["Acrobatics","Animal Handling","Arcana","Athletics","Deception","History","Insight","Intimidation","Investigation","Medicine","Nature","Perception","Performance","Persuasion","Religion","Sleight of Hand","Stealth","Survival"].map(x=>`<label class="inline-choice"><input type="checkbox" value="${x}"> ${x}</label>`).join("")}</div></details>
+ <details class="sheet-inline-section"><summary>Spells & Cantrips</summary><p>Player's Handbook spell index: ${spellCatalog?.count||0} spells. More sourcebook spell files are indexed in the importer.</p><select id="spellChoice"><option value="">Choose spell…</option>${selectOptions(spellCatalog?.spells,state.spell,"Choose spell…")}</select></details>
+ <details class="sheet-inline-section"><summary>Equipment & Attacks</summary><p>${optionCatalog?.counts.items||0} equipment and magic item entries indexed. Choose an item to add it to your draft.</p><select id="itemChoice"><option value="">Choose equipment or item…</option>${selectOptions(optionCatalog?.items,state.item,"Choose equipment or item…")}</select></details>
+ <details class="sheet-inline-section"><summary>Feats</summary><p>${optionCatalog?.counts.feats||0} feats indexed for this ruleset.</p><select id="featChoice"><option value="">Choose feat…</option>${selectOptions(optionCatalog?.feats,state.feat,"Choose feat…")}</select></details>
  <details class="sheet-inline-section"><summary>Level Progression</summary><p>Preview future levels, class features, subclass features, ability score improvements, feats, and multiclass paths here—without leaving the sheet.</p></details>
 </div>`,
  abilities:()=>header("Ability Scores","Enter or assign your six ability scores. You can change them at any time.")+`<div class="panel-card"><h3>${labels[state.method]}</h3><p>${state.method==="standard"?"Assign each standard array value to an ability.":state.method==="pointbuy"?"Choose each score from the dropdown. The total cannot exceed 27 points.":state.method==="rolled"?"Enter the six final totals from your physical dice rolls.": "Enter the scores permitted by your table's house rules."}</p></div>`+scoreCards()+`<div class="panel-actions"><button class="small-button" id="applyScores">Update sheet</button></div><div class="panel-card"><h3>Current modifiers</h3><div class="info-list">${abilities.map(a=>`<div class="info-row"><span>${a}</span><strong>${state.scores[a]} (${modText(state.scores[a])})</strong></div>`).join("")}</div></div>`,
@@ -168,6 +182,10 @@ function renderPanel(panel){
 
  panelEl.querySelectorAll("[data-score]").forEach(input=>input.addEventListener("change",()=>{const n=Number(input.value);if(input.value===""&&state.method==="standard"){state.scores[input.dataset.score]=null;renderPanel("abilities");return;}if(Number.isFinite(n)&&n>=1&&n<=30&&(state.method==="rolled"||state.method==="custom"||(state.method==="standard"&&standardArray.includes(n))||(state.method==="pointbuy"&&pointBuyCosts[n]!==undefined&&pointBuySpent(input.dataset.score)+pointBuyCosts[n]<=27))){if(state.method==="standard"&&abilities.some(a=>a!==input.dataset.score&&Number(state.scores[a])===n)){toast("That Standard Array number is already assigned.");renderPanel(state.panel);return;}state.scores[input.dataset.score]=n;renderPanel(state.panel);}else{input.value=state.scores[input.dataset.score];toast("Choose a valid ability score")}}));
  const apply=panelEl.querySelector("#applyScores");if(apply)apply.addEventListener("click",()=>toast("Ability scores updated"));
+ ["backgroundChoice","background"].forEach(([id,key])=>{const el=panelEl.querySelector("#"+id);if(el)el.addEventListener("change",()=>{state[key]=el.value;saveDraftSilently()})});
+ ["spellChoice","spell"].forEach(([id,key])=>{const el=panelEl.querySelector("#"+id);if(el)el.addEventListener("change",()=>{state[key]=el.value;saveDraftSilently()})});
+ ["itemChoice","item"].forEach(([id,key])=>{const el=panelEl.querySelector("#"+id);if(el)el.addEventListener("change",()=>{state[key]=el.value;saveDraftSilently()})});
+ ["featChoice","feat"].forEach(([id,key])=>{const el=panelEl.querySelector("#"+id);if(el)el.addEventListener("change",()=>{state[key]=el.value;saveDraftSilently()})});
  const overviewSpecies=panelEl.querySelector("#overviewSpecies");if(overviewSpecies)overviewSpecies.addEventListener("change",()=>{state.species=overviewSpecies.value;state.speciesVariant="";renderPanel("overview")});
  const overviewClass=panelEl.querySelector("#overviewClass");if(overviewClass)overviewClass.addEventListener("change",()=>{state.characterClass=overviewClass.value;renderPanel("overview")});
  const overviewVariant=panelEl.querySelector("#overviewVariant");if(overviewVariant)overviewVariant.addEventListener("change",()=>{state.speciesVariant=overviewVariant.value;renderPanel("overview")});
