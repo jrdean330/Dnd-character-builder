@@ -1,4 +1,11 @@
 const state = { edition: "2014", method: "rolled", panel: "overview", scores: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 }, species: "", characterClass: "", characterName: "" };
+try {
+  const saved = JSON.parse(localStorage.getItem("dnd-architect-draft") || "null");
+  if (saved && typeof saved === "object") {
+    Object.assign(state, saved);
+    state.scores = { ...state.scores, ...(saved.scores || {}) };
+  }
+} catch (_) {}
 const labels = { rolled: "Rolled stats", standard: "Standard Array", pointbuy: "Point Buy", custom: "Custom / House Rules" };
 const classes = ["Artificer","Barbarian","Bard","Cleric","Druid","Fighter","Monk","Paladin","Ranger","Rogue","Sorcerer","Warlock","Wizard"];
 const abilities = ["STR","DEX","CON","INT","WIS","CHA"];
@@ -10,6 +17,8 @@ function toast(message){const el=$("toast");el.textContent=message;el.classList.
 function selectGroup(container, selector, key){$(container).querySelectorAll(selector).forEach(btn=>btn.addEventListener("click",()=>{state[key]=btn.dataset.value;$(container).querySelectorAll(selector).forEach(x=>x.classList.toggle("selected",x===btn))}))}
 selectGroup("editionChoices",".choice-card","edition");
 selectGroup("methodChoices",".method-choice","method");
+document.querySelectorAll("#editionChoices [data-value]").forEach(b=>b.classList.toggle("selected",b.dataset.value===state.edition));
+document.querySelectorAll("#methodChoices [data-value]").forEach(b=>b.classList.toggle("selected",b.dataset.value===state.method));
 $("continueButton").addEventListener("click",()=>{ $("welcomeScreen").classList.add("hidden");$("sheetScreen").classList.remove("hidden");$("rulesetPill").textContent=state.edition+" RULES";$("editionLabel").textContent=state.edition==="2014"?"D&D 5e · 2014":"D&D 5.5e · 2024";$("methodLabel").textContent=labels[state.method];renderPanel("overview");window.scrollTo(0,0)});
 $("homeLink").addEventListener("click",e=>{e.preventDefault();$("sheetScreen").classList.add("hidden");$("welcomeScreen").classList.remove("hidden");window.scrollTo(0,0)});
 $("changeSetupButton").addEventListener("click",()=>{$("sheetScreen").classList.add("hidden");$("welcomeScreen").classList.remove("hidden");window.scrollTo(0,0)});
