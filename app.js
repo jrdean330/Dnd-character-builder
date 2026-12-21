@@ -86,12 +86,19 @@ async function loadSpeciesCatalog(){
 }
 async function loadOptionCatalogs(){
  try{
-  const [options,spells]=await Promise.all([
+  const [options,base,part1,part2]=await Promise.all([
    fetch(`data/catalog/${state.edition}.json`,{cache:"no-cache"}),
-   fetch(`data/spells/${state.edition}.json`,{cache:"no-cache"})
+   fetch(`data/spells/${state.edition}.json`,{cache:"no-cache"}),
+   fetch(`data/spells/${state.edition}-part1.json`,{cache:"no-cache"}),
+   fetch(`data/spells/${state.edition}-part2.json`,{cache:"no-cache"})
   ]);
-  if(!options.ok||!spells.ok) throw new Error("Option data unavailable");
-  optionCatalog=await options.json(); spellCatalog=await spells.json(); return true;
+  if(!options.ok||!base.ok||!part1.ok||!part2.ok) throw new Error("Option data unavailable");
+  optionCatalog=await options.json();
+  const [baseData,one,two]=await Promise.all([base.json(),part1.json(),part2.json()]);
+  const all=new Map();
+  [...(baseData.spells||[]),...(one.spells||[]),...(two.spells||[])].forEach(sp=>all.set(sp.name+"|"+sp.source,sp));
+  spellCatalog={count:all.size,spells:[...all.values()].sort((a,b)=>a.name.localeCompare(b.name))};
+  return true;
  }catch(error){console.warn("Some option catalogs could not be loaded.",error);return false;}
 }
 function selectOptions(items,selected,placeholder){
