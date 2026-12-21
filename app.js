@@ -92,19 +92,20 @@ async function loadSpeciesCatalog(){
 }
 async function loadOptionCatalogs(){
  try{
-  const [options,base,part1,part2,classes,skills,speciesData]=await Promise.all([
+  const [options,base,part1,part2,classes,skills,speciesData,backgroundData]=await Promise.all([
    fetch(`data/catalog/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}-part1.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}-part2.json`,{cache:"no-cache"}),
    fetch(`data/classes/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/skills/${state.edition}.json`,{cache:"no-cache"}),
-   fetch(`data/species/details-${state.edition}.json`,{cache:"no-cache"})
+   fetch(`data/species/details-${state.edition}.json`,{cache:"no-cache"}),
+   fetch(`data/backgrounds/details-${state.edition}.json`,{cache:"no-cache"})
   ]);
-  if(!options.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!skills.ok||!speciesData.ok) throw new Error("Option data unavailable");
+  if(!options.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!skills.ok||!speciesData.ok||!backgroundData.ok) throw new Error("Option data unavailable");
   optionCatalog=await options.json();
   const [baseData,one,two]=await Promise.all([base.json(),part1.json(),part2.json()]);
-  classCatalog=await classes.json(); skillCatalog=await skills.json(); speciesDetails=await speciesData.json();
+  classCatalog=await classes.json(); skillCatalog=await skills.json(); speciesDetails=await speciesData.json(); backgroundDetails=await backgroundData.json();
   const all=new Map();
   [...(baseData.spells||[]),...(one.spells||[]),...(two.spells||[])].forEach(sp=>all.set(sp.name+"|"+sp.source,sp));
   spellCatalog={count:all.size,spells:[...all.values()].sort((a,b)=>a.name.localeCompare(b.name))};
@@ -134,6 +135,20 @@ function selectedClassRecord(){
  const matches=(classCatalog?.classes||[]).filter(x=>x.name===state.characterClass);
  const preferred=state.edition==="2024"?"one":"classic";
  return matches.find(x=>x.edition===preferred)||matches[0]||null;
+}
+function selectedBackgroundRecord(){
+ if(!state.background||!backgroundDetails)return null;
+ const [name,source]=String(state.background).split("|");
+ return (backgroundDetails.background||[]).find(x=>x.name===name&&(!source||x.source===source))||(backgroundDetails.background||[]).find(x=>x.name===name)||null;
+}
+function backgroundRulesMarkup(){
+ const bg=selectedBackgroundRecord();
+ if(!bg)return "<p>Select a background to see its rules and granted benefits.</p>";
+ const profText=arr=>(arr||[]).map(o=>Object.entries(o||{}).map(([k,v])=>v===true?k:v===false?"":k+" × "+v).filter(Boolean).join(", ")).filter(Boolean).join("; ");
+ const ability=(bg.ability||[]).map(o=>{const ch=o.choose?.weighted||o.choose;return ch? "Choose ability scores: "+(ch.from||[]).map(x=>x.toUpperCase()).join(", ")+(ch.weights?" (weights "+ch.weights.join("/ ")+")":""):Object.entries(o).map(([k,v])=>k.toUpperCase()+" "+v).join(", ")}).join("; ");
+ const equipment=(bg.startingEquipment||[]).map((group,i)=>"Choice "+(i+1)+": "+Object.entries(group||{}).map(([k,v])=>k==="_"?flattenRulesText(v):k+": "+flattenRulesText(v)).join(" / ")).join("; ");
+ const entries=flattenRulesText(bg.entries||[]);
+ return `<div class="info-list"><div class="info-row"><span>Source</span><strong>${escapeHtml(bg.source||"—")}</strong></div><div class="info-row"><span>Ability score options</span><strong>${escapeHtml(ability||"Not specified")}</strong></div><div class="info-row"><span>Skill proficiencies</span><strong>${escapeHtml(profText(bg.skillProficiencies)||"—")}</strong></div><div class="info-row"><span>Tool proficiencies</span><strong>${escapeHtml(profText(bg.toolProficiencies)||"—")}</strong></div><div class="info-row"><span>Languages</span><strong>${escapeHtml(profText(bg.languageProficiencies)||"—")}</strong></div><div class="info-row"><span>Feats</span><strong>${escapeHtml(profText(bg.feats)||"—")}</strong></div><div class="info-row"><span>Equipment choices</span><strong>${escapeHtml(equipment||"See background description")}</strong></div></div>${entries?`<p class="detail-hint">${escapeHtml(entries)}</p>`:""}`;
 }
 function classRulesMarkup(){
  const cl=selectedClassRecord();
@@ -241,7 +256,7 @@ function renderPanel(panel){
 <div class="sheet-inline-grid">
  <details class="sheet-inline-section"><summary>Species & Traits</summary><p>${state.species?speciesLabel(state.species,state.speciesVariant):"Choose your species and lineage in the sheet controls above."}</p><p>${state.species?speciesInfo[state.species]||"Sourcebook species records are loaded below.":"Your selected species traits will be collected here."}</p>${speciesDetailMarkup()}</details>
  <details class="sheet-inline-section"><summary>Class & Features</summary><p>${classCatalog?.classes?.length||0} class records and ${classCatalog?.classes?.reduce((n,x)=>n+x.subclasses.length,0)||0} subclass records loaded for this ruleset.</p><div class="field"><label for="subclassChoice">${selectedClassRecord()?.subclassTitle||"Subclass"}</label><select id="subclassChoice" ${state.characterClass?"":"disabled"}><option value="">Choose subclass…</option>${subclassSelectOptions()}</select></div><div class="class-rules-details">${classRulesMarkup()}</div></details>
- <details class="sheet-inline-section"><summary>Backgrounds</summary><p>Choose from ${optionCatalog?.counts.backgrounds||0} backgrounds indexed for this ruleset.</p><select id="backgroundChoice"><option value="">Choose background…</option>${selectOptions(optionCatalog?.backgrounds,state.background,"Choose background…")}</select></details>
+ <details class="sheet-inline-section"><summary>Backgrounds</summary><p>${optionCatalog?.counts.backgrounds||0} backgrounds indexed for this ruleset. Select one to inspect its rules.</p><select id="backgroundChoice"><option value="">Choose background…</option>${(optionCatalog?.backgrounds||[]).map(x=>`<option value="${escapeHtml(x.name+"|"+x.source)}" ${state.background===x.name+"|"+x.source||state.background===x.name?"selected":""}>${escapeHtml(x.name)} · ${escapeHtml(x.source||"")}</option>`).join("")}</select><div class="background-details">${backgroundRulesMarkup()}</div></details>
  <details class="sheet-inline-section"><summary>Skills & Saving Throws</summary><p>Skill proficiencies, saving throw proficiencies, tools, and languages will be managed here without leaving the character sheet.</p><p>${skillCatalog?.skills?.length||0} skill references loaded. Select your proficiencies.</p><div class="form-row">${(skillCatalog?.skills||[]).map(x=>`<label class="inline-choice"><input type="checkbox" data-skill-choice value="${x.name}" ${state.skillProficiencies.includes(x.name)?"checked":""}> ${x.name} (${(x.ability||"").toUpperCase()})</label>`).join("")}</div></details>
  <details class="sheet-inline-section"><summary>Spells & Cantrips</summary><p>${spellCatalog?.count||0} spell entries indexed. The list is filtered to the selected class where class access is identified.</p><select id="spellChoice"><option value="">Choose a spell to add…</option>${selectOptions((spellCatalog?.spells||[]).filter(x=>!x.classes?.length||!state.characterClass||x.classes.some(n=>n.toLowerCase()===state.characterClass.toLowerCase())),"","Choose a spell…")}</select><div id="selectedSpellList">${renderSelectedChoices(state.selectedSpells,"spell")}</div></details>
  <details class="sheet-inline-section"><summary>Equipment & Attacks</summary><p>${optionCatalog?.counts.items||0} equipment and magic item entries indexed. Add items to your inventory draft.</p><select id="itemChoice"><option value="">Choose item to add…</option>${selectOptions(optionCatalog?.items,"","Choose item…")}</select><div id="selectedItemList">${renderSelectedChoices(state.selectedItems,"item")}</div></details>
@@ -262,7 +277,7 @@ function renderPanel(panel){
 
  panelEl.querySelectorAll("[data-score]").forEach(input=>input.addEventListener("change",()=>{const n=Number(input.value);if(input.value===""&&state.method==="standard"){state.scores[input.dataset.score]=null;renderPanel("abilities");return;}if(Number.isFinite(n)&&n>=1&&n<=30&&(state.method==="rolled"||state.method==="custom"||(state.method==="standard"&&standardArray.includes(n))||(state.method==="pointbuy"&&pointBuyCosts[n]!==undefined&&pointBuySpent(input.dataset.score)+pointBuyCosts[n]<=27))){if(state.method==="standard"&&abilities.some(a=>a!==input.dataset.score&&Number(state.scores[a])===n)){toast("That Standard Array number is already assigned.");renderPanel(state.panel);return;}state.scores[input.dataset.score]=n;renderPanel(state.panel);}else{input.value=state.scores[input.dataset.score];toast("Choose a valid ability score")}}));
  const apply=panelEl.querySelector("#applyScores");if(apply)apply.addEventListener("click",()=>toast("Ability scores updated"));
- ["backgroundChoice","background"].forEach(([id,key])=>{const el=panelEl.querySelector("#"+id);if(el)el.addEventListener("change",()=>{state[key]=el.value;saveDraftSilently()})});
+ const backgroundChoice=panelEl.querySelector("#backgroundChoice");if(backgroundChoice)backgroundChoice.addEventListener("change",()=>{state.background=backgroundChoice.value;saveDraftSilently();renderPanel(state.panel)});
  ["spellChoice","spell"].forEach(([id,key])=>{const el=panelEl.querySelector("#"+id);if(el)el.addEventListener("change",()=>{state[key]=el.value;saveDraftSilently()})});
  ["itemChoice","item"].forEach(([id,key])=>{const el=panelEl.querySelector("#"+id);if(el)el.addEventListener("change",()=>{state[key]=el.value;saveDraftSilently()})});
  ["featChoice","feat"].forEach(([id,key])=>{const el=panelEl.querySelector("#"+id);if(el)el.addEventListener("change",()=>{state[key]=el.value;saveDraftSilently()})});
