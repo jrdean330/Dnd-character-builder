@@ -293,7 +293,11 @@ function inventoryItemRecord(name){return findItem(name)||(itemDetails?.item||[]
 function inventoryQuantity(name){const n=Number(state.inventoryQuantities?.[name]??1);return Number.isFinite(n)?Math.max(1,Math.floor(n)):1}
 function inventoryWeight(){const carried=new Set(state.selectedItems||[]);let total=(state.selectedItems||[]).reduce((sum,name)=>sum+(Number(inventoryItemRecord(name)?.weight)||0)*inventoryQuantity(name),0);[state.equippedArmor,state.equippedShield,state.equippedWeapon].filter(Boolean).forEach(key=>{const name=String(key).split("|")[0];if(!carried.has(name)){const item=findItem(key);if(item&&Number.isFinite(Number(item.weight)))total+=Number(item.weight)}});return total}
 function inventoryMarkup(){const names=state.selectedItems||[];return `<div class="panel-card"><h3>Inventory</h3><label class="field">Currency (GP)<input type="number" min="0" step="0.01" value="${Number(state.currencyGP)||0}" data-currency-gp></label>${names.length?names.map(name=>{const item=inventoryItemRecord(name),qty=inventoryQuantity(name);return `<div class="selected-choice"><strong>${escapeHtml(name)}</strong><small>${escapeHtml([item?.type,item?.rarity].filter(Boolean).join(" · ")||"Equipment")}</small><label class="field">Quantity<input type="number" min="1" max="999" step="1" value="${qty}" data-item-qty="${escapeHtml(name)}"></label><button type="button" data-remove-item="${escapeHtml(name)}">Remove</button></div>`}).join(""):`<p>No items added yet.</p>`}</div>`}
-function classWeaponProficiencyRules(){return selectedClassRecord()?.weapons||[]}
+function classWeaponProficiencyRules(){
+ const rules=[...(selectedClassRecord()?.weapons||[])];
+ activeClassRecords().slice(1).forEach(({record})=>{const gained=record.multiclassing?.proficienciesGained||{};rules.push(...(gained.weapons||[]));(gained.weaponProficiencies||[]).forEach(o=>Object.entries(o||{}).forEach(([k,v])=>{if(v===true)rules.push(k);}));});
+ return rules;
+}
 function weaponAllowedByClass(w){
  const rules=classWeaponProficiencyRules();if(!state.characterClass||!rules.length)return true;
  const cat=String(w.weaponCategory||"").toLowerCase(),props=(w.property||[]).map(x=>String(x).toLowerCase()),itemName=String(w.name||"").toLowerCase();
@@ -328,7 +332,11 @@ function refreshEquipmentEligibility(){
  state.startingEquipmentChoices={};state.startingEquipmentWeaponPicks={};
 }
 function changeCharacterClass(value){state.characterClass=value;state.subclass="";state.subclassSource="";refreshEquipmentEligibility();saveDraftSilently();renderPanel(state.panel)}
-function classArmorProficiencies(){return (selectedClassRecord()?.armor||[]).map(x=>String(typeof x==="string"?x:x?.proficiency||"").toLowerCase())}
+function classArmorProficiencies(){
+ const out=new Set((selectedClassRecord()?.armor||[]).map(x=>String(typeof x==="string"?x:x?.proficiency||"").toLowerCase()));
+ activeClassRecords().slice(1).forEach(({record})=>{const gained=record.multiclassing?.proficienciesGained||{};(gained.armor||[]).forEach(x=>out.add(String(x).toLowerCase()));(gained.armorProficiencies||[]).forEach(o=>Object.entries(o||{}).forEach(([k,v])=>{if(v===true)out.add(k.toLowerCase());}));});
+ return [...out];
+}
 function armorOptions(){const prof=classArmorProficiencies();return (itemDetails?.item||[]).filter(x=>["LA","MA","HA"].includes(x.type)&&x.ac!==undefined&&(!state.characterClass||prof.includes(({LA:"light",MA:"medium",HA:"heavy"})[x.type]))).sort((a,b)=>a.name.localeCompare(b.name))}
 function shieldOptions(){const prof=classArmorProficiencies();return (itemDetails?.item||[]).filter(x=>x.type==="S"&&x.ac!==undefined&&(!state.characterClass||prof.includes("shield"))).sort((a,b)=>a.name.localeCompare(b.name))}
 function itemKey(item){return item?item.name+"|"+item.source:""}
@@ -364,6 +372,7 @@ function hitPointBreakdown(){
  if(!Number.isFinite(die)||con===null)return "Select a class and assign a Constitution score to calculate hit points.";
  return `Level 1: ${die} (maximum hit die) + ${signed(con)} Constitution. Levels 2–${level}: ${Math.max(1,Math.ceil((die+1)/2)+con)} HP per level using the fixed average.`;
 }
+function activeClassRecords(){const plan=activeClassLevelPlan();if(!plan.length){const cl=selectedClassRecord();return cl?[{record:cl,level:Number(state.characterLevel)||1,starting:true}]:[];}return plan.map((entry,index)=>({record:classRecordForKey(entry.key),level:entry.level,starting:index===0})).filter(x=>x.record);}
 function classSavingThrows(){return (selectedClassRecord()?.savingThrows||[]).map(abilityKey)}
 function savingThrowBonus(ability){const score=effectiveAbilityScore(ability);return score===null||score===undefined||score===""?null:modifier(score)+(classSavingThrows().includes(ability)?proficiencyBonus():0)}
 function backgroundSkillNames(){
@@ -373,7 +382,11 @@ function backgroundSkillNames(){
 }
 function classSkillChoiceRules(){const raw=selectedClassRecord()?.skills||[];const rule=raw.find(x=>x?.choose?.from);return rule?{count:Number(rule.choose.count)||0,from:rule.choose.from.map(x=>String(x).replace(/\b\w/g,c=>c.toUpperCase()))}:{count:0,from:[]}}
 function multiclassSkillNames(){return Array.isArray(state.multiclassSkillPicks)?state.multiclassSkillPicks:[]}
-function effectiveSkillProficiencies(){return [...new Set([...(state.skillProficiencies||[]),...backgroundSkillNames()])]}
+function effectiveSkillProficiencies(){
+ const active=activeClassRecords(),multiclass=[];
+ active.slice(1).forEach(({record})=>{const rules=record.multiclassing?.proficienciesGained?.skills||[];rules.forEach(rule=>{if(rule?.choose?.from&&record.name===state.multiclassTarget)multiclass.push(...(state.multiclassSkillPicks||[]));else Object.entries(rule||{}).forEach(([name,v])=>{if(v===true)multiclass.push(name.replace(/\b\w/g,c=>c.toUpperCase()));});});});
+ return [...new Set([...(state.skillProficiencies||[]),...backgroundSkillNames(),...multiclass])];
+}
 function skillBonus(skill){const record=(skillCatalog?.skills||[]).find(x=>x.name===skill);const ability=abilityKey(record?.ability||"");const score=effectiveAbilityScore(ability);return score===null||score===undefined||score===""?null:modifier(score)+(effectiveSkillProficiencies().includes(skill)?proficiencyBonus():0)}
 function signed(value){return (value>=0?"+":"")+value}
 function modText(score){if(score===null||score===undefined||score==="")return "—";const m=modifier(score);return (m>=0?"+":"")+m}
