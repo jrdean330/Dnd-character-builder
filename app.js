@@ -124,7 +124,7 @@ function flattenRulesText(value){
  return "";
 }
 function selectedClassFeatures(){
- const cl=classCatalog?.classes?.find(x=>x.name===state.characterClass);
+ const cl=selectedClassRecord();
  if(!cl)return [];
  const all=(classCatalog.featureFiles||[]).flatMap(file=>file.classFeature||[]);
  return all.filter(x=>x.className===cl.name&&x.classSource===cl.source&&Number(x.level)<=Number(state.characterLevel||1));
@@ -133,7 +133,7 @@ function selectedSubclassFeatures(){
  const cl=classCatalog?.classes?.find(x=>x.name===state.characterClass);
  if(!cl||!state.subclass)return [];
  const all=(classCatalog.featureFiles||[]).flatMap(file=>file.subclassFeature||[]);
- return all.filter(x=>x.className===cl.name&&x.subclassShortName===state.subclass&&Number(x.level)<=Number(state.characterLevel||1));
+ return all.filter(x=>x.className===cl.name&&x.classSource===cl.source&&x.subclassShortName===state.subclass&&Number(x.level)<=Number(state.characterLevel||1));
 }
 function speciesVariantOptions(name){return speciesCatalog[name]||[];}
 function speciesLabel(name,variant){return variant?name+" — "+variant:name;}
@@ -210,7 +210,7 @@ function renderPanel(panel){
 <div class="panel-card"><h3>Features & Traits</h3><p>${state.species||state.characterClass?"Your selected options will be summarized here as rules data is connected.":"Choose a species and class to begin building your features and traits."}</p></div>
 <div class="sheet-inline-grid">
  <details class="sheet-inline-section"><summary>Species & Traits</summary><p>${state.species?speciesLabel(state.species,state.speciesVariant):"Choose your species and lineage in the sheet controls above."}</p><p>${state.species?speciesInfo[state.species]||"Sourcebook species records are loaded below.":"Your selected species traits will be collected here."}</p>${speciesDetailMarkup()}</details>
- <details class="sheet-inline-section"><summary>Class & Features</summary><p>${classCatalog?.classes?.length||0} class records and ${classCatalog?.classes?.reduce((n,x)=>n+x.subclasses.length,0)||0} subclass records loaded for this ruleset.</p><div class="field"><label for="subclassChoice">${classCatalog?.classes?.find(x=>x.name===state.characterClass)?.subclassTitle||"Subclass"}</label><select id="subclassChoice" ${state.characterClass?"":"disabled"}><option value="">Choose subclass…</option>${selectOptions(classCatalog?.classes?.find(x=>x.name===state.characterClass)?.subclasses||[],state.subclass,"Choose subclass…")}</select></div><p>${classCatalog?.classes?.find(x=>x.name===state.characterClass)?.hitDie?"Hit Die: d"+classCatalog.classes.find(x=>x.name===state.characterClass).hitDie:"Select a class above to view its progression data."}</p></details>
+ <details class="sheet-inline-section"><summary>Class & Features</summary><p>${classCatalog?.classes?.length||0} class records and ${classCatalog?.classes?.reduce((n,x)=>n+x.subclasses.length,0)||0} subclass records loaded for this ruleset.</p><div class="field"><label for="subclassChoice">${classCatalog?.classes?.find(x=>x.name===state.characterClass)?.subclassTitle||"Subclass"}</label><select id="subclassChoice" ${state.characterClass?"":"disabled"}><option value="">Choose subclass…</option>${selectOptions(classCatalog?.classes?.find(x=>x.name===state.characterClass)?.subclasses||[],state.subclass,"Choose subclass…")}</select></div><p>${classCatalog?.classes?.find(x=>x.name===state.characterClass)?.hitDie?"Hit Die: d"+selectedClassRecord().hitDie:"Select a class above to view its progression data."}</p></details>
  <details class="sheet-inline-section"><summary>Backgrounds</summary><p>Choose from ${optionCatalog?.counts.backgrounds||0} backgrounds indexed for this ruleset.</p><select id="backgroundChoice"><option value="">Choose background…</option>${selectOptions(optionCatalog?.backgrounds,state.background,"Choose background…")}</select></details>
  <details class="sheet-inline-section"><summary>Skills & Saving Throws</summary><p>Skill proficiencies, saving throw proficiencies, tools, and languages will be managed here without leaving the character sheet.</p><p>${skillCatalog?.skills?.length||0} skill references loaded. Select your proficiencies.</p><div class="form-row">${(skillCatalog?.skills||[]).map(x=>`<label class="inline-choice"><input type="checkbox" data-skill-choice value="${x.name}" ${state.skillProficiencies.includes(x.name)?"checked":""}> ${x.name} (${(x.ability||"").toUpperCase()})</label>`).join("")}</div></details>
  <details class="sheet-inline-section"><summary>Spells & Cantrips</summary><p>${spellCatalog?.count||0} spell entries indexed. The list is filtered to the selected class where class access is identified.</p><select id="spellChoice"><option value="">Choose a spell to add…</option>${selectOptions((spellCatalog?.spells||[]).filter(x=>!x.classes?.length||!state.characterClass||x.classes.some(n=>n.toLowerCase()===state.characterClass.toLowerCase())),"","Choose a spell…")}</select><div id="selectedSpellList">${renderSelectedChoices(state.selectedSpells,"spell")}</div></details>
