@@ -6,6 +6,9 @@ try {
     state.scores = { ...state.scores, ...(saved.scores || {}) };
   }
 } catch (_) {}
+state.selectedSpells=Array.isArray(state.selectedSpells)?state.selectedSpells:[];
+state.selectedItems=Array.isArray(state.selectedItems)?state.selectedItems:[];
+state.selectedFeats=Array.isArray(state.selectedFeats)?state.selectedFeats:[];
 const labels = { rolled: "Rolled stats", standard: "Standard Array", pointbuy: "Point Buy", custom: "Custom / House Rules" };
 const fallbackSpeciesCatalog = {
  "Aasimar":["Aasimar"],
