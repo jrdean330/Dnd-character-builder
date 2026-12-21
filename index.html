@@ -47,33 +47,9 @@
         <div class="topbar-actions"><span class="ruleset-pill" id="rulesetPill">2014 RULES</span><button class="quiet-button" id="saveButton" type="button">Save draft</button></div>
       </header>
       <div class="sheet-wrap">
-        <div class="sheet-heading">
-          <div><p class="eyebrow">YOUR CHARACTER WORKSPACE</p><h1>Character Sheet</h1><p class="muted">Choose a section and build at your own pace. Nothing is selected for you.</p></div>
-          <button class="outline-button" id="changeSetupButton" type="button">Change setup</button>
-        </div>
-        <div class="character-banner">
-          <div class="character-avatar">✦</div>
-          <div class="character-identity"><label for="characterName">CHARACTER NAME</label><input id="characterName" value="" placeholder="Name your character" maxlength="40"></div>
-          <div class="character-meta"><span id="editionLabel">D&amp;D 5e · 2014</span><span id="methodLabel">Rolled stats</span></div>
-        </div>
-        <div class="sheet-layout">
-          <aside class="sheet-nav" id="sheetNav">
-            <p class="nav-label">CHARACTER</p>
-            <button class="nav-item active" data-panel="overview"><span>◈</span> Overview</button>
-            <button class="nav-item" data-panel="abilities"><span>✧</span> Ability Scores</button>
-            <button class="nav-item" data-panel="species"><span>♙</span> Species</button>
-            <button class="nav-item" data-panel="class"><span>⚔</span> Class</button>
-            <button class="nav-item" data-panel="skills"><span>◇</span> Skills &amp; Proficiencies</button>
-            <button class="nav-item" data-panel="features"><span>✦</span> Features &amp; Traits</button>
-            <button class="nav-item" data-panel="spells"><span>✺</span> Spells &amp; Cantrips</button>
-            <button class="nav-item" data-panel="feats"><span>⬡</span> Feats</button>
-            <button class="nav-item" data-panel="equipment"><span>⚒</span> Equipment</button>
-            <button class="nav-item" data-panel="progression"><span>↗</span> Level Progression</button>
-            <div class="nav-note">Explore any section whenever you want. You stay in control of every choice.</div>
-          </aside>
-          <section class="sheet-panel" id="sheetPanel" aria-live="polite"></section>
-        </div>
+        <section class="sheet-panel character-sheet-surface" id="sheetPanel" aria-live="polite"></section>
       </div>
+div>
       <footer>PROTOTYPE · CHARACTER DATA IS STORED LOCALLY IN THIS BROWSER</footer>
     </section>
   </main>
