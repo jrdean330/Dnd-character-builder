@@ -250,8 +250,13 @@ function weaponAllowedByClass(w){
   const raw=typeof rule==="string"?rule:rule?.proficiency||"";
   const clean=String(raw).replace(/\\{@[^}]+\\}/g," ").toLowerCase().trim();
   if(clean==="simple"||clean==="martial")return cat===clean;
-  if(clean.includes("martial weapons that have")&&clean.includes("light"))return cat==="martial"&&props.includes("l");
-  if(clean.includes("martial weapons that have")&&clean.includes("finesse"))return cat==="martial"&&(props.includes("f")||props.includes("l"));
+  if(clean.includes("martial weapons that have")){
+   const filter=String(raw).match(/property=([^|}]+)/i)?.[1]?.toLowerCase()||"";
+   const required=filter.split(/[;,]/).map(x=>x.trim()).filter(Boolean);
+   if(required.length)return cat==="martial"&&required.every(p=>p==="finesse"?props.includes("f"):p==="light"?props.includes("l"):true);
+   if(/light/i.test(raw))return cat==="martial"&&props.includes("l");
+   if(/finesse/i.test(raw))return cat==="martial"&&props.includes("f");
+  }
   const refs=[...String(raw).matchAll(/\\{@item ([^}|]+)(?:\\|([^}|]+))?(?:\\|[^}]*)?\\}/gi)].map(m=>m[1].toLowerCase().trim());
   if(refs.some(n=>itemName===n||itemName.startsWith(n+" ")||n.startsWith(itemName+" ")))return true;
   const plain=clean.split(/[^a-z0-9]+/).filter(x=>x.length>2);
