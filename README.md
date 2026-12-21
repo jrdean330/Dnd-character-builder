@@ -10,8 +10,9 @@ An independent, player-controlled D&D character-building and progression planner
 - One-class-at-a-time exploration.
 - Ability score entry and modifier display.
 - Local browser draft saving.
+- Searchable species selector backed by separate 2014 and 2024 5etools species indexes (177 and 134 source entries respectively, with lineage/subrace references).
 
-This is an early interface prototype, not a complete rules engine. Full rules data, spell and feat catalogs, accurate edition-specific calculations, accounts, cloud saves, and level-by-level progression are not implemented yet. A source-data importer has now been added for the 2014 and current 5etools data repositories.
+This is an early interface prototype, not a complete rules engine. The species index supplies names and source/lineage references; full mechanical effects and all other character options are not yet connected. Full rules data, spell and feat catalogs, accurate edition-specific calculations, accounts, cloud saves, and level-by-level progression are not implemented yet. A source-data importer has now been added for the 2014 and current 5etools data repositories.
 
 ## Import 5etools reference data
 
