@@ -194,6 +194,24 @@ function classRulesMarkup(){
  const starting=cl.startingEquipment?.default||[];
  return `<div class="info-list"><div class="info-row"><span>Hit Die</span><strong>d${cl.hitDie||"—"}</strong></div><div class="info-row"><span>Saving throws</span><strong>${prof||"—"}</strong></div><div class="info-row"><span>Skills</span><strong>${escapeHtml(choiceText(cl.skills)||"—")}</strong></div><div class="info-row"><span>Armor</span><strong>${escapeHtml((cl.armor||[]).join(", ")||"—")}</strong></div><div class="info-row"><span>Weapons</span><strong>${escapeHtml((cl.weapons||[]).join(", ")||"—")}</strong></div><div class="info-row"><span>Tools</span><strong>${escapeHtml((cl.tools||[]).join(", ")||"—")}</strong></div></div><h4>Starting equipment</h4><ul>${starting.map(x=>`<li>${escapeHtml(flattenRulesText(x))}</li>`).join("")}</ul>`;
 }
+function classFeaturesThroughLevel(level){
+ const cl=selectedClassRecord();if(!cl)return [];
+ const all=(classCatalog?.featureFiles||[]).flatMap(file=>file.classFeature||[]);
+ return all.filter(x=>x.className===cl.name&&x.classSource===cl.source&&Number(x.level)===level);
+}
+function subclassFeaturesAtLevel(level){
+ const cl=selectedClassRecord();if(!cl||!state.subclass)return [];
+ const all=(classCatalog?.featureFiles||[]).flatMap(file=>file.subclassFeature||[]);
+ return all.filter(x=>x.className===cl.name&&x.classSource===cl.source&&x.subclassShortName===state.subclass&&x.subclassSource===state.subclassSource&&Number(x.level)===level);
+}
+function progressionMarkup(){
+ const cl=selectedClassRecord();if(!cl)return '<div class="empty-state">Choose a class on the character sheet to explore its level progression.</div>';
+ const rows=Array.from({length:20},(_,i)=>{const level=i+1,features=classFeaturesThroughLevel(level),subfeatures=subclassFeaturesAtLevel(level);
+ const names=features.map(x=>x.name||x.classFeature||'Class feature').concat(subfeatures.map(x=>x.name||x.subclassFeature||'Subclass feature'));
+ const detail=[...features,...subfeatures].map(x=>{const body=flattenRulesText(x.entries||x);return '<li><strong>'+escapeHtml(x.name||x.classFeature||x.subclassFeature||'Feature')+'</strong>'+(body?': '+escapeHtml(body):'')+'</li>';}).join('');
+ return '<tr><td><strong>'+level+'</strong>'+(level===Number(state.characterLevel||1)?'<small>Current</small>':'')+'</td><td>'+escapeHtml(names.join(', ')||'—')+'</td><td>'+(detail?'<details><summary>Feature details</summary><ul>'+detail+'</ul></details>':'—')+'</td></tr>';}).join('');
+ return '<div class="panel-card"><h3>'+escapeHtml(cl.name)+' · Levels 1–20</h3><p>Class feature availability is shown by class level. This is a planning reference; it does not automatically grant features or change your character level.</p><label class="field">Subclass<select id="subclassChoice">'+subclassSelectOptions()+'</select></label><div class="table-wrap"><table><thead><tr><th>Level</th><th>Features</th><th>Details</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
 function selectedClassFeatures(){
  const cl=selectedClassRecord();
  if(!cl)return [];
@@ -396,7 +414,7 @@ ${startingEquipmentMarkup()}${armorEquipmentMarkup()}${weaponEquipmentMarkup()}$
  spells:()=>header("Spells & Cantrips","Browse spells your character is eligible to access. Cantrips and leveled spells will be handled separately.")+`<div class="empty-state">Choose a spellcasting class or another feature that grants magic to populate this section. You'll be able to browse eligible cantrips and spells, inspect their details, and select them yourself.</div>`,
  feats:()=>header("Feats","Explore feats available under your ruleset and see how each one changes your character.")+`<div class="empty-state">Feats will appear here when you explore feat options or reach an advancement choice that allows one. Prerequisites and mechanical effects will be displayed before you select anything.</div>`,
  equipment:()=>header("Equipment","Choose class-eligible weapons, armor, and shields; review your starting packages and inventory.")+startingEquipmentMarkup()+armorEquipmentMarkup()+weaponEquipmentMarkup()+`<div class="panel-card"><h3>Additional Equipment & Magic Items</h3><label class="field">Add an item<select id="itemChoice"><option value="">Choose item to add…</option>${selectOptions(optionCatalog?.items,"","Choose item…")}</select></label><div id="selectedItemList">${renderSelectedChoices(state.selectedItems,"item")}</div></div>`+inventoryMarkup(),
- progression:()=>header("Level Progression","Explore what becomes available at each level and preview how your character changes.")+`<div class="empty-state">Choose a class to begin exploring its level progression. Future levels will show features, spell progression, ability score improvements, feats, and multiclass options before you commit.</div>`
+ progression:()=>header("Level Progression","Explore the selected class level by level, including future features.")+progressionMarkup()
  };
  panelEl.innerHTML=(content[panel]||content.overview)();
 
