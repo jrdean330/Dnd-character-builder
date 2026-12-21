@@ -204,11 +204,26 @@ function subclassFeaturesAtLevel(level){
  const all=(classCatalog?.featureFiles||[]).flatMap(file=>file.subclassFeature||[]);
  return all.filter(x=>x.className===cl.name&&x.classSource===cl.source&&x.subclassShortName===state.subclass&&x.subclassSource===state.subclassSource&&Number(x.level)===level);
 }
+function renderRuleEntry(value){
+ if(value===null||value===undefined)return "";
+ if(typeof value==="string"){
+  const plain=value.replace(/\\{@(?:i|b|bold|italic|spell|item|condition|action|skill|damage|dice|dc|hit|atk|filter|book|quickref|status|sense|5etools)[^}]*\\}/gi,match=>{const inner=match.slice(2,-1).split("|");return inner[inner.length-1]||inner[1]||inner[0];}).replace(/\\{@[^}]+\\}/g,match=>match.slice(2,-1).split("|")[0]);
+  return '<p>'+escapeHtml(plain)+'</p>';
+ }
+ if(Array.isArray(value))return value.map(renderRuleEntry).join("");
+ if(typeof value!=="object")return "";
+ const name=value.name?'<strong>'+escapeHtml(value.name)+':</strong> ':"";
+ if(value.type==="list"&&Array.isArray(value.items))return '<ul>'+value.items.map(item=>'<li>'+renderRuleEntry(item)+'</li>').join("")+'</ul>';
+ if(value.type==="table"&&Array.isArray(value.rows))return '<div class="table-wrap"><table><thead><tr>'+(value.colLabels||[]).map(x=>'<th>'+renderRuleEntry(x)+'</th>').join("")+'</tr></thead><tbody>'+value.rows.map(row=>'<tr>'+row.map(cell=>'<td>'+renderRuleEntry(cell)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+ if(value.type==="entries"||value.entries)return '<div class="rule-entry">'+name+renderRuleEntry(value.entries||[])+'</div>';
+ if(value.items)return '<ul>'+value.items.map(item=>'<li>'+renderRuleEntry(item)+'</li>').join("")+'</ul>';
+ return name+renderRuleEntry(value.entry||[]);
+}
 function progressionMarkup(){
  const cl=selectedClassRecord();if(!cl)return '<div class="empty-state">Choose a class on the character sheet to explore its level progression.</div>';
  const rows=Array.from({length:20},(_,i)=>{const level=i+1,features=classFeaturesThroughLevel(level),subfeatures=subclassFeaturesAtLevel(level);
  const names=features.map(x=>x.name||x.classFeature||'Class feature').concat(subfeatures.map(x=>x.name||x.subclassFeature||'Subclass feature'));
- const detail=[...features,...subfeatures].map(x=>{const body=flattenRulesText(x.entries||x);return '<li><strong>'+escapeHtml(x.name||x.classFeature||x.subclassFeature||'Feature')+'</strong>'+(body?': '+escapeHtml(body):'')+'</li>';}).join('');
+ const detail=[...features,...subfeatures].map(x=>{const body=renderRuleEntry(x.entries||x);return '<li><strong>'+escapeHtml(x.name||x.classFeature||x.subclassFeature||'Feature')+'</strong>'+body+'</li>';}).join('');
  return '<tr><td><strong>'+level+'</strong>'+(level===Number(state.characterLevel||1)?'<small>Current</small>':'')+'</td><td>'+escapeHtml(names.join(', ')||'—')+'</td><td>'+(detail?'<details><summary>Feature details</summary><ul>'+detail+'</ul></details>':'—')+'</td></tr>';}).join('');
  return '<div class="panel-card"><h3>'+escapeHtml(cl.name)+' · Levels 1–20</h3><p>Class feature availability is shown by class level. This is a single-class progression control for now; multiclass level allocation is not yet implemented.</p><div class="form-row"><label class="field">Current character level<select id="characterLevel">'+Array.from({length:20},(_,i)=>'<option value="'+(i+1)+'" '+(Number(state.characterLevel||1)===i+1?'selected':'')+'>'+(i+1)+'</option>').join('')+'</select></label><label class="field">Subclass<select id="subclassChoice">'+subclassSelectOptions()+'</select></label></div><div class="table-wrap"><table><thead><tr><th>Class level</th><th>Features</th><th>Details</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
 }
