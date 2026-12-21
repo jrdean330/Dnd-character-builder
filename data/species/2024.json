@@ -1,0 +1,2104 @@
+{
+  "edition": "2024",
+  "upstreamRepository": "5etools-mirror-3/5etools-src",
+  "upstreamFile": "data/races.json",
+  "upstreamBlobSha": "b86b19f31aaed6ee376f2a7c59e0c877a4a875a0",
+  "importedAt": "2026-12-21T20:38:46.957Z",
+  "description": "Species/race names, source references, and lineage/subrace index. Full rules text remains in the upstream reference.",
+  "races": [
+    {
+      "name": "Aarakocra",
+      "source": "DMG",
+      "page": 282,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Aarakocra",
+      "source": "EEPC",
+      "page": 5,
+      "reprintedAs": [
+        "Aarakocra|MPMM"
+      ],
+      "otherSources": [
+        {
+          "source": "EGW",
+          "page": 165
+        }
+      ],
+      "subraces": []
+    },
+    {
+      "name": "Aarakocra",
+      "source": "MPMM",
+      "page": 5,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Aasimar",
+      "source": "DMG",
+      "page": 286,
+      "reprintedAs": [
+        "Aasimar|XPHB"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Aasimar",
+      "source": "MPMM",
+      "page": 7,
+      "reprintedAs": [
+        "Aasimar|XPHB"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Aasimar",
+      "source": "VGM",
+      "page": 104,
+      "reprintedAs": [
+        "Aasimar|MPMM",
+        "Aasimar|XPHB"
+      ],
+      "otherSources": [
+        {
+          "source": "EGW",
+          "page": 166
+        }
+      ],
+      "subraces": [
+        {
+          "name": "Fallen",
+          "source": "VGM",
+          "page": 105
+        },
+        {
+          "name": "Protector",
+          "source": "VGM",
+          "page": 105
+        },
+        {
+          "name": "Scourge",
+          "source": "VGM",
+          "page": 105
+        }
+      ]
+    },
+    {
+      "name": "Aasimar",
+      "source": "XPHB",
+      "page": 186,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Aetherborn",
+      "source": "PSK",
+      "page": 17,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Astral Elf",
+      "source": "AAG",
+      "page": 10,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Autognome",
+      "source": "AAG",
+      "page": 11,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Aven",
+      "source": "PSA",
+      "page": 15,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": [
+        {
+          "name": "Hawk-Headed",
+          "source": "PSA",
+          "page": 16
+        },
+        {
+          "name": "Ibis-Headed",
+          "source": "PSA",
+          "page": 16
+        }
+      ]
+    },
+    {
+      "name": "Aven",
+      "source": "PSD",
+      "page": 6,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Boggart",
+      "source": "LFL",
+      "page": null,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Bugbear",
+      "source": "ERLW",
+      "page": 25,
+      "reprintedAs": [
+        "Bugbear|MPMM"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Bugbear",
+      "source": "MPMM",
+      "page": 8,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Bugbear",
+      "source": "VGM",
+      "page": 119,
+      "reprintedAs": [
+        "Bugbear|MPMM"
+      ],
+      "otherSources": [
+        {
+          "source": "EGW",
+          "page": 174
+        }
+      ],
+      "subraces": []
+    },
+    {
+      "name": "Bullywug",
+      "source": "DMG",
+      "page": 282,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Centaur",
+      "source": "GGR",
+      "page": 15,
+      "reprintedAs": [
+        "Centaur|MPMM"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Centaur",
+      "source": "MOT",
+      "page": 18,
+      "reprintedAs": [
+        "Centaur|MPMM"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Centaur",
+      "source": "MPMM",
+      "page": 9,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Changeling",
+      "source": "EFA",
+      "page": 34,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Changeling",
+      "source": "ERLW",
+      "page": 17,
+      "reprintedAs": [
+        "Changeling|MPMM",
+        "Changeling|EFA"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Changeling",
+      "source": "MPMM",
+      "page": 10,
+      "reprintedAs": [
+        "Changeling|EFA"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Custom Lineage",
+      "source": "TCE",
+      "page": 8,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Deep Gnome",
+      "source": "MPMM",
+      "page": 11,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Dhampir",
+      "source": "RHW",
+      "page": 28,
+      "reprintedAs": [],
+      "otherSources": [
+        {
+          "source": "ABH",
+          "page": 7
+        }
+      ],
+      "subraces": []
+    },
+    {
+      "name": "Dhampir",
+      "source": "VRGR",
+      "page": 16,
+      "reprintedAs": [
+        "Dhampir|RHW"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Dracthyr",
+      "source": "WoW",
+      "page": 70,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Draenei",
+      "source": "WoW",
+      "page": 72,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Dragonborn",
+      "source": "PHB",
+      "page": 32,
+      "reprintedAs": [
+        "Dragonborn|XPHB"
+      ],
+      "otherSources": [],
+      "subraces": [
+        {
+          "name": "Draconblood",
+          "source": "EGW",
+          "page": 168
+        },
+        {
+          "name": "Ravenite",
+          "source": "EGW",
+          "page": 168
+        }
+      ]
+    },
+    {
+      "name": "Dragonborn",
+      "source": "XPHB",
+      "page": 187,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Dragonborn (Chromatic)",
+      "source": "FTD",
+      "page": 10,
+      "reprintedAs": [
+        "Dragonborn|XPHB"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Dragonborn (Gem)",
+      "source": "FTD",
+      "page": 11,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Dragonborn (Metallic)",
+      "source": "FTD",
+      "page": 12,
+      "reprintedAs": [
+        "Dragonborn|XPHB"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Duergar",
+      "source": "MPMM",
+      "page": 12,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Dwarf",
+      "source": "PHB",
+      "page": 18,
+      "reprintedAs": [
+        "Dwarf|XPHB"
+      ],
+      "otherSources": [],
+      "subraces": [
+        {
+          "name": "Duergar",
+          "source": "MTF",
+          "page": 81
+        },
+        {
+          "name": "Hill",
+          "source": "PHB",
+          "page": 20
+        },
+        {
+          "name": "Mark of Warding",
+          "source": "ERLW",
+          "page": 51
+        },
+        {
+          "name": "Mountain",
+          "source": "PHB",
+          "page": 20
+        }
+      ]
+    },
+    {
+      "name": "Dwarf",
+      "source": "WoW",
+      "page": 74,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Dwarf",
+      "source": "XPHB",
+      "page": 188,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Dwarf (Kaladesh)",
+      "source": "PSK",
+      "page": 19,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Earthen",
+      "source": "WoW",
+      "page": 75,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Eladrin",
+      "source": "MPMM",
+      "page": 13,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Elf",
+      "source": "LFL",
+      "page": null,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Elf",
+      "source": "PHB",
+      "page": 21,
+      "reprintedAs": [
+        "Elf|XPHB"
+      ],
+      "otherSources": [],
+      "subraces": [
+        {
+          "name": "Drow",
+          "source": "PHB",
+          "page": 24
+        },
+        {
+          "name": "Eladrin",
+          "source": "DMG",
+          "page": 286
+        },
+        {
+          "name": "Eladrin",
+          "source": "MTF",
+          "page": 61
+        },
+        {
+          "name": "High",
+          "source": "PHB",
+          "page": 23
+        },
+        {
+          "name": "Mark of Shadow",
+          "source": "ERLW",
+          "page": 49
+        },
+        {
+          "name": "Pallid",
+          "source": "EGW",
+          "page": 21
+        },
+        {
+          "name": "Sea",
+          "source": "MTF",
+          "page": 62
+        },
+        {
+          "name": "Shadar-kai",
+          "source": "MTF",
+          "page": 62
+        },
+        {
+          "name": "Wood",
+          "source": "PHB",
+          "page": 24
+        }
+      ]
+    },
+    {
+      "name": "Elf",
+      "source": "WoW",
+      "page": 76,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Elf",
+      "source": "XPHB",
+      "page": 189,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Elf (Kaladesh)",
+      "source": "PSK",
+      "page": 20,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": [
+        {
+          "name": "Bishatar and Tirahar",
+          "source": "PSK",
+          "page": 21
+        },
+        {
+          "name": "Vahadar",
+          "source": "PSK",
+          "page": 21
+        }
+      ]
+    },
+    {
+      "name": "Elf (Zendikar)",
+      "source": "PSZ",
+      "page": 18,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": [
+        {
+          "name": "Joraga Nation",
+          "source": "PSZ",
+          "page": 19
+        },
+        {
+          "name": "Mul Daya Nation",
+          "source": "PSZ",
+          "page": 19
+        },
+        {
+          "name": "Tajuru Nation",
+          "source": "PSZ",
+          "page": 18
+        }
+      ]
+    },
+    {
+      "name": "Faerie",
+      "source": "LFL",
+      "page": null,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Fairy",
+      "source": "MPMM",
+      "page": 14,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Fairy",
+      "source": "WBtW",
+      "page": 12,
+      "reprintedAs": [
+        "Fairy|MPMM"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Firbolg",
+      "source": "MPMM",
+      "page": 15,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Firbolg",
+      "source": "VGM",
+      "page": 107,
+      "reprintedAs": [
+        "Firbolg|MPMM"
+      ],
+      "otherSources": [
+        {
+          "source": "EGW",
+          "page": 169
+        }
+      ],
+      "subraces": []
+    },
+    {
+      "name": "Flamekin",
+      "source": "LFL",
+      "page": null,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Forsaken",
+      "source": "WoW",
+      "page": 78,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Genasi",
+      "source": "EEPC",
+      "page": 9,
+      "reprintedAs": [
+        "Genasi|MPMM"
+      ],
+      "otherSources": [
+        {
+          "source": "EGW",
+          "page": 170
+        }
+      ],
+      "subraces": [
+        {
+          "name": "Air",
+          "source": "EEPC",
+          "page": 9
+        },
+        {
+          "name": "Earth",
+          "source": "EEPC",
+          "page": 9
+        },
+        {
+          "name": "Fire",
+          "source": "EEPC",
+          "page": 9
+        },
+        {
+          "name": "Water",
+          "source": "EEPC",
+          "page": 10
+        }
+      ]
+    },
+    {
+      "name": "Genasi",
+      "source": "MPMM",
+      "page": 16,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": [
+        {
+          "name": "Air",
+          "source": "MPMM",
+          "page": 16
+        },
+        {
+          "name": "Earth",
+          "source": "MPMM",
+          "page": 17
+        },
+        {
+          "name": "Fire",
+          "source": "MPMM",
+          "page": 17
+        },
+        {
+          "name": "Water",
+          "source": "MPMM",
+          "page": 17
+        }
+      ]
+    },
+    {
+      "name": "Giff",
+      "source": "AAG",
+      "page": 12,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Gith",
+      "source": "MTF",
+      "page": 96,
+      "reprintedAs": [
+        "Githyanki|MPMM",
+        "Githzerai|MPMM"
+      ],
+      "otherSources": [],
+      "subraces": [
+        {
+          "name": "Githyanki",
+          "source": "MTF",
+          "page": 96
+        },
+        {
+          "name": "Githzerai",
+          "source": "MTF",
+          "page": 96
+        }
+      ]
+    },
+    {
+      "name": "Githyanki",
+      "source": "MPMM",
+      "page": 18,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Githzerai",
+      "source": "MPMM",
+      "page": 19,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Gnoll",
+      "source": "DMG",
+      "page": 282,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Gnome",
+      "source": "PHB",
+      "page": 35,
+      "reprintedAs": [
+        "Gnome|XPHB"
+      ],
+      "otherSources": [],
+      "subraces": [
+        {
+          "name": "Deep",
+          "source": "MTF",
+          "page": 113
+        },
+        {
+          "name": "Deep/Svirfneblin",
+          "source": "SCAG",
+          "page": 115
+        },
+        {
+          "name": "Forest",
+          "source": "PHB",
+          "page": 37
+        },
+        {
+          "name": "Mark of Scribing",
+          "source": "ERLW",
+          "page": 47
+        },
+        {
+          "name": "Rock",
+          "source": "PHB",
+          "page": 37
+        }
+      ]
+    },
+    {
+      "name": "Gnome",
+      "source": "WoW",
+      "page": 80,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Gnome",
+      "source": "XPHB",
+      "page": 191,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Gnome (Deep)",
+      "source": "DMG",
+      "page": 282,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Goblin",
+      "source": "DMG",
+      "page": 282,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Goblin",
+      "source": "ERLW",
+      "page": 26,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Goblin",
+      "source": "GGR",
+      "page": 16,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Goblin",
+      "source": "MPMM",
+      "page": 20,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Goblin",
+      "source": "PSZ",
+      "page": 16,
+      "reprintedAs": [],
+      "otherSources": [
+        {
+          "source": "PSX",
+          "page": 16
+        }
+      ],
+      "subraces": [
+        {
+          "name": "Ixalan",
+          "source": "PSX",
+          "page": 16
+        },
+        {
+          "name": "Zendikar; Grotag Tribe",
+          "source": "PSZ",
+          "page": 17
+        },
+        {
+          "name": "Zendikar; Lavastep Tribe",
+          "source": "PSZ",
+          "page": 17
+        },
+        {
+          "name": "Zendikar; Tuktuk Tribe",
+          "source": "PSZ",
+          "page": 17
+        }
+      ]
+    },
+    {
+      "name": "Goblin",
+      "source": "VGM",
+      "page": 119,
+      "reprintedAs": [
+        "Goblin|MPMM"
+      ],
+      "otherSources": [
+        {
+          "source": "EGW",
+          "page": 174
+        }
+      ],
+      "subraces": []
+    },
+    {
+      "name": "Goblin",
+      "source": "WoW",
+      "page": 81,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Goblin (Dankwood)",
+      "source": "AWM",
+      "page": 35,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Goliath",
+      "source": "MPMM",
+      "page": 21,
+      "reprintedAs": [
+        "Goliath|XPHB"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Goliath",
+      "source": "VGM",
+      "page": 108,
+      "reprintedAs": [
+        "Goliath|MPMM",
+        "Goliath|XPHB"
+      ],
+      "otherSources": [
+        {
+          "source": "EEPC",
+          "page": 10
+        },
+        {
+          "source": "EGW",
+          "page": 175
+        },
+        {
+          "source": "IDRotF",
+          "page": 291
+        }
+      ],
+      "subraces": []
+    },
+    {
+      "name": "Goliath",
+      "source": "XPHB",
+      "page": 192,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Grimlock",
+      "source": "DMG",
+      "page": 282,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Grung",
+      "source": "OGA",
+      "page": 4,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Hadozee",
+      "source": "AAG",
+      "page": 13,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Half-Elf",
+      "source": "PHB",
+      "page": 38,
+      "reprintedAs": [
+        "Khoravar|EFA"
+      ],
+      "otherSources": [],
+      "subraces": [
+        {
+          "name": "Variant; Aquatic Elf Descent",
+          "source": "SCAG",
+          "page": 116
+        },
+        {
+          "name": "Variant; Drow Descent",
+          "source": "SCAG",
+          "page": 116
+        },
+        {
+          "name": "Variant; Mark of Detection",
+          "source": "ERLW",
+          "page": 40
+        },
+        {
+          "name": "Variant; Mark of Storm",
+          "source": "ERLW",
+          "page": 50
+        },
+        {
+          "name": "Variant; Moon Elf or Sun Elf Descent",
+          "source": "SCAG",
+          "page": 116
+        },
+        {
+          "name": "Variant; Wood Elf Descent",
+          "source": "SCAG",
+          "page": 116
+        }
+      ]
+    },
+    {
+      "name": "Half-Orc",
+      "source": "PHB",
+      "page": 40,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": [
+        {
+          "name": "Variant; Mark of Finding",
+          "source": "ERLW",
+          "page": 41
+        }
+      ]
+    },
+    {
+      "name": "Halfling",
+      "source": "PHB",
+      "page": 26,
+      "reprintedAs": [
+        "Halfling|XPHB"
+      ],
+      "otherSources": [],
+      "subraces": [
+        {
+          "name": "Ghostwise",
+          "source": "SCAG",
+          "page": 110
+        },
+        {
+          "name": "Lightfoot",
+          "source": "PHB",
+          "page": 28
+        },
+        {
+          "name": "Lotusden",
+          "source": "EGW",
+          "page": 164
+        },
+        {
+          "name": "Mark of Healing",
+          "source": "ERLW",
+          "page": 43
+        },
+        {
+          "name": "Mark of Hospitality",
+          "source": "ERLW",
+          "page": 44
+        },
+        {
+          "name": "Stout",
+          "source": "PHB",
+          "page": 28
+        }
+      ]
+    },
+    {
+      "name": "Halfling",
+      "source": "XPHB",
+      "page": 193,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Haranir",
+      "source": "WoW",
+      "page": 83,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Harengon",
+      "source": "MPMM",
+      "page": 22,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Harengon",
+      "source": "WBtW",
+      "page": 13,
+      "reprintedAs": [
+        "Harengon|MPMM"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Hexblood",
+      "source": "RHW",
+      "page": 29,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Hexblood",
+      "source": "VRGR",
+      "page": 18,
+      "reprintedAs": [
+        "Hexblood|RHW"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Hobgoblin",
+      "source": "DMG",
+      "page": 282,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Hobgoblin",
+      "source": "ERLW",
+      "page": 26,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Hobgoblin",
+      "source": "MPMM",
+      "page": 23,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Hobgoblin",
+      "source": "VGM",
+      "page": 119,
+      "reprintedAs": [
+        "Hobgoblin|MPMM"
+      ],
+      "otherSources": [
+        {
+          "source": "EGW",
+          "page": 175
+        }
+      ],
+      "subraces": []
+    },
+    {
+      "name": "Human",
+      "source": "PHB",
+      "page": 29,
+      "reprintedAs": [
+        "Human|XPHB"
+      ],
+      "otherSources": [],
+      "subraces": [
+        {
+          "name": "Keldon",
+          "source": "PSD",
+          "page": 19
+        },
+        {
+          "name": "Mark of Handling",
+          "source": "ERLW",
+          "page": 42
+        },
+        {
+          "name": "Mark of Making",
+          "source": "ERLW",
+          "page": 45
+        },
+        {
+          "name": "Mark of Passage",
+          "source": "ERLW",
+          "page": 46
+        },
+        {
+          "name": "Mark of Sentinel",
+          "source": "ERLW",
+          "page": 48
+        },
+        {
+          "name": "Variant",
+          "source": "PHB",
+          "page": 31
+        },
+        {
+          "name": "Variant; Mark of Finding",
+          "source": "ERLW",
+          "page": 41
+        }
+      ]
+    },
+    {
+      "name": "Human",
+      "source": "WoW",
+      "page": 84,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Human",
+      "source": "XPHB",
+      "page": 194,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Human (Innistrad)",
+      "source": "PSI",
+      "page": 8,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": [
+        {
+          "name": "Gavony",
+          "source": "PSI",
+          "page": 8
+        },
+        {
+          "name": "Kessig",
+          "source": "PSI",
+          "page": 8
+        },
+        {
+          "name": "Nephalia",
+          "source": "PSI",
+          "page": 8
+        },
+        {
+          "name": "Stensia",
+          "source": "PSI",
+          "page": 8
+        }
+      ]
+    },
+    {
+      "name": "Human (Ixalan)",
+      "source": "PSX",
+      "page": 11,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Human (Kaladesh)",
+      "source": "PSK",
+      "page": 22,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Human (Zendikar)",
+      "source": "PSZ",
+      "page": 9,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Kalashtar",
+      "source": "EFA",
+      "page": 35,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Kalashtar",
+      "source": "ERLW",
+      "page": 29,
+      "reprintedAs": [
+        "Kalashtar|EFA"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Kender",
+      "source": "DSotDQ",
+      "page": 27,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Kenku",
+      "source": "DMG",
+      "page": 282,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Kenku",
+      "source": "MPMM",
+      "page": 24,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Kenku",
+      "source": "VGM",
+      "page": 109,
+      "reprintedAs": [
+        "Kenku|MPMM"
+      ],
+      "otherSources": [
+        {
+          "source": "EGW",
+          "page": 177
+        }
+      ],
+      "subraces": []
+    },
+    {
+      "name": "Khenra",
+      "source": "PSA",
+      "page": 17,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Khoravar",
+      "source": "EFA",
+      "page": 36,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Kithkin",
+      "source": "LFL",
+      "page": null,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Kobold",
+      "source": "DMG",
+      "page": 282,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Kobold",
+      "source": "MPMM",
+      "page": 25,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Kobold",
+      "source": "VGM",
+      "page": 119,
+      "reprintedAs": [
+        "Kobold|MPMM"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Kor",
+      "source": "PSZ",
+      "page": 10,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Kuo-Toa",
+      "source": "DMG",
+      "page": 282,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Leonin",
+      "source": "MOT",
+      "page": 20,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Lizardfolk",
+      "source": "DMG",
+      "page": 282,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Lizardfolk",
+      "source": "MPMM",
+      "page": 26,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Lizardfolk",
+      "source": "VGM",
+      "page": 111,
+      "reprintedAs": [
+        "Lizardfolk|MPMM"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Locathah",
+      "source": "LR",
+      "page": 24,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Lorwyn Changeling",
+      "source": "LFL",
+      "page": null,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Loxodon",
+      "source": "GGR",
+      "page": 17,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Lupin",
+      "source": "RHW",
+      "page": 30,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Mechagnome",
+      "source": "WoW",
+      "page": 80,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Merfolk",
+      "source": "DMG",
+      "page": 282,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Merfolk",
+      "source": "PSZ",
+      "page": 13,
+      "reprintedAs": [],
+      "otherSources": [
+        {
+          "source": "PSX",
+          "page": 12
+        }
+      ],
+      "subraces": [
+        {
+          "name": "Ixalan; Blue",
+          "source": "PSX",
+          "page": 12
+        },
+        {
+          "name": "Ixalan; Green",
+          "source": "PSX",
+          "page": 12
+        },
+        {
+          "name": "Zendikar; Cosi Creed",
+          "source": "PSZ",
+          "page": 13
+        },
+        {
+          "name": "Zendikar; Emeria Creed",
+          "source": "PSZ",
+          "page": 13
+        },
+        {
+          "name": "Zendikar; Ula Creed",
+          "source": "PSZ",
+          "page": 13
+        }
+      ]
+    },
+    {
+      "name": "Minotaur",
+      "source": "GGR",
+      "page": 18,
+      "reprintedAs": [
+        "Minotaur|MPMM"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Minotaur",
+      "source": "MOT",
+      "page": 22,
+      "reprintedAs": [
+        "Minotaur|MPMM"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Minotaur",
+      "source": "MPMM",
+      "page": 27,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Minotaur (Amonkhet)",
+      "source": "PSA",
+      "page": 19,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Naga",
+      "source": "PSA",
+      "page": 21,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Orc",
+      "source": "DMG",
+      "page": 282,
+      "reprintedAs": [
+        "Orc|XPHB"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Orc",
+      "source": "EGW",
+      "page": 178,
+      "reprintedAs": [
+        "Orc|XPHB"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Orc",
+      "source": "ERLW",
+      "page": 31,
+      "reprintedAs": [
+        "Orc|MPMM",
+        "Orc|XPHB"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Orc",
+      "source": "MPMM",
+      "page": 28,
+      "reprintedAs": [
+        "Orc|XPHB"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Orc",
+      "source": "VGM",
+      "page": 120,
+      "reprintedAs": [
+        "Orc|MPMM",
+        "Orc|XPHB"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Orc",
+      "source": "WoW",
+      "page": 86,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Orc",
+      "source": "XPHB",
+      "page": 195,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Orc (Ixalan)",
+      "source": "PSX",
+      "page": 15,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Owlin",
+      "source": "SCC",
+      "page": 29,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Pandaren",
+      "source": "WoW",
+      "page": 87,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Plasmoid",
+      "source": "AAG",
+      "page": 14,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Reborn",
+      "source": "RHW",
+      "page": 31,
+      "reprintedAs": [],
+      "otherSources": [
+        {
+          "source": "PL",
+          "page": null
+        }
+      ],
+      "subraces": []
+    },
+    {
+      "name": "Reborn",
+      "source": "VRGR",
+      "page": 20,
+      "reprintedAs": [
+        "Reborn|RHW"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Rimekin",
+      "source": "LFL",
+      "page": null,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Satyr",
+      "source": "MOT",
+      "page": 24,
+      "reprintedAs": [
+        "Satyr|MPMM"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Satyr",
+      "source": "MPMM",
+      "page": 29,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Sea Elf",
+      "source": "MPMM",
+      "page": 30,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Shadar-Kai",
+      "source": "MPMM",
+      "page": 31,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Shifter",
+      "source": "EFA",
+      "page": 37,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Shifter",
+      "source": "ERLW",
+      "page": 33,
+      "reprintedAs": [
+        "Shifter|MPMM",
+        "Shifter|EFA"
+      ],
+      "otherSources": [],
+      "subraces": [
+        {
+          "name": "Beasthide",
+          "source": "ERLW",
+          "page": 34
+        },
+        {
+          "name": "Longtooth",
+          "source": "ERLW",
+          "page": 34
+        },
+        {
+          "name": "Swiftstride",
+          "source": "ERLW",
+          "page": 34
+        },
+        {
+          "name": "Wildhunt",
+          "source": "ERLW",
+          "page": 34
+        }
+      ]
+    },
+    {
+      "name": "Shifter",
+      "source": "MPMM",
+      "page": 32,
+      "reprintedAs": [
+        "Shifter|EFA"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Simic Hybrid",
+      "source": "GGR",
+      "page": 20,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Siren",
+      "source": "PSX",
+      "page": 17,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Skeleton",
+      "source": "DMG",
+      "page": 282,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Tabaxi",
+      "source": "MPMM",
+      "page": 33,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Tabaxi",
+      "source": "VGM",
+      "page": 113,
+      "reprintedAs": [
+        "Tabaxi|MPMM"
+      ],
+      "otherSources": [
+        {
+          "source": "EGW",
+          "page": 179
+        }
+      ],
+      "subraces": []
+    },
+    {
+      "name": "Tauren",
+      "source": "WoW",
+      "page": 88,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Thri-kreen",
+      "source": "AAG",
+      "page": 15,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Tiefling",
+      "source": "PHB",
+      "page": 42,
+      "reprintedAs": [
+        "Tiefling|XPHB"
+      ],
+      "otherSources": [],
+      "subraces": [
+        {
+          "name": "Asmodeus",
+          "source": "MTF",
+          "page": 21
+        },
+        {
+          "name": "Baalzebul",
+          "source": "MTF",
+          "page": 21
+        },
+        {
+          "name": "Dispater",
+          "source": "MTF",
+          "page": 21
+        },
+        {
+          "name": "Fierna",
+          "source": "MTF",
+          "page": 21
+        },
+        {
+          "name": "Glasya",
+          "source": "MTF",
+          "page": 22
+        },
+        {
+          "name": "Levistus",
+          "source": "MTF",
+          "page": 22
+        },
+        {
+          "name": "Mammon",
+          "source": "MTF",
+          "page": 22
+        },
+        {
+          "name": "Mephistopheles",
+          "source": "MTF",
+          "page": 23
+        },
+        {
+          "name": "Variant; Devil's Tongue",
+          "source": "SCAG",
+          "page": 118
+        },
+        {
+          "name": "Variant; Hellfire",
+          "source": "SCAG",
+          "page": 118
+        },
+        {
+          "name": "Variant; Infernal Legacy",
+          "source": "SCAG",
+          "page": 118
+        },
+        {
+          "name": "Variant; Winged",
+          "source": "SCAG",
+          "page": 118
+        },
+        {
+          "name": "Zariel",
+          "source": "MTF",
+          "page": 23
+        }
+      ]
+    },
+    {
+      "name": "Tiefling",
+      "source": "XPHB",
+      "page": 197,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Tortle",
+      "source": "MPMM",
+      "page": 34,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Tortle",
+      "source": "TTP",
+      "page": 3,
+      "reprintedAs": [
+        "Tortle|MPMM"
+      ],
+      "otherSources": [
+        {
+          "source": "EGW",
+          "page": 181
+        }
+      ],
+      "subraces": []
+    },
+    {
+      "name": "Triton",
+      "source": "MOT",
+      "page": 26,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Triton",
+      "source": "MPMM",
+      "page": 35,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Triton",
+      "source": "VGM",
+      "page": 115,
+      "reprintedAs": [
+        "Triton|MPMM"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Troglodyte",
+      "source": "DMG",
+      "page": 282,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Troll",
+      "source": "WoW",
+      "page": 91,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Vampire",
+      "source": "PSZ",
+      "page": 14,
+      "reprintedAs": [],
+      "otherSources": [
+        {
+          "source": "PSX",
+          "page": 14
+        }
+      ],
+      "subraces": [
+        {
+          "name": "Ixalan",
+          "source": "PSX",
+          "page": 14
+        },
+        {
+          "name": "Zendikar",
+          "source": "PSZ",
+          "page": 14
+        }
+      ]
+    },
+    {
+      "name": "Vedalken",
+      "source": "GGR",
+      "page": 21,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Vedalken",
+      "source": "PSK",
+      "page": 23,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Verdan",
+      "source": "AI",
+      "page": 72,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Vulpera",
+      "source": "WoW",
+      "page": 92,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Warforged",
+      "source": "EFA",
+      "page": 38,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Warforged",
+      "source": "ERLW",
+      "page": 35,
+      "reprintedAs": [
+        "Warforged|EFA"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Worgen",
+      "source": "WoW",
+      "page": 93,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Yuan-Ti",
+      "source": "MPMM",
+      "page": 36,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Yuan-ti Pureblood",
+      "source": "VGM",
+      "page": 120,
+      "reprintedAs": [
+        "Yuan-Ti|MPMM"
+      ],
+      "otherSources": [],
+      "subraces": []
+    },
+    {
+      "name": "Zombie",
+      "source": "DMG",
+      "page": 282,
+      "reprintedAs": [],
+      "otherSources": [],
+      "subraces": []
+    }
+  ]
+}
