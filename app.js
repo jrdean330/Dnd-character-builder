@@ -61,7 +61,9 @@ const fallbackSpeciesCatalog = {
 };
 let speciesCatalog = fallbackSpeciesCatalog;
 let speciesOptions = Object.keys(speciesCatalog);
-let speciesSourceIndex = null;\nlet optionCatalog = null;\nlet spellCatalog = null;
+let speciesSourceIndex = null;
+let optionCatalog = null;
+let spellCatalog = null;
 async function loadSpeciesCatalog(){
  try {
   const response = await fetch(`data/species/${state.edition}.json`, {cache:"no-cache"});
@@ -140,7 +142,8 @@ function scoreCards(){
 }
 function speciesSummary(name){return `<p class="section-kicker">SPECIES OVERVIEW · ${state.edition} RULES</p><h3>${speciesLabel(name,state.speciesVariant)}</h3><p>${speciesInfo[name]||"Species details will be added from the selected source content."}</p><p class="detail-hint">Species entries, book variants, traits, and exact mechanics will be populated from the rules reference as the source catalog and rules engine are connected.</p>`;}
 function combinationSummary(){if(!state.species&&!state.characterClass)return "Choose a species and class to see an interaction overview.";if(!state.species||!state.characterClass)return "Choose both a species and class to see how their features may interact. No choice is recommended automatically.";return `${speciesLabel(state.species,state.speciesVariant)} + ${state.characterClass}: compare the species traits with the class focus (${primary[state.characterClass]}). No mechanical bonus or penalty is assumed until the edition-specific rules data is connected.`;}
-function saveDraftSilently(){try{localStorage.setItem("dnd-architect-draft",JSON.stringify(state));}catch(_){}}\nfunction renderPanel(panel){
+function saveDraftSilently(){try{localStorage.setItem("dnd-architect-draft",JSON.stringify(state));}catch(_){}}
+function renderPanel(panel){
  const panelEl=$("sheetPanel");
  const content={
  overview:()=>header("Character Sheet","Your character sheet is the interface. Tap a section below to open its choices and details.")+`
