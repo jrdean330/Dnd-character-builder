@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#171a1f" />
+  <meta name="description" content="A player-controlled D&D character builder and progression planner." />
+  <title>D&D Character Architect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <main id="app">
+    <section class="welcome-screen" id="welcomeScreen">
+      <div class="welcome-content">
+        <div class="brand-mark">✦</div>
+        <p class="eyebrow">YOUR ADVENTURE STARTS HERE</p>
+        <h1>D&amp;D Character<br><span>Architect</span></h1>
+        <p class="intro">Build the character you imagine. Explore every choice. See your character take shape as you make it.</p>
+        <div class="setup-card">
+          <div class="step-heading"><span class="step-number">01</span><div><h2>Choose your ruleset</h2><p>This determines the rules used throughout your character sheet.</p></div></div>
+          <div class="choice-grid" id="editionChoices">
+            <button class="choice-card selected" data-value="2014" type="button"><span class="choice-title">D&amp;D 5e</span><span class="choice-subtitle">2014 rules</span><span class="choice-check">✓</span></button>
+            <button class="choice-card" data-value="2024" type="button"><span class="choice-title">D&amp;D 5.5e</span><span class="choice-subtitle">2024 rules</span><span class="choice-check">✓</span></button>
+          </div>
+          <div class="setup-divider"></div>
+          <div class="step-heading"><span class="step-number">02</span><div><h2>How are you generating ability scores?</h2><p>Choose the method your table is using.</p></div></div>
+          <div class="method-list" id="methodChoices">
+            <button class="method-choice selected" data-value="rolled" type="button"><span class="method-icon">🎲</span><span><strong>Rolled Stats</strong><small>Roll physical dice and enter your six totals.</small></span><span class="radio-dot"></span></button>
+            <button class="method-choice" data-value="standard" type="button"><span class="method-icon">▦</span><span><strong>Standard Array</strong><small>Assign 15, 14, 13, 12, 10, and 8.</small></span><span class="radio-dot"></span></button>
+            <button class="method-choice" data-value="pointbuy" type="button"><span class="method-icon">⚖</span><span><strong>Point Buy</strong><small>Distribute the standard 27 points.</small></span><span class="radio-dot"></span></button>
+            <button class="method-choice" data-value="custom" type="button"><span class="method-icon">✎</span><span><strong>Custom / House Rules</strong><small>Enter scores using your table's method.</small></span><span class="radio-dot"></span></button>
+          </div>
+          <button class="primary-button" id="continueButton" type="button">Continue to character sheet <span>→</span></button>
+          <p class="privacy-note">Your choices stay in this browser in this prototype. Account-based saving will be added later.</p>
+        </div>
+      </div>
+      <footer>AN INDEPENDENT CHARACTER-BUILDING TOOL · NOT AN OFFICIAL D&amp;D PRODUCT</footer>
+    </section>
+
+    <section class="sheet-screen hidden" id="sheetScreen">
+      <header class="sheet-topbar">
+        <a class="wordmark" href="#" id="homeLink"><span>✦</span> CHARACTER ARCHITECT</a>
+        <div class="topbar-actions"><span class="ruleset-pill" id="rulesetPill">2014 RULES</span><button class="quiet-button" id="saveButton" type="button">Save draft</button></div>
+      </header>
+      <div class="sheet-wrap">
+        <div class="sheet-heading">
+          <div><p class="eyebrow">YOUR CHARACTER WORKSPACE</p><h1>Character Sheet</h1><p class="muted">Choose a section and build at your own pace. Nothing is selected for you.</p></div>
+          <button class="outline-button" id="changeSetupButton" type="button">Change setup</button>
+        </div>
+        <div class="character-banner">
+          <div class="character-avatar">✦</div>
+          <div class="character-identity"><label for="characterName">CHARACTER NAME</label><input id="characterName" value="" placeholder="Name your character" maxlength="40"></div>
+          <div class="character-meta"><span id="editionLabel">D&amp;D 5e · 2014</span><span id="methodLabel">Rolled stats</span></div>
+        </div>
+        <div class="sheet-layout">
+          <aside class="sheet-nav" id="sheetNav">
+            <p class="nav-label">CHARACTER</p>
+            <button class="nav-item active" data-panel="overview"><span>◈</span> Overview</button>
+            <button class="nav-item" data-panel="abilities"><span>✧</span> Ability Scores</button>
+            <button class="nav-item" data-panel="species"><span>♙</span> Species</button>
+            <button class="nav-item" data-panel="class"><span>⚔</span> Class</button>
+            <button class="nav-item" data-panel="skills"><span>◇</span> Skills &amp; Proficiencies</button>
+            <button class="nav-item" data-panel="features"><span>✦</span> Features &amp; Traits</button>
+            <button class="nav-item" data-panel="spells"><span>✺</span> Spells &amp; Cantrips</button>
+            <button class="nav-item" data-panel="feats"><span>⬡</span> Feats</button>
+            <button class="nav-item" data-panel="equipment"><span>⚒</span> Equipment</button>
+            <button class="nav-item" data-panel="progression"><span>↗</span> Level Progression</button>
+            <div class="nav-note">Explore any section whenever you want. You stay in control of every choice.</div>
+          </aside>
+          <section class="sheet-panel" id="sheetPanel" aria-live="polite"></section>
+        </div>
+      </div>
+      <footer>PROTOTYPE · CHARACTER DATA IS STORED LOCALLY IN THIS BROWSER</footer>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
