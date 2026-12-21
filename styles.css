@@ -7,3 +7,16 @@
 
 /* Expanded sourcebook-driven selection controls */
 .sheet-controls{grid-template-columns:repeat(5,minmax(0,1fr))}.sheet-controls .field select{width:100%;min-width:0}.ability-card select{display:block;width:100%;background:#1b2026;color:var(--text);border:1px solid #48515d;border-radius:6px;padding:9px;margin-top:7px;min-height:40px}.ability-card select:focus{outline:1px solid var(--gold)}@media(max-width:1100px){.sheet-controls{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:760px){.sheet-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.sheet-controls{grid-template-columns:1fr 1fr}}
+
+
+/* Character sheet sections stay embedded in the sheet instead of navigating away. */
+.sheet-inline-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.sheet-inline-section{border:1px solid #46515e;border-radius:10px;background:#242c35;overflow:hidden}
+.sheet-inline-section summary{list-style:none;cursor:pointer;padding:16px 18px;color:var(--gold2);font-family:Cinzel,Georgia,serif;font-size:13px;font-weight:600;letter-spacing:.02em;display:flex;align-items:center;justify-content:space-between}
+.sheet-inline-section summary::-webkit-details-marker{display:none}
+.sheet-inline-section summary::after{content:"+";font-family:Inter,sans-serif;font-size:18px;color:var(--gold);margin-left:12px}
+.sheet-inline-section[open] summary::after{content:"−"}
+.sheet-inline-section summary:hover{background:#2d3540}
+.sheet-inline-section>p,.sheet-inline-section>.panel-card,.sheet-inline-section>.ability-grid{margin:0 16px 14px}
+.sheet-inline-section>p{color:var(--muted);font-size:12px;line-height:1.55}
+@media(max-width:700px){.sheet-inline-grid{grid-template-columns:1fr}}
