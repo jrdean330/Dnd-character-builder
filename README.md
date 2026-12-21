@@ -13,9 +13,11 @@ An independent, player-controlled D&D character-building and progression planner
 - Species and lineage indexes for both rulesets (2024: 177 species records; 2014: 134 species records).
 - Source-backed dropdown catalogs for backgrounds, feats, equipment/magic items, and Player's Handbook spells.
 - Expanded spell indexes assembled from all spell files listed in the 5etools source index for each ruleset.
-- Character-sheet sections for backgrounds, skills, spells, equipment, and feats now expose initial dropdown/selection controls.
+- Character-sheet sections for backgrounds, skills, spells, equipment, feats, classes, subclasses, and level previews now expose initial dropdown/selection controls.
+- Class catalogs include class progression references and subclass indexes (2024: 25 class records and 321 subclass records; 2014: 13 class records and 124 subclass records).
+- Skills are loaded from separate edition-specific reference files (2024: 36 records; 2014: 18 records).
 
-This is an early interface prototype, not a complete rules engine. The source indexes provide selectable options and book references. Exact mechanical effects, complete class/subclass progression, spell preparation/slot calculations, and many dependent character-sheet calculations are still being connected. A source-data importer has now been added for the 2014 and current 5etools data repositories.
+This is an early interface prototype, not a complete rules engine. The source indexes provide selectable options and book references. Exact mechanical effects, complete rules resolution, subclass feature selection effects, spell preparation/slot calculations, multiclass spellcasting, and many dependent character-sheet calculations are still being connected. A source-data importer has now been added for the 2014 and current 5etools data repositories.
 
 ## Import 5etools reference data
 
