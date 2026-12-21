@@ -92,7 +92,7 @@ async function loadSpeciesCatalog(){
 }
 async function loadOptionCatalogs(){
  try{
-  const [options,base,part1,part2,classes,skills,speciesData,backgroundData]=await Promise.all([
+  const [options,base,part1,part2,classes,skills,speciesData,backgroundData,itemData]=await Promise.all([
    fetch(`data/catalog/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}-part1.json`,{cache:"no-cache"}),
@@ -100,12 +100,14 @@ async function loadOptionCatalogs(){
    fetch(`data/classes/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/skills/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/species/details-${state.edition}.json`,{cache:"no-cache"}),
-   fetch(`data/backgrounds/details-${state.edition}.json`,{cache:"no-cache"})
+   fetch(`data/backgrounds/details-${state.edition}.json`,{cache:"no-cache"}),
+   fetch(`data/items/${state.edition}.json`,{cache:"no-cache"})
   ]);
-  if(!options.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!skills.ok||!speciesData.ok||!backgroundData.ok) throw new Error("Option data unavailable");
+  if(!options.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!skills.ok||!speciesData.ok||!backgroundData.ok||!itemData.ok) throw new Error("Option data unavailable");
   optionCatalog=await options.json();
   const [baseData,one,two]=await Promise.all([base.json(),part1.json(),part2.json()]);
   classCatalog=await classes.json(); skillCatalog=await skills.json(); speciesDetails=await speciesData.json(); backgroundDetails=await backgroundData.json();
+  itemDetails=await itemData.json();
   const all=new Map();
   [...(baseData.spells||[]),...(one.spells||[]),...(two.spells||[])].forEach(sp=>all.set(sp.name+"|"+sp.source,sp));
   spellCatalog={count:all.size,spells:[...all.values()].sort((a,b)=>a.name.localeCompare(b.name))};
@@ -204,6 +206,26 @@ function backgroundAbilityBonuses(){const opts=backgroundAbilityOptions();const 
 function effectiveAbilityScore(ability){const score=state.scores[ability];if(score===null||score===undefined||score==="")return null;return Number(score)+(backgroundAbilityBonuses()[ability]||0)}
 function proficiencyBonus(level=state.characterLevel){return 2+Math.floor((Math.max(1,Number(level)||1)-1)/4)}
 function abilityKey(value){return ({strength:"STR",dexterity:"DEX",constitution:"CON",intelligence:"INT",wisdom:"WIS",charisma:"CHA"})[String(value||"").toLowerCase()]||String(value||"").toUpperCase()}
+function armorOptions(){return (itemDetails?.item||[]).filter(x=>["LA","MA","HA"].includes(x.type)&&x.ac!==undefined).sort((a,b)=>a.name.localeCompare(b.name))}
+function shieldOptions(){return (itemDetails?.item||[]).filter(x=>x.type==="S"&&x.ac!==undefined).sort((a,b)=>a.name.localeCompare(b.name))}
+function itemKey(item){return item?item.name+"|"+item.source:""}
+function findItem(key){if(!key||!itemDetails)return null;const [name,source]=String(key).split("|");return (itemDetails.item||[]).find(x=>x.name===name&&(!source||x.source===source))||null}
+function selectedArmor(){return findItem(state.equippedArmor)}
+function selectedShield(){return findItem(state.equippedShield)}
+function armorClassValue(){
+ const dex=effectiveAbilityScore("DEX");if(dex===null)return null;
+ const dexMod=modifier(dex),armor=selectedArmor(),shield=selectedShield();
+ let base=10+dexMod;
+ if(armor){const raw=typeof armor.ac==="number"?armor.ac:Number(armor.ac?.base);if(Number.isFinite(raw)){const cap=armor.type==="HA"?0:armor.type==="MA"?2:99;base=raw+Math.min(dexMod,cap)}}
+ if(shield)base+=Number(shield.ac)||2;
+ const bonus=Number.parseInt(String(armor?.bonusAc||"0").replace("+",""),10)||0;
+ return base+bonus;
+}
+function armorEquipmentMarkup(){
+ const armor=armorOptions(),shields=shieldOptions();
+ const option=(x,selected)=>`<option value="${escapeHtml(itemKey(x))}" ${selected===itemKey(x)?"selected":""}>${escapeHtml(x.name)} · ${escapeHtml(x.source||"")}</option>`;
+ return `<div class="panel-card"><h3>Equipped Armor & Shield</h3><div class="form-row"><label class="field">Armor<select id="equippedArmor"><option value="">Unarmored</option>${armor.map(x=>option(x,state.equippedArmor)).join("")}</select></label><label class="field">Shield<select id="equippedShield"><option value="">No shield</option>${shields.map(x=>option(x,state.equippedShield)).join("")}</select></label></div><p>Calculated Armor Class: <strong>${armorClassValue()??"—"}</strong></p><p class="detail-hint">Armor AC uses the imported item base AC, Dexterity (maximum +2 for medium armor and +0 for heavy armor), and shield AC. This first pass does not yet apply class features, magic bonuses from all item types, or armor proficiency restrictions.</p></div>`;
+}
 function constitutionModifier(){const score=effectiveAbilityScore("CON");return score===null?null:modifier(score)}
 function estimatedHitPoints(){
  const cl=selectedClassRecord();const die=Number(cl?.hitDie);const level=Math.max(1,Math.min(20,Number(state.characterLevel)||1));const con=constitutionModifier();
@@ -276,9 +298,9 @@ function renderPanel(panel){
  <div class="field"><label>ABILITY METHOD</label><input disabled value="${labels[state.method]}"></div>
 </div>
 <div class="character-sheet-grid">
- <div class="sheet-stat"><span>ARMOR CLASS</span><strong>—</strong></div><div class="sheet-stat"><span>INITIATIVE</span><strong>${modText(effectiveAbilityScore("DEX"))}</strong></div><div class="sheet-stat"><span>SPEED</span><strong>—</strong></div><div class="sheet-stat"><span>HIT POINTS</span><strong>${estimatedHitPoints()??"—"}</strong></div><div class="sheet-stat"><span>LEVEL</span><strong>${state.characterLevel||1}</strong></div><div class="sheet-stat"><span>PROFICIENCY</span><strong>${signed(proficiencyBonus())}</strong></div>
+ <div class="sheet-stat"><span>ARMOR CLASS</span><strong>${armorClassValue()??"—"}</strong></div><div class="sheet-stat"><span>INITIATIVE</span><strong>${modText(effectiveAbilityScore("DEX"))}</strong></div><div class="sheet-stat"><span>SPEED</span><strong>—</strong></div><div class="sheet-stat"><span>HIT POINTS</span><strong>${estimatedHitPoints()??"—"}</strong></div><div class="sheet-stat"><span>LEVEL</span><strong>${state.characterLevel||1}</strong></div><div class="sheet-stat"><span>PROFICIENCY</span><strong>${signed(proficiencyBonus())}</strong></div>
 </div>
-<div class="panel-card"><h3>Hit Points & Hit Dice</h3><p><strong>${selectedClassRecord()?.hitDie?"d"+selectedClassRecord().hitDie:"Class not selected"}</strong> · ${state.characterLevel||1} character level · Constitution modifier ${constitutionModifier()===null?"—":signed(constitutionModifier())}</p><p>Estimated maximum HP: <strong>${estimatedHitPoints()??"—"}</strong></p><p class="detail-hint">${hitPointBreakdown()} This uses fixed average hit points after level 1; rolled hit points and multiclass hit-die tracking are not implemented yet.</p></div><div class="panel-card"><h3>Ability Scores</h3><div class="ability-grid">${abilities.map(a=>`<div class="ability-card"><label for="overview-score-${a}">${a}</label>${scoreControl(a,"overview-score-"+a).replace("data-score=","data-overview-score=")}<div class="ability-mod">Base ${state.scores[a]??"—"} · Background +${backgroundAbilityBonuses()[a]||0} · Modifier <strong>${modText(effectiveAbilityScore(a))}</strong></div></div>`).join("")}</div></div>
+${armorEquipmentMarkup()}<div class="panel-card"><h3>Hit Points & Hit Dice</h3><p><strong>${selectedClassRecord()?.hitDie?"d"+selectedClassRecord().hitDie:"Class not selected"}</strong> · ${state.characterLevel||1} character level · Constitution modifier ${constitutionModifier()===null?"—":signed(constitutionModifier())}</p><p>Estimated maximum HP: <strong>${estimatedHitPoints()??"—"}</strong></p><p class="detail-hint">${hitPointBreakdown()} This uses fixed average hit points after level 1; rolled hit points and multiclass hit-die tracking are not implemented yet.</p></div><div class="panel-card"><h3>Ability Scores</h3><div class="ability-grid">${abilities.map(a=>`<div class="ability-card"><label for="overview-score-${a}">${a}</label>${scoreControl(a,"overview-score-"+a).replace("data-score=","data-overview-score=")}<div class="ability-mod">Base ${state.scores[a]??"—"} · Background +${backgroundAbilityBonuses()[a]||0} · Modifier <strong>${modText(effectiveAbilityScore(a))}</strong></div></div>`).join("")}</div></div>
 <div class="form-row"><div class="panel-card"><h3>Saving Throws</h3><p>Proficiency bonus ${signed(proficiencyBonus())}. Class saving throw proficiencies are applied when a class is selected.</p><div class="info-list">${abilities.map(a=>`<div class="info-row"><span>${a}${classSavingThrows().includes(a)?" · proficient":""}</span><strong>${savingThrowBonus(a)===null?"—":signed(savingThrowBonus(a))}</strong></div>`).join("")}</div></div><div class="panel-card"><h3>Character Details</h3><p><strong>Species:</strong> ${state.species?speciesLabel(state.species,state.speciesVariant):"Not selected"}</p><p><strong>Class:</strong> ${state.characterClass||"Not selected"}</p><p><strong>Class focus:</strong> ${state.characterClass?primary[state.characterClass]:"—"}</p><p class="detail-hint">Exact species and class mechanics will populate as the rules engine is added.</p></div></div>
 <div class="form-row"><div class="panel-card"><h3>Skills & Proficiencies</h3><p>Proficiency bonus ${signed(proficiencyBonus())}. Selected skills include proficiency in their displayed modifier.</p><div class="info-list">${(skillCatalog?.skills||[]).map(x=>`<div class="info-row"><span>${x.name} (${String(x.ability||"").toUpperCase()})${effectiveSkillProficiencies().includes(x.name)?" · proficient":""}</span><strong>${skillBonus(x.name)===null?"—":signed(skillBonus(x.name))}</strong></div>`).join("")}</div></div><div class="panel-card"><h3>Attacks & Equipment</h3><p>Weapons, attack bonuses, damage, armor, and inventory will appear here as equipment is selected.</p></div></div>
 <div class="panel-card"><h3>Features & Traits</h3><p>${state.species||state.characterClass?"Your selected options will be summarized here as rules data is connected.":"Choose a species and class to begin building your features and traits."}</p></div>
@@ -318,6 +340,8 @@ function renderPanel(panel){
  const variant=panelEl.querySelector("#speciesVariantSelect");if(variant)variant.addEventListener("change",()=>{state.speciesVariant=variant.value;renderPanel("species")});
  const spellChoice=panelEl.querySelector("#spellChoice");if(spellChoice)spellChoice.addEventListener("change",()=>{if(spellChoice.value&&!state.selectedSpells.includes(spellChoice.value))state.selectedSpells.push(spellChoice.value);saveDraftSilently();renderPanel(state.panel)});
  panelEl.querySelectorAll("[data-remove-spell]").forEach(el=>el.addEventListener("click",()=>{state.selectedSpells=state.selectedSpells.filter(x=>x!==el.dataset.removeSpell);saveDraftSilently();renderPanel(state.panel)}));
+ const armorSelect=panelEl.querySelector("#equippedArmor");if(armorSelect)armorSelect.addEventListener("change",()=>{state.equippedArmor=armorSelect.value;saveDraftSilently();renderPanel(state.panel)});
+ const shieldSelect=panelEl.querySelector("#equippedShield");if(shieldSelect)shieldSelect.addEventListener("change",()=>{state.equippedShield=shieldSelect.value;saveDraftSilently();renderPanel(state.panel)});
  const itemChoice=panelEl.querySelector("#itemChoice");if(itemChoice)itemChoice.addEventListener("change",()=>{if(itemChoice.value&&!state.selectedItems.includes(itemChoice.value))state.selectedItems.push(itemChoice.value);saveDraftSilently();renderPanel(state.panel)});
  panelEl.querySelectorAll("[data-remove-item]").forEach(el=>el.addEventListener("click",()=>{state.selectedItems=state.selectedItems.filter(x=>x!==el.dataset.removeItem);saveDraftSilently();renderPanel(state.panel)}));
  const featChoice=panelEl.querySelector("#featChoice");if(featChoice)featChoice.addEventListener("change",()=>{if(featChoice.value&&!state.selectedFeats.includes(featChoice.value))state.selectedFeats.push(featChoice.value);saveDraftSilently();renderPanel(state.panel)});
