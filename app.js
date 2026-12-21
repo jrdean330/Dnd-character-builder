@@ -1,4 +1,4 @@
-const state = { edition: "2014", method: "rolled", panel: "overview", scores: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 }, species: "", speciesVariant: "", characterClass: "", characterName: "", background:"", feat:"", spell:"", item:"" };
+const state = { edition: "2014", method: "rolled", panel: "overview", scores: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 }, species: "", speciesVariant: "", characterClass: "", characterName: "", background:"", feat:"", spell:"", item:"", subclass:"", skillProficiencies:[], characterLevel:1 };
 try {
   const saved = JSON.parse(localStorage.getItem("dnd-architect-draft") || "null");
   if (saved && typeof saved === "object") {
@@ -64,6 +64,8 @@ let speciesOptions = Object.keys(speciesCatalog);
 let speciesSourceIndex = null;
 let optionCatalog = null;
 let spellCatalog = null;
+let classCatalog = null;
+let skillCatalog = null;
 async function loadSpeciesCatalog(){
  try {
   const response = await fetch(`data/species/${state.edition}.json`, {cache:"no-cache"});
@@ -86,15 +88,18 @@ async function loadSpeciesCatalog(){
 }
 async function loadOptionCatalogs(){
  try{
-  const [options,base,part1,part2]=await Promise.all([
+  const [options,base,part1,part2,classes,skills]=await Promise.all([
    fetch(`data/catalog/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}-part1.json`,{cache:"no-cache"}),
-   fetch(`data/spells/${state.edition}-part2.json`,{cache:"no-cache"})
+   fetch(`data/spells/${state.edition}-part2.json`,{cache:"no-cache"}),
+   fetch(`data/classes/${state.edition}.json`,{cache:"no-cache"}),
+   fetch(`data/skills/${state.edition}.json`,{cache:"no-cache"})
   ]);
-  if(!options.ok||!base.ok||!part1.ok||!part2.ok) throw new Error("Option data unavailable");
+  if(!options.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!skills.ok) throw new Error("Option data unavailable");
   optionCatalog=await options.json();
   const [baseData,one,two]=await Promise.all([base.json(),part1.json(),part2.json()]);
+  classCatalog=await classes.json(); skillCatalog=await skills.json();
   const all=new Map();
   [...(baseData.spells||[]),...(one.spells||[]),...(two.spells||[])].forEach(sp=>all.set(sp.name+"|"+sp.source,sp));
   spellCatalog={count:all.size,spells:[...all.values()].sort((a,b)=>a.name.localeCompare(b.name))};
@@ -170,13 +175,13 @@ function renderPanel(panel){
 <div class="panel-card"><h3>Features & Traits</h3><p>${state.species||state.characterClass?"Your selected options will be summarized here as rules data is connected.":"Choose a species and class to begin building your features and traits."}</p></div>
 <div class="sheet-inline-grid">
  <details class="sheet-inline-section"><summary>Species & Traits</summary><p>${state.species?speciesLabel(state.species,state.speciesVariant):"Choose your species and lineage in the sheet controls above."}</p><p>${state.species?speciesInfo[state.species]||"Species traits will be displayed here as the rules data is connected.":"Your selected species traits will be collected here."}</p></details>
- <details class="sheet-inline-section"><summary>Class & Features</summary><p>${state.characterClass?classInfo[state.characterClass]:"Choose your class in the sheet controls above."}</p><p>Class features and subclass choices will be listed here as they are selected.</p></details>
+ <details class="sheet-inline-section"><summary>Class & Features</summary><p>${classCatalog?.classes?.length||0} class records and ${classCatalog?.classes?.reduce((n,x)=>n+x.subclasses.length,0)||0} subclass records loaded for this ruleset.</p><div class="field"><label for="subclassChoice">${classCatalog?.classes?.find(x=>x.name===state.characterClass)?.subclassTitle||"Subclass"}</label><select id="subclassChoice" ${state.characterClass?"":"disabled"}><option value="">Choose subclass…</option>${selectOptions(classCatalog?.classes?.find(x=>x.name===state.characterClass)?.subclasses||[],state.subclass,"Choose subclass…")}</select></div><p>${classCatalog?.classes?.find(x=>x.name===state.characterClass)?.hitDie?"Hit Die: d"+classCatalog.classes.find(x=>x.name===state.characterClass).hitDie:"Select a class above to view its progression data."}</p></details>
  <details class="sheet-inline-section"><summary>Backgrounds</summary><p>Choose from ${optionCatalog?.counts.backgrounds||0} backgrounds indexed for this ruleset.</p><select id="backgroundChoice"><option value="">Choose background…</option>${selectOptions(optionCatalog?.backgrounds,state.background,"Choose background…")}</select></details>
- <details class="sheet-inline-section"><summary>Skills & Saving Throws</summary><p>Skill proficiencies, saving throw proficiencies, tools, and languages will be managed here without leaving the character sheet.</p><div class="form-row">${["Acrobatics","Animal Handling","Arcana","Athletics","Deception","History","Insight","Intimidation","Investigation","Medicine","Nature","Perception","Performance","Persuasion","Religion","Sleight of Hand","Stealth","Survival"].map(x=>`<label class="inline-choice"><input type="checkbox" value="${x}"> ${x}</label>`).join("")}</div></details>
+ <details class="sheet-inline-section"><summary>Skills & Saving Throws</summary><p>Skill proficiencies, saving throw proficiencies, tools, and languages will be managed here without leaving the character sheet.</p><p>${skillCatalog?.skills?.length||0} skill references loaded. Select your proficiencies.</p><div class="form-row">${(skillCatalog?.skills||[]).map(x=>`<label class="inline-choice"><input type="checkbox" data-skill-choice value="${x.name}" ${state.skillProficiencies.includes(x.name)?"checked":""}> ${x.name} (${(x.ability||"").toUpperCase()})</label>`).join("")}</div></details>
  <details class="sheet-inline-section"><summary>Spells & Cantrips</summary><p>Player's Handbook spell index: ${spellCatalog?.count||0} spells. More sourcebook spell files are indexed in the importer.</p><select id="spellChoice"><option value="">Choose spell…</option>${selectOptions(spellCatalog?.spells,state.spell,"Choose spell…")}</select></details>
  <details class="sheet-inline-section"><summary>Equipment & Attacks</summary><p>${optionCatalog?.counts.items||0} equipment and magic item entries indexed. Choose an item to add it to your draft.</p><select id="itemChoice"><option value="">Choose equipment or item…</option>${selectOptions(optionCatalog?.items,state.item,"Choose equipment or item…")}</select></details>
  <details class="sheet-inline-section"><summary>Feats</summary><p>${optionCatalog?.counts.feats||0} feats indexed for this ruleset.</p><select id="featChoice"><option value="">Choose feat…</option>${selectOptions(optionCatalog?.feats,state.feat,"Choose feat…")}</select></details>
- <details class="sheet-inline-section"><summary>Level Progression</summary><p>Preview future levels, class features, subclass features, ability score improvements, feats, and multiclass paths here—without leaving the sheet.</p></details>
+ <details class="sheet-inline-section"><summary>Level Progression</summary><div class="field"><label for="characterLevel">Character level (1–20)</label><select id="characterLevel">${Array.from({length:20},(_,i)=>i+1).map(n=>`<option value="${n}" ${Number(state.characterLevel)===n?"selected":""}>${n}</option>`).join("")}</select></div><p>Choose a level to inspect the class progression data available for your selected class.</p><div id="levelFeatureList">${(classCatalog?.classes?.find(x=>x.name===state.characterClass)?.classFeatures||[]).map(x=>{const raw=typeof x==="string"?x:x.classFeature||"";const bits=raw.split("|");return bits[3]&&Number(bits[3])<=Number(state.characterLevel)?`<p>${bits[0]} — Level ${bits[3]}</p>`:""}).join("")}</div></details>
 </div>`,
  abilities:()=>header("Ability Scores","Enter or assign your six ability scores. You can change them at any time.")+`<div class="panel-card"><h3>${labels[state.method]}</h3><p>${state.method==="standard"?"Assign each standard array value to an ability.":state.method==="pointbuy"?"Choose each score from the dropdown. The total cannot exceed 27 points.":state.method==="rolled"?"Enter the six final totals from your physical dice rolls.": "Enter the scores permitted by your table's house rules."}</p></div>`+scoreCards()+`<div class="panel-actions"><button class="small-button" id="applyScores">Update sheet</button></div><div class="panel-card"><h3>Current modifiers</h3><div class="info-list">${abilities.map(a=>`<div class="info-row"><span>${a}</span><strong>${state.scores[a]} (${modText(state.scores[a])})</strong></div>`).join("")}</div></div>`,
  species:()=>header("Species","Choose a species from the dropdown and inspect its overview before deciding.")+`<div class="form-row"><div class="field"><label for="speciesSelect">Choose a species</label><select id="speciesSelect"><option value="">Select a species…</option>${speciesOptions.map(x=>`<option value="${x}" ${state.species===x?"selected":""}>${x}</option>`).join("")}</select></div><div class="field"><label for="speciesVariantSelect">Choose a variant / lineage</label><select id="speciesVariantSelect" ${state.species?"":"disabled"}><option value="">Select a variant…</option>${speciesVariantOptions(state.species).map(x=>`<option value="${x}" ${state.speciesVariant===x?"selected":""}>${x}</option>`).join("")}</select></div></div><div class="field"><label>Ruleset</label><input disabled value="D&D ${state.edition} rules"></div><div id="speciesDetails" class="panel-card">${state.species?speciesSummary(state.species):"<h3>No species selected</h3><p>Choose an option to see its overview and traits to investigate.</p>"}</div><div class="panel-card"><h3>Species + class interaction</h3><p>${combinationSummary()}</p></div><div class="panel-actions"><button class="small-button" id="clearSpecies">Clear selection</button></div>`,
@@ -202,7 +207,10 @@ function renderPanel(panel){
  panelEl.querySelectorAll("[data-overview-score]").forEach(input=>input.addEventListener("change",()=>{const n=Number(input.value);if(input.value===""&&state.method==="standard"){state.scores[input.dataset.overviewScore]=null;renderPanel("overview");return;}if(Number.isFinite(n)&&n>=1&&n<=30&&(state.method==="rolled"||state.method==="custom"||(state.method==="standard"&&standardArray.includes(n))||(state.method==="pointbuy"&&pointBuyCosts[n]!==undefined&&pointBuySpent(input.dataset.overviewScore)+pointBuyCosts[n]<=27))){if(state.method==="standard"&&abilities.some(a=>a!==input.dataset.overviewScore&&Number(state.scores[a])===n)){toast("That number is already assigned.");renderPanel("overview");return;}state.scores[input.dataset.overviewScore]=n;renderPanel("overview");}else{input.value=state.scores[input.dataset.overviewScore];toast("Choose a valid ability score")}}));
  const species=panelEl.querySelector("#speciesSelect");if(species)species.addEventListener("change",()=>{state.species=species.value;state.speciesVariant="";renderPanel("species")});
  const variant=panelEl.querySelector("#speciesVariantSelect");if(variant)variant.addEventListener("change",()=>{state.speciesVariant=variant.value;renderPanel("species")});
- const classSelect=panelEl.querySelector("#classSelect");if(classSelect)classSelect.addEventListener("change",()=>{state.characterClass=classSelect.value;renderPanel("class")});
+ const subclassChoice=panelEl.querySelector("#subclassChoice");if(subclassChoice)subclassChoice.addEventListener("change",()=>{state.subclass=subclassChoice.value;saveDraftSilently()});
+ panelEl.querySelectorAll("[data-skill-choice]").forEach(el=>el.addEventListener("change",()=>{state.skillProficiencies=Array.from(panelEl.querySelectorAll("[data-skill-choice]:checked")).map(x=>x.value);saveDraftSilently()}));
+ const levelChoice=panelEl.querySelector("#characterLevel");if(levelChoice)levelChoice.addEventListener("change",()=>{state.characterLevel=Number(levelChoice.value);renderPanel("overview")});
+ const classSelect=panelEl.querySelector("#classSelect");if(classSelect)classSelect.addEventListener("change",()=>{state.characterClass=classSelect.value;state.subclass="";renderPanel("overview")});
  const clear=panelEl.querySelector("#clearSpecies");if(clear)clear.addEventListener("click",()=>{state.species="";state.speciesVariant="";renderPanel("species")});
  
 }
