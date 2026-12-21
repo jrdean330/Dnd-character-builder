@@ -224,16 +224,17 @@ function inventoryMarkup(){const names=state.selectedItems||[];return `<div clas
 function classWeaponProficiencyRules(){return selectedClassRecord()?.weapons||[]}
 function weaponAllowedByClass(w){
  const rules=classWeaponProficiencyRules();if(!state.characterClass||!rules.length)return true;
- const cat=String(w.weaponCategory||"").toLowerCase(),props=(w.property||[]).map(x=>String(x).toLowerCase());
+ const cat=String(w.weaponCategory||"").toLowerCase(),props=(w.property||[]).map(x=>String(x).toLowerCase()),itemName=String(w.name||"").toLowerCase();
  return rules.some(rule=>{
   const raw=typeof rule==="string"?rule:rule?.proficiency||"";
-  const clean=String(raw).replace(/\\{@[^}]+\\}/g," ").toLowerCase();
+  const clean=String(raw).replace(/\\{@[^}]+\\}/g," ").toLowerCase().trim();
   if(clean==="simple"||clean==="martial")return cat===clean;
   if(clean.includes("martial weapons that have")&&clean.includes("light"))return cat==="martial"&&props.includes("l");
   if(clean.includes("martial weapons that have")&&clean.includes("finesse"))return cat==="martial"&&(props.includes("f")||props.includes("l"));
-  const itemName=String(w.name||"").toLowerCase();
-  const aliases=clean.split(/[^a-z]+/).filter(x=>x.length>2);
-  return aliases.some(n=>itemName===n||itemName===n+"s"||itemName.startsWith(n+" ")||n.startsWith(itemName+" "));
+  const refs=[...String(raw).matchAll(/\\{@item ([^}|]+)(?:\\|([^}|]+))?(?:\\|[^}]*)?\\}/gi)].map(m=>m[1].toLowerCase().trim());
+  if(refs.some(n=>itemName===n||itemName.startsWith(n+" ")||n.startsWith(itemName+" ")))return true;
+  const plain=clean.split(/[^a-z0-9]+/).filter(x=>x.length>2);
+  return plain.some(n=>itemName===n||itemName===n+"s"||itemName.startsWith(n+" ")||n.startsWith(itemName+" "));
  });
 }
 function weaponOptions(){return (itemDetails?.item||[]).filter(x=>["M","R"].includes(x.type)&&x.dmg1&&weaponAllowedByClass(x)).sort((a,b)=>a.name.localeCompare(b.name))}
@@ -243,6 +244,13 @@ function weaponIsProficient(w=selectedWeapon()){return !!w&&weaponAllowedByClass
 function weaponAttackBonus(w=selectedWeapon()){if(!w)return null;const score=effectiveAbilityScore(weaponAbilityKey(w));if(score===null)return null;const bonus=Number.parseInt(String(w.bonusWeapon||"0").replace("+",""),10)||0;return modifier(score)+(weaponIsProficient(w)?proficiencyBonus():0)+bonus}
 function weaponDamageText(w=selectedWeapon()){if(!w)return "—";const ability=effectiveAbilityScore(weaponAbilityKey(w));const bonus=Number.parseInt(String(w.bonusWeapon||"0").replace("+",""),10)||0;const abilityMod=ability===null?0:modifier(ability);return [w.dmg1||"—",signed(abilityMod+bonus),w.dmgType||""].filter(Boolean).join(" ")}
 function weaponEquipmentMarkup(){const options=weaponOptions(),w=selectedWeapon();return `<div class="panel-card"><h3>Weapon & Attack</h3><label class="field">Equipped weapon<select id="equippedWeapon"><option value="">Choose weapon…</option>${options.map(x=>`<option value="${escapeHtml(itemKey(x))}" ${state.equippedWeapon===itemKey(x)?"selected":""}>${escapeHtml(x.name)} · ${escapeHtml(x.source||"")}</option>`).join("")}</select></label>${w?`<div class="info-list"><div class="info-row"><span>Attack bonus</span><strong>${weaponAttackBonus(w)===null?"—":signed(weaponAttackBonus(w))}</strong></div><div class="info-row"><span>Damage</span><strong>${escapeHtml(weaponDamageText(w))}</strong></div><div class="info-row"><span>Proficiency</span><strong>${weaponIsProficient(w)?"Class proficiency applied":"Not recognized from class list"}</strong></div><div class="info-row"><span>Properties</span><strong>${escapeHtml((w.property||[]).join(", ")||"—")}</strong></div></div>${(w.property||[]).includes("F")?`<label class="field">Finesse ability<select id="weaponAbility"><option value="STR" ${(state.weaponAbility||"STR")==="STR"?"selected":""}>Strength</option><option value="DEX" ${state.weaponAbility==="DEX"?"selected":""}>Dexterity</option></select></label>`:""}`: `<p>Select a weapon to calculate its attack bonus and damage.</p>`}<p class="detail-hint">Calculations include listed damage die, ability modifier, recognized class weapon proficiency, and numeric magic weapon bonus. Versatile damage choices, fighting styles, feats, ammunition, and special weapon effects are not applied yet.</p></div>`}
+function refreshEquipmentEligibility(){
+ if(state.equippedWeapon&&!weaponAllowedByClass(findItem(state.equippedWeapon)))state.equippedWeapon="";
+ if(state.equippedArmor&&!armorOptions().some(x=>itemKey(x)===state.equippedArmor))state.equippedArmor="";
+ if(state.equippedShield&&!shieldOptions().some(x=>itemKey(x)===state.equippedShield))state.equippedShield="";
+ state.startingEquipmentChoices={};state.startingEquipmentWeaponPicks={};
+}
+function changeCharacterClass(value){state.characterClass=value;state.subclass="";state.subclassSource="";refreshEquipmentEligibility();saveDraftSilently();renderPanel(state.panel)}
 function classArmorProficiencies(){return (selectedClassRecord()?.armor||[]).map(x=>String(typeof x==="string"?x:x?.proficiency||"").toLowerCase())}
 function armorOptions(){const prof=classArmorProficiencies();return (itemDetails?.item||[]).filter(x=>["LA","MA","HA"].includes(x.type)&&x.ac!==undefined&&(!state.characterClass||prof.includes(({LA:"light",MA:"medium",HA:"heavy"})[x.type]))).sort((a,b)=>a.name.localeCompare(b.name))}
 function shieldOptions(){const prof=classArmorProficiencies();return (itemDetails?.item||[]).filter(x=>x.type==="S"&&x.ac!==undefined&&(!state.characterClass||prof.includes("shield"))).sort((a,b)=>a.name.localeCompare(b.name))}
@@ -372,7 +380,7 @@ ${startingEquipmentMarkup()}${armorEquipmentMarkup()}${weaponEquipmentMarkup()}<
  ["featChoice","feat"].forEach(([id,key])=>{const el=panelEl.querySelector("#"+id);if(el)el.addEventListener("change",()=>{state[key]=el.value;saveDraftSilently()})});
  const speciesSourceChoice=panelEl.querySelector("#speciesSource");if(speciesSourceChoice)speciesSourceChoice.addEventListener("change",()=>{state.speciesSource=speciesSourceChoice.value;saveDraftSilently();renderPanel(state.panel)});
  const overviewSpecies=panelEl.querySelector("#overviewSpecies");if(overviewSpecies)overviewSpecies.addEventListener("change",()=>{state.species=overviewSpecies.value;state.speciesVariant="";state.speciesSource="";saveDraftSilently();renderPanel(state.panel)});
- const overviewClass=panelEl.querySelector("#overviewClass");if(overviewClass)overviewClass.addEventListener("change",()=>{state.characterClass=overviewClass.value;state.subclass="";state.subclassSource="";saveDraftSilently();renderPanel(state.panel)});
+ const overviewClass=panelEl.querySelector("#overviewClass");if(overviewClass)overviewClass.addEventListener("change",()=>{changeCharacterClass(overviewClass.value)});
  const overviewVariant=panelEl.querySelector("#overviewVariant");if(overviewVariant)overviewVariant.addEventListener("change",()=>{state.speciesVariant=overviewVariant.value;saveDraftSilently();renderPanel(state.panel)});
  panelEl.querySelectorAll("[data-overview-score]").forEach(input=>input.addEventListener("change",()=>{const n=Number(input.value);if(input.value===""&&state.method==="standard"){state.scores[input.dataset.overviewScore]=null;renderPanel("overview");return;}if(Number.isFinite(n)&&n>=1&&n<=30&&(state.method==="rolled"||state.method==="custom"||(state.method==="standard"&&standardArray.includes(n))||(state.method==="pointbuy"&&pointBuyCosts[n]!==undefined&&pointBuySpent(input.dataset.overviewScore)+pointBuyCosts[n]<=27))){if(state.method==="standard"&&abilities.some(a=>a!==input.dataset.overviewScore&&Number(state.scores[a])===n)){toast("That number is already assigned.");renderPanel("overview");return;}state.scores[input.dataset.overviewScore]=n;renderPanel("overview");}else{input.value=state.scores[input.dataset.overviewScore];toast("Choose a valid ability score")}}));
  const species=panelEl.querySelector("#speciesSelect");if(species)species.addEventListener("change",()=>{state.species=species.value;state.speciesVariant="";state.speciesSource="";renderPanel("species")});
@@ -394,7 +402,7 @@ ${startingEquipmentMarkup()}${armorEquipmentMarkup()}${weaponEquipmentMarkup()}<
  const subclassChoice=panelEl.querySelector("#subclassChoice");if(subclassChoice)subclassChoice.addEventListener("change",()=>{const [name,source]=subclassChoice.value.split("|");state.subclass=name||"";state.subclassSource=source||"";saveDraftSilently()});
  panelEl.querySelectorAll("[data-skill-choice]").forEach(el=>el.addEventListener("change",()=>{const granted=backgroundSkillNames();state.skillProficiencies=Array.from(panelEl.querySelectorAll("[data-skill-choice]:checked")).map(x=>x.value).filter(x=>!granted.includes(x));saveDraftSilently();renderPanel(state.panel)}));
  const levelChoice=panelEl.querySelector("#characterLevel");if(levelChoice)levelChoice.addEventListener("change",()=>{state.characterLevel=Number(levelChoice.value);saveDraftSilently();renderPanel(state.panel)});
- const classSelect=panelEl.querySelector("#classSelect");if(classSelect)classSelect.addEventListener("change",()=>{state.characterClass=classSelect.value;state.subclass="";state.subclassSource="";saveDraftSilently();renderPanel(state.panel)});
+ const classSelect=panelEl.querySelector("#classSelect");if(classSelect)classSelect.addEventListener("change",()=>{changeCharacterClass(classSelect.value)});
  const clear=panelEl.querySelector("#clearSpecies");if(clear)clear.addEventListener("click",()=>{state.species="";state.speciesVariant="";renderPanel("species")});
  
 }
