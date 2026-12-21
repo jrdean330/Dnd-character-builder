@@ -15,9 +15,9 @@ const abilities = ["STR","DEX","CON","INT","WIS","CHA"];
 const primary = {Artificer:"Intelligence",Barbarian:"Strength",Bard:"Charisma",Cleric:"Wisdom",Druid:"Wisdom",Fighter:"Strength or Dexterity",Monk:"Dexterity and Wisdom",Paladin:"Strength and Charisma",Ranger:"Dexterity and Wisdom",Rogue:"Dexterity",Sorcerer:"Charisma",Warlock:"Charisma",Wizard:"Intelligence"};
 const $ = id => document.getElementById(id);
 function modifier(score){return Math.floor((Number(score)-10)/2)}
-function modText(score){const m=modifier(score);return (m>=0?"+":"")+m}
+function modText(score){if(score===null||score===undefined||score==="")return "—";const m=modifier(score);return (m>=0?"+":"")+m}
 function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2300)}
-function selectGroup(container, selector, key){$(container).querySelectorAll(selector).forEach(btn=>btn.addEventListener("click",()=>{state[key]=btn.dataset.value;$(container).querySelectorAll(selector).forEach(x=>x.classList.toggle("selected",x===btn))}))}
+function selectGroup(container, selector, key){$(container).querySelectorAll(selector).forEach(btn=>btn.addEventListener("click",()=>{state[key]=btn.dataset.value;if(key==="method"&&state.method==="standard")state.scores={STR:null,DEX:null,CON:null,INT:null,WIS:null,CHA:null};$(container).querySelectorAll(selector).forEach(x=>x.classList.toggle("selected",x===btn))}))}
 selectGroup("editionChoices",".choice-card","edition");
 selectGroup("methodChoices",".method-choice","method");
 document.querySelectorAll("#editionChoices [data-value]").forEach(b=>b.classList.toggle("selected",b.dataset.value===state.edition));
@@ -32,7 +32,7 @@ function header(title,desc){return `<div class="panel-header"><div><p class="sec
 const standardArray=[15,14,13,12,10,8];
 function scoreControl(a,id){
  if(state.method==="standard"){
-  const used=abilities.filter(x=>x!==a).map(x=>Number(state.scores[x]));
+  const used=abilities.filter(x=>x!==a&&state.scores[x]!==null&&state.scores[x]!==undefined&&state.scores[x]!=="").map(x=>Number(state.scores[x]));
   return `<select id="${id}" data-score="${a}"><option value="">Choose…</option>${standardArray.filter(n=>!used.includes(n)||Number(state.scores[a])===n).map(n=>`<option value="${n}" ${Number(state.scores[a])===n?"selected":""}>${n}</option>`).join("")}</select>`;
  }
  return `<input id="${id}" type="number" min="1" max="30" value="${state.scores[a]}" data-score="${a}">`;
@@ -70,11 +70,11 @@ function renderPanel(panel){
  };
  panelEl.innerHTML=(content[panel]||content.overview)();
  panelEl.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{state.panel=b.dataset.go;renderPanel(state.panel);window.scrollTo(0,0)}));
- panelEl.querySelectorAll("[data-score]").forEach(input=>input.addEventListener("change",()=>{const n=Number(input.value);if(input.value===""&&state.method==="standard"){state.scores[input.dataset.score]=10;renderPanel("abilities");return;}if(Number.isFinite(n)&&n>=1&&n<=30&&(state.method!=="standard"||standardArray.includes(n))){if(state.method==="standard"&&abilities.some(a=>a!==input.dataset.score&&Number(state.scores[a])===n)){toast("That Standard Array number is already assigned.");renderPanel(state.panel);return;}state.scores[input.dataset.score]=n;renderPanel(state.panel);}else{input.value=state.scores[input.dataset.score];toast("Choose a valid ability score")}}));
+ panelEl.querySelectorAll("[data-score]").forEach(input=>input.addEventListener("change",()=>{const n=Number(input.value);if(input.value===""&&state.method==="standard"){state.scores[input.dataset.score]=null;renderPanel("abilities");return;}if(Number.isFinite(n)&&n>=1&&n<=30&&(state.method!=="standard"||standardArray.includes(n))){if(state.method==="standard"&&abilities.some(a=>a!==input.dataset.score&&Number(state.scores[a])===n)){toast("That Standard Array number is already assigned.");renderPanel(state.panel);return;}state.scores[input.dataset.score]=n;renderPanel(state.panel);}else{input.value=state.scores[input.dataset.score];toast("Choose a valid ability score")}}));
  const apply=panelEl.querySelector("#applyScores");if(apply)apply.addEventListener("click",()=>toast("Ability scores updated"));
  const overviewSpecies=panelEl.querySelector("#overviewSpecies");if(overviewSpecies)overviewSpecies.addEventListener("change",()=>{state.species=overviewSpecies.value;renderPanel("overview")});
  const overviewClass=panelEl.querySelector("#overviewClass");if(overviewClass)overviewClass.addEventListener("change",()=>{state.characterClass=overviewClass.value;renderPanel("overview")});
- panelEl.querySelectorAll("[data-overview-score]").forEach(input=>input.addEventListener("change",()=>{const n=Number(input.value);if(input.value===""&&state.method==="standard"){toast("Assign all six Standard Array values.");return;}if(Number.isFinite(n)&&n>=1&&n<=30&&(state.method!=="standard"||standardArray.includes(n))){if(state.method==="standard"&&abilities.some(a=>a!==input.dataset.overviewScore&&Number(state.scores[a])===n)){toast("That number is already assigned.");renderPanel("overview");return;}state.scores[input.dataset.overviewScore]=n;renderPanel("overview");}else{input.value=state.scores[input.dataset.overviewScore];toast("Choose a valid ability score")}}));
+ panelEl.querySelectorAll("[data-overview-score]").forEach(input=>input.addEventListener("change",()=>{const n=Number(input.value);if(input.value===""&&state.method==="standard"){state.scores[input.dataset.overviewScore]=null;renderPanel("overview");return;}if(Number.isFinite(n)&&n>=1&&n<=30&&(state.method!=="standard"||standardArray.includes(n))){if(state.method==="standard"&&abilities.some(a=>a!==input.dataset.overviewScore&&Number(state.scores[a])===n)){toast("That number is already assigned.");renderPanel("overview");return;}state.scores[input.dataset.overviewScore]=n;renderPanel("overview");}else{input.value=state.scores[input.dataset.overviewScore];toast("Choose a valid ability score")}}));
  const species=panelEl.querySelector("#speciesSelect");if(species)species.addEventListener("change",()=>{state.species=species.value;renderPanel("species")});
  const classSelect=panelEl.querySelector("#classSelect");if(classSelect)classSelect.addEventListener("change",()=>{state.characterClass=classSelect.value;renderPanel("class")});
  const clear=panelEl.querySelector("#clearSpecies");if(clear)clear.addEventListener("click",()=>{state.species="";renderPanel("species")});
