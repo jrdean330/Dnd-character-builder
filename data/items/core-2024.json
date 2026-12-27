@@ -1,0 +1,1241 @@
+{
+  "edition": "2024",
+  "source": "XPHB",
+  "items": [
+    {
+      "name": "Alchemist's Supplies",
+      "source": "XPHB",
+      "type": "AT",
+      "rarity": "none",
+      "weight": 8,
+      "value": 5000
+    },
+    {
+      "name": "Arrow",
+      "source": "XPHB",
+      "type": "A",
+      "rarity": "none",
+      "weight": 0.05,
+      "value": 5
+    },
+    {
+      "name": "Arrows (20)",
+      "source": "XPHB",
+      "type": "A",
+      "rarity": "none",
+      "weight": 1,
+      "value": 100
+    },
+    {
+      "name": "Bagpipes",
+      "source": "XPHB",
+      "type": "INS",
+      "rarity": "none",
+      "weight": 6,
+      "value": 3000
+    },
+    {
+      "name": "Battleaxe",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 4,
+      "value": 1000,
+      "weaponCategory": "martial",
+      "property": [
+        "V"
+      ],
+      "mastery": [
+        "Topple"
+      ],
+      "dmg1": "1d8",
+      "dmg2": "1d10",
+      "dmgType": "S",
+      "weapon": true
+    },
+    {
+      "name": "Blowgun",
+      "source": "XPHB",
+      "type": "R",
+      "rarity": "none",
+      "weight": 1,
+      "value": 1000,
+      "weaponCategory": "martial",
+      "property": [
+        "A",
+        "LD"
+      ],
+      "mastery": [
+        "Vex"
+      ],
+      "range": "25/100",
+      "dmg1": "1",
+      "dmgType": "P",
+      "weapon": true
+    },
+    {
+      "name": "Bolt",
+      "source": "XPHB",
+      "type": "A",
+      "rarity": "none",
+      "weight": 0.075,
+      "value": 5
+    },
+    {
+      "name": "Bolts (20)",
+      "source": "XPHB",
+      "type": "A",
+      "rarity": "none",
+      "weight": 1.5,
+      "value": 100
+    },
+    {
+      "name": "Breastplate",
+      "source": "XPHB",
+      "type": "MA",
+      "rarity": "none",
+      "weight": 20,
+      "value": 40000,
+      "ac": 14,
+      "armor": true
+    },
+    {
+      "name": "Brewer's Supplies",
+      "source": "XPHB",
+      "type": "AT",
+      "rarity": "none",
+      "weight": 9,
+      "value": 2000
+    },
+    {
+      "name": "Calligrapher's Supplies",
+      "source": "XPHB",
+      "type": "AT",
+      "rarity": "none",
+      "weight": 5,
+      "value": 1000
+    },
+    {
+      "name": "Carpenter's Tools",
+      "source": "XPHB",
+      "type": "AT",
+      "rarity": "none",
+      "weight": 6,
+      "value": 800
+    },
+    {
+      "name": "Cartographer's Tools",
+      "source": "XPHB",
+      "type": "AT",
+      "rarity": "none",
+      "weight": 6,
+      "value": 1500
+    },
+    {
+      "name": "Chain Mail",
+      "source": "XPHB",
+      "type": "HA",
+      "rarity": "none",
+      "weight": 55,
+      "value": 7500,
+      "ac": 16,
+      "stealth": true,
+      "armor": true
+    },
+    {
+      "name": "Chain Shirt",
+      "source": "XPHB",
+      "type": "MA",
+      "rarity": "none",
+      "weight": 20,
+      "value": 5000,
+      "ac": 13,
+      "armor": true
+    },
+    {
+      "name": "Club",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 2,
+      "value": 10,
+      "weaponCategory": "simple",
+      "property": [
+        "L"
+      ],
+      "mastery": [
+        "Slow"
+      ],
+      "dmg1": "1d4",
+      "dmgType": "B",
+      "weapon": true
+    },
+    {
+      "name": "Cobbler's Tools",
+      "source": "XPHB",
+      "type": "AT",
+      "rarity": "none",
+      "weight": 5,
+      "value": 500
+    },
+    {
+      "name": "Cook's Utensils",
+      "source": "XPHB",
+      "type": "AT",
+      "rarity": "none",
+      "weight": 8,
+      "value": 100
+    },
+    {
+      "name": "Crystal",
+      "source": "XPHB",
+      "type": "SCF",
+      "rarity": "none",
+      "weight": 1,
+      "value": 1000
+    },
+    {
+      "name": "Dagger",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 1,
+      "value": 200,
+      "weaponCategory": "simple",
+      "property": [
+        "F",
+        "L",
+        "T"
+      ],
+      "mastery": [
+        "Nick"
+      ],
+      "range": "20/60",
+      "dmg1": "1d4",
+      "dmgType": "P",
+      "weapon": true
+    },
+    {
+      "name": "Dart",
+      "source": "XPHB",
+      "type": "R",
+      "rarity": "none",
+      "weight": 0.25,
+      "value": 5,
+      "weaponCategory": "simple",
+      "property": [
+        "F",
+        "T"
+      ],
+      "mastery": [
+        "Vex"
+      ],
+      "range": "20/60",
+      "dmg1": "1d4",
+      "dmgType": "P",
+      "weapon": true
+    },
+    {
+      "name": "Drum",
+      "source": "XPHB",
+      "type": "INS",
+      "rarity": "none",
+      "weight": 3,
+      "value": 600
+    },
+    {
+      "name": "Dulcimer",
+      "source": "XPHB",
+      "type": "INS",
+      "rarity": "none",
+      "weight": 10,
+      "value": 2500
+    },
+    {
+      "name": "Firearm Bullet",
+      "source": "XPHB",
+      "type": "A",
+      "rarity": "none",
+      "weight": 0.2,
+      "value": 30
+    },
+    {
+      "name": "Firearm Bullets (10)",
+      "source": "XPHB",
+      "type": "A",
+      "rarity": "none",
+      "weight": 2,
+      "value": 300
+    },
+    {
+      "name": "Flail",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 2,
+      "value": 1000,
+      "weaponCategory": "martial",
+      "mastery": [
+        "Sap"
+      ],
+      "dmg1": "1d8",
+      "dmgType": "B",
+      "weapon": true
+    },
+    {
+      "name": "Flute",
+      "source": "XPHB",
+      "type": "INS",
+      "rarity": "none",
+      "weight": 1,
+      "value": 200
+    },
+    {
+      "name": "Glaive",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 6,
+      "value": 2000,
+      "weaponCategory": "martial",
+      "property": [
+        "H",
+        "R",
+        "2H"
+      ],
+      "mastery": [
+        "Graze"
+      ],
+      "dmg1": "1d10",
+      "dmgType": "S",
+      "weapon": true
+    },
+    {
+      "name": "Glassblower's Tools",
+      "source": "XPHB",
+      "type": "AT",
+      "rarity": "none",
+      "weight": 5,
+      "value": 3000
+    },
+    {
+      "name": "Greataxe",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 7,
+      "value": 3000,
+      "weaponCategory": "martial",
+      "property": [
+        "H",
+        "2H"
+      ],
+      "mastery": [
+        "Cleave"
+      ],
+      "dmg1": "1d12",
+      "dmgType": "S",
+      "weapon": true
+    },
+    {
+      "name": "Greatclub",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 10,
+      "value": 20,
+      "weaponCategory": "simple",
+      "property": [
+        "2H"
+      ],
+      "mastery": [
+        "Push"
+      ],
+      "dmg1": "1d8",
+      "dmgType": "B",
+      "weapon": true
+    },
+    {
+      "name": "Greatsword",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 6,
+      "value": 5000,
+      "weaponCategory": "martial",
+      "property": [
+        "H",
+        "2H"
+      ],
+      "mastery": [
+        "Graze"
+      ],
+      "dmg1": "2d6",
+      "dmgType": "S",
+      "weapon": true
+    },
+    {
+      "name": "Halberd",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 6,
+      "value": 2000,
+      "weaponCategory": "martial",
+      "property": [
+        "H",
+        "R",
+        "2H"
+      ],
+      "mastery": [
+        "Cleave"
+      ],
+      "dmg1": "1d10",
+      "dmgType": "S",
+      "weapon": true
+    },
+    {
+      "name": "Half Plate Armor",
+      "source": "XPHB",
+      "type": "MA",
+      "rarity": "none",
+      "weight": 40,
+      "value": 75000,
+      "ac": 15,
+      "stealth": true,
+      "armor": true
+    },
+    {
+      "name": "Hand Crossbow",
+      "source": "XPHB",
+      "type": "R",
+      "rarity": "none",
+      "weight": 3,
+      "value": 7500,
+      "weaponCategory": "martial",
+      "property": [
+        "A",
+        "L",
+        "LD"
+      ],
+      "mastery": [
+        "Vex"
+      ],
+      "range": "30/120",
+      "dmg1": "1d6",
+      "dmgType": "P",
+      "weapon": true
+    },
+    {
+      "name": "Handaxe",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 2,
+      "value": 500,
+      "weaponCategory": "simple",
+      "property": [
+        "L",
+        "T"
+      ],
+      "mastery": [
+        "Vex"
+      ],
+      "range": "20/60",
+      "dmg1": "1d6",
+      "dmgType": "S",
+      "weapon": true
+    },
+    {
+      "name": "Heavy Crossbow",
+      "source": "XPHB",
+      "type": "R",
+      "rarity": "none",
+      "weight": 18,
+      "value": 5000,
+      "weaponCategory": "martial",
+      "property": [
+        "A",
+        "H",
+        "LD",
+        "2H"
+      ],
+      "mastery": [
+        "Push"
+      ],
+      "range": "100/400",
+      "dmg1": "1d10",
+      "dmgType": "P",
+      "weapon": true
+    },
+    {
+      "name": "Hide Armor",
+      "source": "XPHB",
+      "type": "MA",
+      "rarity": "none",
+      "weight": 12,
+      "value": 1000,
+      "ac": 12,
+      "armor": true
+    },
+    {
+      "name": "Horn",
+      "source": "XPHB",
+      "type": "INS",
+      "rarity": "none",
+      "weight": 2,
+      "value": 300
+    },
+    {
+      "name": "Javelin",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 2,
+      "value": 50,
+      "weaponCategory": "simple",
+      "property": [
+        "T"
+      ],
+      "mastery": [
+        "Slow"
+      ],
+      "range": "30/120",
+      "dmg1": "1d6",
+      "dmgType": "P",
+      "weapon": true
+    },
+    {
+      "name": "Jeweler's Tools",
+      "source": "XPHB",
+      "type": "AT",
+      "rarity": "none",
+      "weight": 2,
+      "value": 2500
+    },
+    {
+      "name": "Lance",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 6,
+      "value": 1000,
+      "weaponCategory": "martial",
+      "property": [
+        "H",
+        "R",
+        {
+          "uid": "2H|XPHB",
+          "note": "unless mounted"
+        }
+      ],
+      "mastery": [
+        "Topple"
+      ],
+      "dmg1": "1d10",
+      "dmgType": "P",
+      "weapon": true
+    },
+    {
+      "name": "Leather Armor",
+      "source": "XPHB",
+      "type": "LA",
+      "rarity": "none",
+      "weight": 10,
+      "value": 1000,
+      "ac": 11,
+      "armor": true
+    },
+    {
+      "name": "Leatherworker's Tools",
+      "source": "XPHB",
+      "type": "AT",
+      "rarity": "none",
+      "weight": 5,
+      "value": 500
+    },
+    {
+      "name": "Light Crossbow",
+      "source": "XPHB",
+      "type": "R",
+      "rarity": "none",
+      "weight": 5,
+      "value": 2500,
+      "weaponCategory": "simple",
+      "property": [
+        "A",
+        "LD",
+        "2H"
+      ],
+      "mastery": [
+        "Slow"
+      ],
+      "range": "80/320",
+      "dmg1": "1d8",
+      "dmgType": "P",
+      "weapon": true
+    },
+    {
+      "name": "Light Hammer",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 2,
+      "value": 200,
+      "weaponCategory": "simple",
+      "property": [
+        "L",
+        "T"
+      ],
+      "mastery": [
+        "Nick"
+      ],
+      "range": "20/60",
+      "dmg1": "1d4",
+      "dmgType": "B",
+      "weapon": true
+    },
+    {
+      "name": "Longbow",
+      "source": "XPHB",
+      "type": "R",
+      "rarity": "none",
+      "weight": 2,
+      "value": 5000,
+      "weaponCategory": "martial",
+      "property": [
+        "A",
+        "H",
+        "2H"
+      ],
+      "mastery": [
+        "Slow"
+      ],
+      "range": "150/600",
+      "dmg1": "1d8",
+      "dmgType": "P",
+      "weapon": true
+    },
+    {
+      "name": "Longsword",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 3,
+      "value": 1500,
+      "weaponCategory": "martial",
+      "property": [
+        "V"
+      ],
+      "mastery": [
+        "Sap"
+      ],
+      "dmg1": "1d8",
+      "dmg2": "1d10",
+      "dmgType": "S",
+      "weapon": true
+    },
+    {
+      "name": "Lute",
+      "source": "XPHB",
+      "type": "INS",
+      "rarity": "none",
+      "weight": 2,
+      "value": 3500
+    },
+    {
+      "name": "Lyre",
+      "source": "XPHB",
+      "type": "INS",
+      "rarity": "none",
+      "weight": 2,
+      "value": 3000
+    },
+    {
+      "name": "Mace",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 4,
+      "value": 500,
+      "weaponCategory": "simple",
+      "mastery": [
+        "Sap"
+      ],
+      "dmg1": "1d6",
+      "dmgType": "B",
+      "weapon": true
+    },
+    {
+      "name": "Mason's Tools",
+      "source": "XPHB",
+      "type": "AT",
+      "rarity": "none",
+      "weight": 8,
+      "value": 1000
+    },
+    {
+      "name": "Maul",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 10,
+      "value": 1000,
+      "weaponCategory": "martial",
+      "property": [
+        "H",
+        "2H"
+      ],
+      "mastery": [
+        "Topple"
+      ],
+      "dmg1": "2d6",
+      "dmgType": "B",
+      "weapon": true
+    },
+    {
+      "name": "Morningstar",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 4,
+      "value": 1500,
+      "weaponCategory": "martial",
+      "mastery": [
+        "Sap"
+      ],
+      "dmg1": "1d8",
+      "dmgType": "P",
+      "weapon": true
+    },
+    {
+      "name": "Musket",
+      "source": "XPHB",
+      "type": "R",
+      "rarity": "none",
+      "weight": 10,
+      "value": 50000,
+      "weaponCategory": "martial",
+      "property": [
+        "A",
+        "LD",
+        "2H"
+      ],
+      "mastery": [
+        "Slow"
+      ],
+      "range": "40/120",
+      "dmg1": "1d12",
+      "dmgType": "P",
+      "weapon": true
+    },
+    {
+      "name": "Needle",
+      "source": "XPHB",
+      "type": "A",
+      "rarity": "none",
+      "weight": 0.02,
+      "value": 2
+    },
+    {
+      "name": "Needles (50)",
+      "source": "XPHB",
+      "type": "A",
+      "rarity": "none",
+      "weight": 1,
+      "value": 100
+    },
+    {
+      "name": "Orb",
+      "source": "XPHB",
+      "type": "SCF",
+      "rarity": "none",
+      "weight": 3,
+      "value": 2000
+    },
+    {
+      "name": "Padded Armor",
+      "source": "XPHB",
+      "type": "LA",
+      "rarity": "none",
+      "weight": 8,
+      "value": 500,
+      "ac": 11,
+      "stealth": true,
+      "armor": true
+    },
+    {
+      "name": "Painter's Supplies",
+      "source": "XPHB",
+      "type": "AT",
+      "rarity": "none",
+      "weight": 5,
+      "value": 1000
+    },
+    {
+      "name": "Pan Flute",
+      "source": "XPHB",
+      "type": "INS",
+      "rarity": "none",
+      "weight": 2,
+      "value": 1200
+    },
+    {
+      "name": "Pike",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 18,
+      "value": 500,
+      "weaponCategory": "martial",
+      "property": [
+        "H",
+        "R",
+        "2H"
+      ],
+      "mastery": [
+        "Push"
+      ],
+      "dmg1": "1d10",
+      "dmgType": "P",
+      "weapon": true
+    },
+    {
+      "name": "Pistol",
+      "source": "XPHB",
+      "type": "R",
+      "rarity": "none",
+      "weight": 3,
+      "value": 25000,
+      "weaponCategory": "martial",
+      "property": [
+        "A",
+        "LD"
+      ],
+      "mastery": [
+        "Vex"
+      ],
+      "range": "30/90",
+      "dmg1": "1d10",
+      "dmgType": "P",
+      "weapon": true
+    },
+    {
+      "name": "Plate Armor",
+      "source": "XPHB",
+      "type": "HA",
+      "rarity": "none",
+      "weight": 65,
+      "value": 150000,
+      "ac": 18,
+      "stealth": true,
+      "armor": true
+    },
+    {
+      "name": "Potter's Tools",
+      "source": "XPHB",
+      "type": "AT",
+      "rarity": "none",
+      "weight": 3,
+      "value": 1000
+    },
+    {
+      "name": "Quarterstaff",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 4,
+      "value": 20,
+      "weaponCategory": "simple",
+      "property": [
+        "V"
+      ],
+      "mastery": [
+        "Topple"
+      ],
+      "dmg1": "1d6",
+      "dmg2": "1d8",
+      "dmgType": "B",
+      "weapon": true
+    },
+    {
+      "name": "Rapier",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 2,
+      "value": 2500,
+      "weaponCategory": "martial",
+      "property": [
+        "F"
+      ],
+      "mastery": [
+        "Vex"
+      ],
+      "dmg1": "1d8",
+      "dmgType": "P",
+      "weapon": true
+    },
+    {
+      "name": "Ring Mail",
+      "source": "XPHB",
+      "type": "HA",
+      "rarity": "none",
+      "weight": 40,
+      "value": 3000,
+      "ac": 14,
+      "stealth": true,
+      "armor": true
+    },
+    {
+      "name": "Rod",
+      "source": "XPHB",
+      "type": "SCF",
+      "rarity": "none",
+      "weight": 2,
+      "value": 1000
+    },
+    {
+      "name": "Scale Mail",
+      "source": "XPHB",
+      "type": "MA",
+      "rarity": "none",
+      "weight": 45,
+      "value": 5000,
+      "ac": 14,
+      "stealth": true,
+      "armor": true
+    },
+    {
+      "name": "Scimitar",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 3,
+      "value": 2500,
+      "weaponCategory": "martial",
+      "property": [
+        "F",
+        "L"
+      ],
+      "mastery": [
+        "Nick"
+      ],
+      "dmg1": "1d6",
+      "dmgType": "S",
+      "weapon": true
+    },
+    {
+      "name": "Shawm",
+      "source": "XPHB",
+      "type": "INS",
+      "rarity": "none",
+      "weight": 1,
+      "value": 200
+    },
+    {
+      "name": "Shield",
+      "source": "XPHB",
+      "type": "S",
+      "rarity": "none",
+      "weight": 6,
+      "value": 1000,
+      "ac": 2
+    },
+    {
+      "name": "Shortbow",
+      "source": "XPHB",
+      "type": "R",
+      "rarity": "none",
+      "weight": 2,
+      "value": 2500,
+      "weaponCategory": "simple",
+      "property": [
+        "A",
+        "2H"
+      ],
+      "mastery": [
+        "Vex"
+      ],
+      "range": "80/320",
+      "dmg1": "1d6",
+      "dmgType": "P",
+      "weapon": true
+    },
+    {
+      "name": "Shortsword",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 2,
+      "value": 1000,
+      "weaponCategory": "martial",
+      "property": [
+        "F",
+        "L"
+      ],
+      "mastery": [
+        "Vex"
+      ],
+      "dmg1": "1d6",
+      "dmgType": "P",
+      "weapon": true
+    },
+    {
+      "name": "Sickle",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 2,
+      "value": 100,
+      "weaponCategory": "simple",
+      "property": [
+        "L"
+      ],
+      "mastery": [
+        "Nick"
+      ],
+      "dmg1": "1d4",
+      "dmgType": "S",
+      "weapon": true
+    },
+    {
+      "name": "Sling",
+      "source": "XPHB",
+      "type": "R",
+      "rarity": "none",
+      "value": 10,
+      "weaponCategory": "simple",
+      "property": [
+        "A"
+      ],
+      "mastery": [
+        "Slow"
+      ],
+      "range": "30/120",
+      "dmg1": "1d4",
+      "dmgType": "B",
+      "weapon": true
+    },
+    {
+      "name": "Sling Bullet",
+      "source": "XPHB",
+      "type": "A",
+      "rarity": "none",
+      "weight": 0.075,
+      "value": 0.2
+    },
+    {
+      "name": "Sling Bullets (20)",
+      "source": "XPHB",
+      "type": "A",
+      "rarity": "none",
+      "weight": 1.5,
+      "value": 4
+    },
+    {
+      "name": "Smith's Tools",
+      "source": "XPHB",
+      "type": "AT",
+      "rarity": "none",
+      "weight": 8,
+      "value": 2000
+    },
+    {
+      "name": "Spear",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 3,
+      "value": 100,
+      "weaponCategory": "simple",
+      "property": [
+        "T",
+        "V"
+      ],
+      "mastery": [
+        "Sap"
+      ],
+      "range": "20/60",
+      "dmg1": "1d6",
+      "dmg2": "1d8",
+      "dmgType": "P",
+      "weapon": true
+    },
+    {
+      "name": "Splint Armor",
+      "source": "XPHB",
+      "type": "HA",
+      "rarity": "none",
+      "weight": 60,
+      "value": 20000,
+      "ac": 17,
+      "stealth": true,
+      "armor": true
+    },
+    {
+      "name": "Staff",
+      "source": "XPHB",
+      "type": "SCF",
+      "rarity": "none",
+      "weight": 4,
+      "value": 500,
+      "weaponCategory": "simple",
+      "property": [
+        "V"
+      ],
+      "mastery": [
+        "Topple"
+      ],
+      "dmg1": "1d6",
+      "dmg2": "1d8",
+      "dmgType": "B"
+    },
+    {
+      "name": "Studded Leather Armor",
+      "source": "XPHB",
+      "type": "LA",
+      "rarity": "none",
+      "weight": 13,
+      "value": 4500,
+      "ac": 12,
+      "armor": true
+    },
+    {
+      "name": "Tinker's Tools",
+      "source": "XPHB",
+      "type": "AT",
+      "rarity": "none",
+      "weight": 10,
+      "value": 5000
+    },
+    {
+      "name": "Trident",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 4,
+      "value": 500,
+      "weaponCategory": "martial",
+      "property": [
+        "T",
+        "V"
+      ],
+      "mastery": [
+        "Topple"
+      ],
+      "range": "20/60",
+      "dmg1": "1d8",
+      "dmg2": "1d10",
+      "dmgType": "P",
+      "weapon": true
+    },
+    {
+      "name": "Viol",
+      "source": "XPHB",
+      "type": "INS",
+      "rarity": "none",
+      "weight": 1,
+      "value": 3000
+    },
+    {
+      "name": "Wand",
+      "source": "XPHB",
+      "type": "SCF",
+      "rarity": "none",
+      "weight": 1,
+      "value": 1000
+    },
+    {
+      "name": "War Pick",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 2,
+      "value": 500,
+      "weaponCategory": "martial",
+      "property": [
+        "V"
+      ],
+      "mastery": [
+        "Sap"
+      ],
+      "dmg1": "1d8",
+      "dmg2": "1d10",
+      "dmgType": "P",
+      "weapon": true
+    },
+    {
+      "name": "Warhammer",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 5,
+      "value": 1500,
+      "weaponCategory": "martial",
+      "property": [
+        "V"
+      ],
+      "mastery": [
+        "Push"
+      ],
+      "dmg1": "1d8",
+      "dmg2": "1d10",
+      "dmgType": "B",
+      "weapon": true
+    },
+    {
+      "name": "Weaver's Tools",
+      "source": "XPHB",
+      "type": "AT",
+      "rarity": "none",
+      "weight": 5,
+      "value": 100
+    },
+    {
+      "name": "Whip",
+      "source": "XPHB",
+      "type": "M",
+      "rarity": "none",
+      "weight": 3,
+      "value": 200,
+      "weaponCategory": "martial",
+      "property": [
+        "F",
+        "R"
+      ],
+      "mastery": [
+        "Slow"
+      ],
+      "dmg1": "1d4",
+      "dmgType": "S",
+      "weapon": true
+    },
+    {
+      "name": "Woodcarver's Tools",
+      "source": "XPHB",
+      "type": "AT",
+      "rarity": "none",
+      "weight": 5,
+      "value": 100
+    },
+    {
+      "name": "Wooden Staff",
+      "source": "XPHB",
+      "type": "SCF",
+      "rarity": "none",
+      "weight": 4,
+      "value": 500,
+      "weaponCategory": "simple",
+      "property": [
+        "V"
+      ],
+      "mastery": [
+        "Topple"
+      ],
+      "dmg1": "1d6",
+      "dmg2": "1d8",
+      "dmgType": "B"
+    }
+  ]
+}
