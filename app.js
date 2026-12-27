@@ -326,10 +326,12 @@ function maxSpellLevelForCurrentClass(){
 function eligibleSpells(){
  const name=String(state.characterClass||""),subclass=String(state.subclass||""),max=maxSpellLevelForCurrentClass();
  if(!name||!max)return [];
+ const classRecord=selectedClassRecord(),subclassRecord=(classRecord?.subclasses||[]).find(record=>record.name===subclass&&record.source===state.subclassSource);
+ const subclassAvailable=Boolean(subclassRecord&&subclassUnlockLevel(classRecord,subclassRecord)<=(Number(state.characterLevel)||1));
  const eligible=(spellCatalog?.spells||[]).filter(spell=>{
   if(Number(spell.level)>max)return false;
   const classAccess=(spell.classes||[]).includes(name);
-  const subclassAccess=subclass&&(spell.subclasses?.[name]||[]).some(value=>value.toLowerCase()===subclass.toLowerCase());
+  const subclassAccess=subclassAvailable&&(spell.subclasses?.[name]||[]).some(value=>value.toLowerCase()===subclass.toLowerCase());
   return classAccess||subclassAccess;
  });
  return uniqueChoiceRecords(eligible);
