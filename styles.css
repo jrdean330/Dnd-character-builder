@@ -36,3 +36,5 @@
 @media(max-width:620px){.species-source-card .species-trait-list li{grid-template-columns:1fr;gap:2px}}
 
 .selected-choice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px solid #46515e;padding:9px 0;font-size:12px}.selected-choice strong{color:var(--text);font-weight:650}.selected-choice small{flex-basis:100%;color:var(--muted);line-height:1.45}.selected-choice button{margin-left:auto}
+
+.spell-level-group select,.background-characteristic-controls select{width:100%;min-height:42px;padding:11px;background:#1b2026;color:var(--text);border:1px solid #48515d;border-radius:7px;outline:none}.spell-level-group select:focus,.background-characteristic-controls select:focus{border-color:var(--gold)}
