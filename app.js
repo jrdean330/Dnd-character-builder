@@ -69,6 +69,7 @@ let speciesSourceIndex = null;
 let speciesDetails = null;
 let optionCatalog = null;
 let spellCatalog = null;
+let spellClassLookup = null;
 let classCatalog = null;
 let skillCatalog = null;
 async function loadSpeciesCatalog(){
@@ -93,22 +94,23 @@ async function loadSpeciesCatalog(){
 }
 async function loadOptionCatalogs(){
  try{
-  const [options,base,part1,part2,classes,speciesData,backgroundData,itemData,coreItemData,startingItemData]=await Promise.all([
+  const [options,base,part1,part2,classes,spellClasses,speciesData,backgroundData,itemData,coreItemData,startingItemData]=await Promise.all([
    fetch(`data/catalog/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}-part1.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}-part2.json`,{cache:"no-cache"}),
    fetch(`data/classes/${state.edition}.json`,{cache:"no-cache"}),
+   fetch(`data/spells/class-lists-${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/species/details-${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/backgrounds/details-${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/items/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/items/core-${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/items/starting-${state.edition}.json`,{cache:"no-cache"})
   ]);
-  if(!options.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!speciesData.ok||!backgroundData.ok||!itemData.ok||!coreItemData.ok||!startingItemData.ok) throw new Error("Option data unavailable");
+  if(!options.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!spellClasses.ok||!speciesData.ok||!backgroundData.ok||!itemData.ok||!coreItemData.ok||!startingItemData.ok) throw new Error("Option data unavailable");
   optionCatalog=await options.json();
   const [baseData,one,two]=await Promise.all([base.json(),part1.json(),part2.json()]);
-  classCatalog=await classes.json(); speciesDetails=await speciesData.json(); backgroundDetails=await backgroundData.json();
+  classCatalog=await classes.json(); spellClassLookup=(await spellClasses.json()).spells||{}; speciesDetails=await speciesData.json(); backgroundDetails=await backgroundData.json();
   itemDetails=await itemData.json();
   const coreItems=((await coreItemData.json()).items||[]).map(x=>({...x,coreEquipment:true,startingEquipment:true}));
   const startingItems=((await startingItemData.json()).items||[]).map(x=>({...x,startingEquipment:true,type:(x.type||"").split("|")[0],property:(x.property||[]).map(v=>typeof v==="string"?v.split("|")[0]:v),mastery:(x.mastery||[]).map(v=>typeof v==="string"?v.split("|")[0]:v)}));
@@ -124,7 +126,8 @@ async function loadOptionCatalogs(){
   if(state.equippedShield&&!findItem(state.equippedShield)?.coreEquipment)state.equippedShield="";
   const all=new Map();
   [...(baseData.spells||[]),...(one.spells||[]),...(two.spells||[])].forEach(sp=>all.set(sp.name+"|"+sp.source,sp));
-  spellCatalog={count:all.size,spells:[...all.values()].sort((a,b)=>a.name.localeCompare(b.name))};
+  spellCatalog={count:all.size,spells:[...all.values()].map(spell=>({...spell,...(spellClassLookup[spell.name.toLowerCase()+"|"+spell.source.toLowerCase()]||{classes:[],subclasses:{}})})).sort((a,b)=>a.name.localeCompare(b.name))};
+  reconcileSelectedSpells();
   return true;
  }catch(error){console.warn("Some option catalogs could not be loaded.",error);return false;}
 }
@@ -315,19 +318,29 @@ function featChoiceAvailable(){
 }
 function maxSpellLevelForCurrentClass(){
  const name=selectedClassRecord()?.name,level=Number(state.characterLevel)||1;
- const thresholds={full:[1,3,5,7,9,11,13,15,17],half:[2,5,9,13,17],warlock:[1,3,5,7,9]};
- const progression=["Bard","Cleric","Druid","Sorcerer","Wizard"].includes(name)?"full":["Paladin","Ranger","Artificer"].includes(name)?"half":name==="Warlock"?"warlock":null;
+ const thresholds={full:[1,3,5,7,9,11,13,15,17],half:[2,5,9,13,17],artificer:[1,5,9,13,17],warlock:[1,3,5,7,9],third:[3,7,13,19]};
+ const progression=["Bard","Cleric","Druid","Sorcerer","Wizard"].includes(name)?"full":name==="Artificer"?"artificer":["Paladin","Ranger"].includes(name)?"half":name==="Warlock"?"warlock":((name==="Fighter"&&/eldritch knight/i.test(state.subclass||""))||(name==="Rogue"&&/arcane trickster/i.test(state.subclass||"")))?"third":null;
  if(!progression)return 0;
  return thresholds[progression].reduce((max,required,index)=>level>=required?index+1:max,0);
 }
 function eligibleSpells(){
- const name=String(state.characterClass||""),spellcasting=["Bard","Cleric","Druid","Sorcerer","Wizard","Paladin","Ranger","Artificer","Warlock"];
- if(!spellcasting.includes(name))return [];
- return uniqueChoiceRecords((spellCatalog?.spells||[]).filter(spell=>!spell.classes?.length||spell.classes.some(value=>value.toLowerCase()===name.toLowerCase())));
+ const name=String(state.characterClass||""),subclass=String(state.subclass||""),max=maxSpellLevelForCurrentClass();
+ if(!name||!max)return [];
+ const eligible=(spellCatalog?.spells||[]).filter(spell=>{
+  if(Number(spell.level)>max)return false;
+  const classAccess=(spell.classes||[]).includes(name);
+  const subclassAccess=subclass&&(spell.subclasses?.[name]||[]).some(value=>value.toLowerCase()===subclass.toLowerCase());
+  return classAccess||subclassAccess;
+ });
+ return uniqueChoiceRecords(eligible);
+}
+function reconcileSelectedSpells(){
+ const available=new Set(eligibleSpells().map(spell=>spell.name));
+ state.selectedSpells=(state.selectedSpells||[]).filter(name=>available.has(name));
 }
 function spellOptionLabel(spell){
- const spellLevel=Number(spell.level)||0,max=maxSpellLevelForCurrentClass(),kind=spellLevel===0?"Cantrip":`Level ${spellLevel}`;
- return `${spell.name} · ${kind}${spellLevel>max?" · Future option":""}`;
+ const spellLevel=Number(spell.level)||0,kind=spellLevel===0?"Cantrip":`Level ${spellLevel}`;
+ return `${spell.name} · ${kind}`;
 }
 function recordPrerequisiteSummary(record){
  const prerequisites=record?.prerequisite||[];
@@ -349,7 +362,7 @@ function speciesDetailMarkup(){
  const render=r=>{const entries=r.entries||r._copy?._mod?.entries?.items?.entries||[];return `<div class="species-source-card"><strong>${escapeHtml(r.name)}</strong><span>Size: ${escapeHtml((r.size||[]).join("/")||"—")} · Speed: ${escapeHtml(typeof r.speed==="object"?Object.entries(r.speed).map(([k,v])=>k+" "+v+" ft.").join(", "):r.speed||"—")}</span>${entries.some(e=>e.name)?`<ul>${entries.filter(e=>e.name).map(e=>`<li><b>${escapeHtml(e.name)}</b><span> A species feature that contributes to this character’s identity and abilities.</span></li>`).join("")}</ul>`:""}</div>`};
  return (chosen.length?chosen:records).map(render).join("");
 }
-const speciesInfo = {Aasimar:"Celestial heritage with lineage traits to explore.",Dragonborn:"Draconic heritage with ancestry, resistance, and breath-weapon options.",Dwarf:"Dwarven heritage with resilience and sensory traits.",Elf:"Elven heritage with keen senses and lineage traits.",Gnome:"Gnomish heritage with magical or mental resilience.",Goliath:"Giant ancestry with physical and giant-related traits.",Halfling:"Small folk heritage with luck and nimble traits.",Human:"Versatile humanoid heritage with edition-specific options.",Orc:"Orcish heritage with endurance and mobility traits.",Tiefling:"Fiendish heritage with legacy and innate-magic options."};
+const speciesInfo = {Aasimar:"Celestial heritage with lineage traits to explore.",Dragonborn:"Draconic heritage with ancestry, resistance, and breath-weapon options.",Dwarf:"Dwarven heritage with resilience and sensory traits.",Elf:"Elven heritage with keen senses and lineage traits.",Gnome:"Gnomish heritage with magical or mental resilience.",Goliath:"Giant ancestry with physical and giant-related traits.",Halfling:"Small folk heritage with luck and nimble traits.",Human:"Versatile humanoid heritage with edition-specific options.",Orc:"Orcish heritage with endurance and mobility traits.",Tiefling:"Fiendish heritage with legacy and innate-magic options.","Custom Lineage":"A flexible origin choice with a selected ability boost, feat, and a defining trait."};
 const classInfo = {Artificer:"A magical inventor who uses tools, infusions, and Intelligence.",Barbarian:"A durable martial combatant whose Rage shapes their fighting style.",Bard:"A Charisma-based performer and spellcaster with broad skills.",Cleric:"A divine spellcaster whose domain shapes their abilities.",Druid:"A nature-focused spellcaster with primal magic and transformation.",Fighter:"A weapon specialist with strong combat foundations.",Monk:"A mobile martial artist commonly focused on Dexterity and Wisdom.",Paladin:"A martial champion combining weapons, resilience, and divine magic.",Ranger:"A martial explorer combining weapon skill and nature magic.",Rogue:"A skill specialist built around precision and Sneak Attack.",Sorcerer:"A Charisma-based spellcaster with innate magic.",Warlock:"A Charisma-based spellcaster whose power comes through a pact.",Wizard:"An Intelligence-based spellcaster who studies arcane magic."};
 const classes = ["Artificer","Barbarian","Bard","Cleric","Druid","Fighter","Monk","Paladin","Ranger","Rogue","Sorcerer","Warlock","Wizard"];
 const abilities = ["STR","DEX","CON","INT","WIS","CHA"];
@@ -413,7 +426,7 @@ function refreshEquipmentEligibility(){
  if(state.equippedShield&&!shieldOptions().some(x=>itemKey(x)===state.equippedShield))state.equippedShield="";
  state.startingEquipmentChoices={};state.startingEquipmentWeaponPicks={};
 }
-function changeCharacterClass(value){state.characterClass=value;state.subclass="";state.subclassSource="";refreshEquipmentEligibility();saveDraftSilently();renderPanel(state.panel)}
+function changeCharacterClass(value){state.characterClass=value;state.subclass="";state.subclassSource="";reconcileSelectedSpells();refreshEquipmentEligibility();saveDraftSilently();renderPanel(state.panel)}
 function classArmorProficiencies(){
  const out=new Set((selectedClassRecord()?.armor||[]).map(x=>String(typeof x==="string"?x:x?.proficiency||"").toLowerCase()));
  activeClassRecords().slice(1).forEach(({record})=>{const gained=record.multiclassing?.proficienciesGained||{};(gained.armor||[]).forEach(x=>out.add(String(x).toLowerCase()));(gained.armorProficiencies||[]).forEach(o=>Object.entries(o||{}).forEach(([k,v])=>{if(v===true)out.add(k.toLowerCase());}));});
@@ -531,8 +544,8 @@ ${armorEquipmentMarkup()}${weaponEquipmentMarkup()}
 <div class="sheet-inline-grid">
  <details class="sheet-inline-section"><summary>Species & Traits</summary><p>${state.species?speciesLabel(state.species,state.speciesVariant):"Choose your species and lineage in the sheet controls above."}</p><p>${state.species?speciesInfo[state.species]||"Sourcebook species records are loaded below.":"Your selected species traits will be collected here."}</p>${speciesSourceMarkup()}${speciesDetailMarkup()}</details>
  <details class="sheet-inline-section"><summary>Class & Features</summary><p>${state.characterClass?escapeHtml(classInfo[state.characterClass]||""):"Choose a class to explore its features and subclass options."}</p><div class="field"><label for="subclassChoice">${selectedClassRecord()?.subclassTitle||"Subclass"}</label><select id="subclassChoice" ${state.characterClass?"":"disabled"}>${subclassSelectOptions()}</select></div><div class="class-rules-details">${classRulesMarkup()}</div></details>
- <details class="sheet-inline-section"><summary>Background</summary><p>Choose a background for character history and any ability or feat choices it grants.</p><select id="backgroundChoice"><option value="">Choose background…</option>${uniqueChoiceRecords(optionCatalog?.backgrounds||[]).map(x=>`<option value="${escapeHtml(x.name+"|"+x.source)}" ${selectedBackgroundRecord()?.name===x.name&&selectedBackgroundRecord()?.source===x.source?"selected":""}>${escapeHtml(x.name)}</option>`).join("")}</select><div class="background-details">${backgroundRulesMarkup()}${backgroundAbilityMarkup()}</div></details>
- <details class="sheet-inline-section"><summary>Spells to Explore</summary><p>${state.characterClass?`Explore spells for ${state.characterClass}. Spells above level ${maxSpellLevelForCurrentClass()} are marked as future options for your level ${Number(state.characterLevel)||1} plan.`:"Choose a spellcasting class to explore its spell options."}</p><select id="spellChoice" ${eligibleSpells().length?"":"disabled"}><option value="">${eligibleSpells().length?"Choose a spell to plan…":"No spell list for this class"}</option>${eligibleSpells().map(spell=>`<option value="${escapeHtml(spell.name)}">${escapeHtml(spellOptionLabel(spell))}</option>`).join("")}</select><div id="selectedSpellList">${renderSelectedChoices(state.selectedSpells,"spell")}</div></details>
+ <details class="sheet-inline-section"><summary>Background</summary><p>Choose a background for character history and any ability or feat choices it grants.</p><div class="field"><label for="backgroundChoice">BACKGROUND</label><select id="backgroundChoice"><option value="">Choose background…</option>${uniqueChoiceRecords(optionCatalog?.backgrounds||[]).map(x=>`<option value="${escapeHtml(x.name+"|"+x.source)}" ${selectedBackgroundRecord()?.name===x.name&&selectedBackgroundRecord()?.source===x.source?"selected":""}>${escapeHtml(x.name)}</option>`).join("")}</select></div><div class="background-details">${backgroundRulesMarkup()}${backgroundAbilityMarkup()}</div></details>
+ <details class="sheet-inline-section"><summary>Spells to Explore</summary><p>${state.characterClass?`Only spells available to ${state.characterClass}${state.subclass?` (${state.subclass})`:""} through character level ${Number(state.characterLevel)||1} are listed. Increase the level above to explore spells that unlock later.`:"Choose a class to see its available spells."}</p><div class="field"><label for="spellChoice">AVAILABLE SPELLS</label><select id="spellChoice" ${eligibleSpells().length?"":"disabled"}><option value="">${eligibleSpells().length?"Choose a spell to plan…":"No spells available for this class and level"}</option>${eligibleSpells().map(spell=>`<option value="${escapeHtml(spell.name)}">${escapeHtml(spellOptionLabel(spell))}</option>`).join("")}</select></div><div id="selectedSpellList">${renderSelectedChoices(state.selectedSpells,"spell")}</div></details>
  <details class="sheet-inline-section"><summary>Feats to Explore</summary><p>${featChoiceAvailable()?`A feat or ability score increase opens at level ${Number(state.characterLevel)||1}. You can also save ideas for later milestones.`:`No feat or ability score increase opens at level ${Number(state.characterLevel)||1}; browse feats now and save ideas for a later milestone.`}</p><select id="featChoice"><option value="">Choose a feat to plan…</option>${uniqueChoiceRecords(optionCatalog?.feats||[]).map(feat=>`<option value="${escapeHtml(feat.name)}">${escapeHtml(featOptionLabel(feat))}</option>`).join("")}</select><div id="selectedFeatList">${renderSelectedChoices(state.selectedFeats,"feat")}</div></details>
 </div>`,
  abilities:()=>header("Ability Scores","Enter or assign your six ability scores. You can change them at any time.")+`<div class="panel-card"><h3>${labels[state.method]}</h3><p>${state.method==="standard"?"Assign each standard array value to an ability.":state.method==="pointbuy"?"Choose each score from the dropdown. The total cannot exceed 27 points.":state.method==="rolled"?"Enter the six final totals from your physical dice rolls.": "Enter the scores permitted by your table's house rules."}</p></div>`+scoreCards()+`<div class="panel-actions"><button class="small-button" id="applyScores">Update sheet</button></div><div class="panel-card"><h3>Current modifiers</h3><div class="info-list">${abilities.map(a=>`<div class="info-row"><span>${a}</span><strong>${state.scores[a]} (${modText(state.scores[a])})</strong></div>`).join("")}</div></div>`,
@@ -552,7 +565,7 @@ ${armorEquipmentMarkup()}${weaponEquipmentMarkup()}
  const speciesSourceChoice=panelEl.querySelector("#speciesSource");if(speciesSourceChoice)speciesSourceChoice.addEventListener("change",()=>{state.speciesSource=speciesSourceChoice.value;saveDraftSilently();renderPanel(state.panel)});
  const overviewSpecies=panelEl.querySelector("#overviewSpecies");if(overviewSpecies)overviewSpecies.addEventListener("change",()=>{state.species=overviewSpecies.value;state.speciesVariant="";state.speciesSource="";saveDraftSilently();renderPanel(state.panel)});
  const overviewClass=panelEl.querySelector("#overviewClass");if(overviewClass)overviewClass.addEventListener("change",()=>{changeCharacterClass(overviewClass.value)});
- const overviewLevel=panelEl.querySelector("#overviewLevel");if(overviewLevel)overviewLevel.addEventListener("change",()=>{state.characterLevel=Number(overviewLevel.value);saveDraftSilently();renderPanel(state.panel)});
+ const overviewLevel=panelEl.querySelector("#overviewLevel");if(overviewLevel)overviewLevel.addEventListener("change",()=>{state.characterLevel=Number(overviewLevel.value);reconcileSelectedSpells();saveDraftSilently();renderPanel(state.panel)});
  const overviewVariant=panelEl.querySelector("#overviewVariant");if(overviewVariant)overviewVariant.addEventListener("change",()=>{state.speciesVariant=overviewVariant.value;saveDraftSilently();renderPanel(state.panel)});
  panelEl.querySelectorAll("[data-overview-score]").forEach(input=>input.addEventListener("change",()=>{const n=Number(input.value);if(input.value===""&&state.method==="standard"){state.scores[input.dataset.overviewScore]=null;renderPanel("overview");return;}if(Number.isFinite(n)&&n>=1&&n<=30&&(state.method==="rolled"||state.method==="custom"||(state.method==="standard"&&standardArray.includes(n))||(state.method==="pointbuy"&&pointBuyCosts[n]!==undefined&&pointBuySpent(input.dataset.overviewScore)+pointBuyCosts[n]<=27))){if(state.method==="standard"&&abilities.some(a=>a!==input.dataset.overviewScore&&Number(state.scores[a])===n)){toast("That number is already assigned.");renderPanel("overview");return;}state.scores[input.dataset.overviewScore]=n;renderPanel("overview");}else{input.value=state.scores[input.dataset.overviewScore];toast("Choose a valid ability score")}}));
  const species=panelEl.querySelector("#speciesSelect");if(species)species.addEventListener("change",()=>{state.species=species.value;state.speciesVariant="";state.speciesSource="";renderPanel("species")});
@@ -578,9 +591,9 @@ ${armorEquipmentMarkup()}${weaponEquipmentMarkup()}
  panelEl.querySelectorAll("[data-remove-item]").forEach(el=>el.addEventListener("click",()=>{state.selectedItems=state.selectedItems.filter(x=>x!==el.dataset.removeItem);saveDraftSilently();renderPanel(state.panel)}));
  const featChoice=panelEl.querySelector("#featChoice");if(featChoice)featChoice.addEventListener("change",()=>{if(featChoice.value&&!state.selectedFeats.includes(featChoice.value))state.selectedFeats.push(featChoice.value);saveDraftSilently();renderPanel(state.panel)});
  panelEl.querySelectorAll("[data-remove-feat]").forEach(el=>el.addEventListener("click",()=>{state.selectedFeats=state.selectedFeats.filter(x=>x!==el.dataset.removeFeat);saveDraftSilently();renderPanel(state.panel)}));
- const subclassChoice=panelEl.querySelector("#subclassChoice");if(subclassChoice)subclassChoice.addEventListener("change",()=>{const [name,source]=subclassChoice.value.split("|");state.subclass=name||"";state.subclassSource=source||"";saveDraftSilently();renderPanel(state.panel)});
+ const subclassChoice=panelEl.querySelector("#subclassChoice");if(subclassChoice)subclassChoice.addEventListener("change",()=>{const [name,source]=subclassChoice.value.split("|");state.subclass=name||"";state.subclassSource=source||"";reconcileSelectedSpells();saveDraftSilently();renderPanel(state.panel)});
  panelEl.querySelectorAll("[data-skill-choice]").forEach(el=>el.addEventListener("change",()=>{const granted=backgroundSkillNames(),rules=classSkillChoiceRules();let chosen=Array.from(panelEl.querySelectorAll("[data-skill-choice]:checked")).map(x=>x.value).filter(x=>!granted.includes(x));if(rules.count&&chosen.length>rules.count){chosen=chosen.slice(0,rules.count);toast("Your class allows "+rules.count+" skill proficiency choice(s).");}state.skillProficiencies=chosen;saveDraftSilently();renderPanel(state.panel)}));
- const levelChoice=panelEl.querySelector("#characterLevel");if(levelChoice)levelChoice.addEventListener("change",()=>{state.characterLevel=Number(levelChoice.value);saveDraftSilently();renderPanel(state.panel)});
+ const levelChoice=panelEl.querySelector("#characterLevel");if(levelChoice)levelChoice.addEventListener("change",()=>{state.characterLevel=Number(levelChoice.value);reconcileSelectedSpells();saveDraftSilently();renderPanel(state.panel)});
  const commitClassPlan=panelEl.querySelector("#commitClassPlan");if(commitClassPlan)commitClassPlan.addEventListener("click",()=>{const plan=classLevelPlan(),total=plan.reduce((sum,x)=>sum+x.level,0);if(total!==Number(state.characterLevel||1)){toast("Class levels must add up to your character level.");return;}if(!plan.length){toast("Add at least one class.");return;}state.activeClassLevels=plan.map(x=>({...x}));saveDraftSilently();toast("Class allocation committed.");renderPanel(state.panel);});
  const addClassPlan=panelEl.querySelector("#addClassPlan");if(addClassPlan)addClassPlan.addEventListener("click",()=>{const plan=classLevelPlan(),available=[...new Map((classCatalog?.classes||[]).filter(x=>x.edition===(state.edition==="2024"?"one":"classic")).map(x=>[x.name+"|"+x.source,x])).values()].find(x=>!plan.some(p=>p.key===x.name+"|"+x.source));if(available){plan.push({key:available.name+"|"+available.source,level:1});state.classLevelPlan=plan;saveDraftSilently();renderPanel(state.panel);}});
  panelEl.querySelectorAll("[data-plan-class]").forEach(el=>el.addEventListener("change",()=>{const plan=classLevelPlan(),index=Number(el.dataset.planClass);if(plan[index]){plan[index].key=el.value;state.classLevelPlan=plan;saveDraftSilently();renderPanel(state.panel);}}));
