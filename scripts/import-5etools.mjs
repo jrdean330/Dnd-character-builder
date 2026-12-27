@@ -66,8 +66,41 @@ async function importEdition({ edition, repo }) {
   }
 }
 
+async function writeSpellClassLookup(edition) {
+  const sourcePath = path.join(DEST, edition, "generated", "gendata-spell-source-lookup.json");
+  const source = JSON.parse(await readFile(sourcePath, "utf8"));
+  const spells = {};
+  for (const [spellSource, sourceSpells] of Object.entries(source)) {
+    for (const [name, references] of Object.entries(sourceSpells || {})) {
+      const classes = new Set();
+      const subclasses = {};
+      for (const classLists of Object.values(references.class || {})) {
+        for (const [className, included] of Object.entries(classLists || {})) if (included) classes.add(className);
+      }
+      for (const classSources of Object.values(references.subclass || {})) {
+        for (const [className, subclassSources] of Object.entries(classSources || {})) {
+          for (const subclassList of Object.values(subclassSources || {})) {
+            for (const [subclassName, included] of Object.entries(subclassList || {})) {
+              if (!included) continue;
+              (subclasses[className] ||= new Set()).add(subclassName);
+            }
+          }
+        }
+      }
+      spells[`${name.toLowerCase()}|${spellSource.toLowerCase()}`] = {
+        classes: [...classes].sort(),
+        subclasses: Object.fromEntries(Object.entries(subclasses).map(([className, names]) => [className, [...names].sort()])),
+      };
+    }
+  }
+  await writeFile(path.join(ROOT, "data", "spells", `class-lists-${edition}.json`), JSON.stringify({ edition, spells }) + "\n");
+}
+
 const manifests = [];
-for (const source of SOURCES) manifests.push(await importEdition(source));
+for (const source of SOURCES) {
+  manifests.push(await importEdition(source));
+  await writeSpellClassLookup(source.edition);
+}
 await mkdir(DEST, { recursive: true });
 await writeFile(path.join(DEST, "manifest.json"), JSON.stringify({
   generatedAt: new Date().toISOString(),
