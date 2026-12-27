@@ -24,9 +24,11 @@ The core experience is brainstorming a character at any level through 20. Player
 - Ability score entry and modifier display.
 - Local browser draft saving.
 - Species and lineage indexes for both rulesets (2024: 177 species records; 2014: 134 species records).
-- Source-backed dropdown catalogs for backgrounds, feats, and Player's Handbook spells, plus class/subclass indexes across the imported source files.
+- Source-backed dropdown catalogs for backgrounds and feats, plus class/subclass indexes and spell availability lists across the imported source files.
 - Equipment previews include all standard weapons, armor, and shields without hiding choices by proficiency. Attack and Armor Class estimates explain the selected equipment's effect.
 - Expanded spell indexes assembled from all spell files listed in the 5etools source index for each ruleset.
+- Spell options are filtered by selected class, subclass, and current level; raise the level to explore spells that become available later. Feat and subclass options remain browseable for planning.
+- Custom Lineage appears in the species choices where it is present in the selected ruleset's reference index.
 - Planner sections for backgrounds, spells, feats, classes, subclasses, and level previews expose initial dropdown/selection controls.
 - Class catalogs include class progression references and subclass indexes (2024: 25 class records and 321 subclass records; 2014: 13 class records and 124 subclass records).
 - Species and lineage records support character concept browsing. Feature descriptions shown in the planner use concise original summaries and formatted numeric tables rather than copied reference prose.
