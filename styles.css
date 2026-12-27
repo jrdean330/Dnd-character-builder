@@ -19,6 +19,7 @@
 .sheet-inline-section summary:hover{background:#2d3540}
 .sheet-inline-section>p,.sheet-inline-section>.panel-card,.sheet-inline-section>.ability-grid{margin:0 16px 14px}
 .sheet-inline-section>p{color:var(--muted);font-size:12px;line-height:1.55}
+.spell-level-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:0 16px 14px}.spell-level-group,.background-characteristic{display:grid;gap:6px;min-width:0}.spell-level-group>label,.background-characteristic>label{color:var(--gold2);font-size:12px;font-weight:700}.background-characteristics{display:grid;gap:12px;margin:12px 0}.background-characteristic-controls{display:flex;gap:8px;align-items:center}.background-characteristic-controls select{flex:1;min-width:0}.background-characteristic-controls .small-button{flex:none;white-space:nowrap}.background-characteristic .detail-hint{margin:0}
 
 .feature-entry{border-top:1px solid #46515e;padding:10px 0;margin-top:8px}
 .feature-entry strong{display:block;color:var(--gold2);font-size:12px;margin-bottom:5px}
