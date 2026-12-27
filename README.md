@@ -25,13 +25,13 @@ The core experience is brainstorming a character at any level through 20. Player
 - Local browser draft saving.
 - Species and lineage indexes for both rulesets (2024: 177 species records; 2014: 134 species records).
 - Source-backed dropdown catalogs for backgrounds and feats, plus class/subclass indexes and spell availability lists across the imported source files.
-- Equipment previews include all standard weapons, armor, and shields without hiding choices by proficiency. Attack and Armor Class estimates explain the selected equipment's effect.
+- Equipment previews filter weapons, armor, and shields by class and species proficiencies. Attack and Armor Class estimates explain the selected equipment's effect.
 - Expanded spell indexes assembled from all spell files listed in the 5etools source index for each ruleset.
 - Spell options are filtered by selected class, subclass, and current level; raise the level to explore spells that become available later. Feat and subclass options remain browseable for planning.
-- Custom Lineage appears in the species choices where it is present in the selected ruleset's reference index.
+- The 2014 rules include a Tasha’s Customizing Your Origin option to move a species’ +2 and +1 ability increases while keeping its traits.
 - Planner sections for backgrounds, spells, feats, classes, subclasses, and level previews expose initial dropdown/selection controls.
 - Class catalogs include class progression references and subclass indexes (2024: 25 class records and 321 subclass records; 2014: 13 class records and 124 subclass records).
-- Species and lineage records support character concept browsing. Feature descriptions shown in the planner use concise original summaries and formatted numeric tables rather than copied reference prose.
+- Species and lineage records show concise descriptions of the traits they grant.
 
 This is an early interface prototype, not a complete rules engine. Exact spell preparation, slot calculations, and some feature mechanics are still being connected. 5e.tools is used as a rules reference; the player-facing interface omits book labels and presents feature overviews in original wording. General inventory and magic items are left out of the builder's equipment choices.
 
