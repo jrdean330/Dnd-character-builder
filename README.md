@@ -8,12 +8,12 @@ An independent, player-controlled D&D character-building and progression planner
 2. Choose how to generate ability scores: roll, standard array, point buy, or custom.
 3. Choose a species/race and class combination.
 4. Assign ability scores and explain each score's effects with helpful tooltips.
-5. Choose a subclass when the character reaches the level that grants one.
-6. Choose feats, background, and other edition-specific character details, including ideals and flaws when the rules provide them.
-7. Choose spells when the character's class or features grant spell choices.
-8. Choose a weapon for damage comparison and class-eligible armor or a shield, with tooltips for terms such as martial, versatile, and heavy.
+5. Explore subclasses and features as the character reaches their levels.
+6. Browse feats and backgrounds as character-building prompts.
+7. Explore both current and future spells for the selected class.
+8. Compare weapon attacks and see the Armor Class provided by armor and shields.
 
-The core experience is planning how a character develops through level 20. Spells, feats, subclass features, and ability score improvements should be visible at the levels where they become available. Equipment is limited to weapons, armor, and shields; packs, components, spellcasting foci, and general inventory are outside the builder flow.
+The core experience is brainstorming a character at any level through 20. Players can inspect current and future spell and feat options, review features by level, and compare weapon attacks and Armor Class. This is a planning aid rather than a character sheet; proficiencies, languages, packs, and general inventory are outside the builder flow.
 
 ## Current prototype
 
@@ -25,15 +25,13 @@ The core experience is planning how a character develops through level 20. Spell
 - Local browser draft saving.
 - Species and lineage indexes for both rulesets (2024: 177 species records; 2014: 134 species records).
 - Source-backed dropdown catalogs for backgrounds, feats, and Player's Handbook spells, plus class/subclass indexes across the imported source files.
-- Equipment is limited to weapon damage comparison and class-eligible armor and shields. Packs, general inventory, spellcasting foci, components, and magic items are outside the builder flow.
+- Equipment previews include all standard weapons, armor, and shields without hiding choices by proficiency. Attack and Armor Class estimates explain the selected equipment's effect.
 - Expanded spell indexes assembled from all spell files listed in the 5etools source index for each ruleset.
 - Planner sections for backgrounds, spells, feats, classes, subclasses, and level previews expose initial dropdown/selection controls.
 - Class catalogs include class progression references and subclass indexes (2024: 25 class records and 321 subclass records; 2014: 13 class records and 124 subclass records).
-- Skills are loaded from separate edition-specific reference files (2024: 36 records; 2014: 18 records).
-- Full species and lineage trait records are stored separately for both editions.
-- Class and subclass feature description records are included for all core class source files (2024 and 2014), and level previews now display the available feature descriptions.
+- Species and lineage records support character concept browsing. Feature descriptions shown in the planner use concise original summaries and formatted numeric tables rather than copied reference prose.
 
-This is an early interface prototype, not a complete rules engine. The source indexes provide selectable options and book references. Exact mechanical effects, complete rules resolution, subclass feature selection effects, spell preparation/slot calculations, multiclass spellcasting, and many dependent character-sheet calculations are still being connected. Mundane weapon, armor, and shield records are sourced from 5etools' 2014 and current item data; general inventory and magic items are left out of the builder's equipment choices.
+This is an early interface prototype, not a complete rules engine. Exact spell preparation, slot calculations, and some feature mechanics are still being connected. 5e.tools is used as a rules reference; the player-facing interface omits book labels and presents feature overviews in original wording. General inventory and magic items are left out of the builder's equipment choices.
 
 ## Import 5etools reference data
 
