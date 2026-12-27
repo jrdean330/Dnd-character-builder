@@ -28,6 +28,10 @@
 .species-source-card{border-top:1px solid #46515e;padding:10px 0}
 .species-source-card strong,.species-source-card span{display:block;font-size:12px;margin-bottom:5px}
 .species-source-card span{color:var(--muted)}
-.species-source-card ul{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--muted)}
+.species-source-card .species-trait-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:7px}
+.species-source-card .species-trait-list li{display:grid;grid-template-columns:minmax(118px,180px) 1fr;gap:10px;align-items:start;font-size:12px;color:var(--muted)}
+.species-source-card .species-trait-list li b{color:var(--text)}
+.species-source-card .species-trait-list li span{display:block;color:var(--muted)}
+@media(max-width:620px){.species-source-card .species-trait-list li{grid-template-columns:1fr;gap:2px}}
 
 .selected-choice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px solid #46515e;padding:9px 0;font-size:12px}.selected-choice strong{color:var(--text);font-weight:650}.selected-choice small{flex-basis:100%;color:var(--muted);line-height:1.45}.selected-choice button{margin-left:auto}
