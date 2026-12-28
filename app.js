@@ -1,4 +1,11 @@
 const state = { edition: "2014", method: "rolled", panel: "overview", scores: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 }, species: "", speciesVariant: "", characterClass: "", characterName: "", background:"", feat:"", spell:"", item:"", subclass:"", subclassSource:"", skillProficiencies:[], characterLevel:1 };
+try {
+  const saved = JSON.parse(localStorage.getItem("dnd-architect-saved-draft-v1") || "null");
+  if (saved && typeof saved === "object") {
+    Object.assign(state, saved);
+    state.scores = { ...state.scores, ...(saved.scores || {}) };
+  }
+} catch (_) {}
 state.selectedSpells=Array.isArray(state.selectedSpells)?state.selectedSpells:[];
 state.selectedItems=Array.isArray(state.selectedItems)?state.selectedItems:[];
 state.inventoryQuantities=state.inventoryQuantities&&typeof state.inventoryQuantities==="object"?state.inventoryQuantities:{};
@@ -564,7 +571,7 @@ $("homeLink").addEventListener("click",e=>{e.preventDefault();$("sheetScreen").c
 $("changeSetupButton").addEventListener("click",()=>{$("sheetScreen").classList.add("hidden");$("welcomeScreen").classList.remove("hidden");window.scrollTo(0,0)});
 
 $("characterName").addEventListener("input",e=>state.characterName=e.target.value);
-$("saveButton").addEventListener("click",()=>{state.characterName=$("characterName").value;localStorage.setItem("dnd-architect-draft",JSON.stringify(state));toast("Draft saved in this browser")});
+$("saveButton").addEventListener("click",()=>{state.characterName=$("characterName").value;localStorage.setItem("dnd-architect-saved-draft-v1",JSON.stringify(state));toast("Draft saved in this browser")});
 function header(title,desc){return `<div class="panel-header"><div><p class="section-kicker">CHARACTER PLAN</p><h2>${title}</h2><p>${desc}</p></div>${title==="Character Plan"?"":`<button class="outline-button" data-go="overview">← Back to plan</button>`}</div>`}
 const standardArray=[15,14,13,12,10,8];
 const pointBuyCosts={8:0,9:1,10:2,11:3,12:4,13:5,14:7,15:9};
