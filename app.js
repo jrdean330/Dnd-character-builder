@@ -662,6 +662,10 @@ ${armorEquipmentMarkup()}${weaponEquipmentMarkup()}
  panelEl.querySelectorAll("[data-plan-level]").forEach(el=>el.addEventListener("change",()=>{const plan=classLevelPlan(),index=Number(el.dataset.planLevel);if(plan[index]){plan[index].level=Number(el.value);state.classLevelPlan=plan;saveDraftSilently();renderPanel(state.panel);}}));
  panelEl.querySelectorAll("[data-remove-plan]").forEach(el=>el.addEventListener("click",()=>{const plan=classLevelPlan(),index=Number(el.dataset.removePlan);if(index>0){plan.splice(index,1);state.classLevelPlan=plan;saveDraftSilently();renderPanel(state.panel);}}));
  const classSelect=panelEl.querySelector("#classSelect");if(classSelect)classSelect.addEventListener("change",()=>{changeCharacterClass(classSelect.value)});
+ const overviewSpecies=panelEl.querySelector("#overviewSpecies");if(overviewSpecies)overviewSpecies.addEventListener("change",()=>{state.species=overviewSpecies.value;state.speciesVariant="";state.speciesSource="";refreshEquipmentEligibility();saveDraftSilently();renderPanel(state.panel)});
+ const overviewClass=panelEl.querySelector("#overviewClass");if(overviewClass)overviewClass.addEventListener("change",()=>changeCharacterClass(overviewClass.value));
+ const overviewLevel=panelEl.querySelector("#overviewLevel");if(overviewLevel)overviewLevel.addEventListener("change",()=>{state.characterLevel=Number(overviewLevel.value);reconcileSubclassChoice();reconcileSelectedSpells();saveDraftSilently();renderPanel(state.panel)});
+ const overviewVariant=panelEl.querySelector("#overviewVariant");if(overviewVariant)overviewVariant.addEventListener("change",()=>{state.speciesVariant=overviewVariant.value;refreshEquipmentEligibility();saveDraftSilently();renderPanel(state.panel)});
  const clear=panelEl.querySelector("#clearSpecies");if(clear)clear.addEventListener("click",()=>{state.species="";state.speciesVariant="";renderPanel("species")});
  
 }
