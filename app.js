@@ -446,7 +446,7 @@ function subclassSelectOptions(){
 }
 function classSubclassChoices(cl){
  const choices=uniqueChoiceRecords(cl?.subclasses||[]);
- const canonical=name=>String(name||"").replace(/^The\s+/i,"").replace(/\s+Patron$/i,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const canonical=name=>String(name||"").replace(/^The\s+/i,"").replace(/\s+Patron$/i,"").toLowerCase().replace(/\bthe\b/g," ").replace(/[^a-z0-9]+/g," ").trim();
  const rank=source=>state.edition==="2024"?({XPHB:0,PHB:1,XGE:2,TCE:3,SCAG:4,VRGR:5}[source]??10):({PHB:0,SCAG:1,XGE:2,TCE:3,VRGR:4}[source]??10);
  const best=new Map();
  for(const choice of choices){if(state.edition==="2014"&&choice.source==="XPHB")continue;const key=canonical(choice.name),current=best.get(key);if(!current||rank(choice.source)<rank(current.source))best.set(key,choice);}
