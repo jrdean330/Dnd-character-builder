@@ -150,7 +150,7 @@ function selectOptions(items,selected,placeholder){
  return `<option value="">${placeholder}</option>${uniqueChoiceRecords(items).map(x=>{const name=typeof x==="string"?x:x.name;return `<option value="${name.replace(/&/g,"&amp;").replace(/"/g,"&quot;")}" ${selected===name?"selected":""}>${name}</option>`;}).join("")}`;
 }
 function flattenRulesText(value){
- if(typeof value==="string")return value.replace(/\{@[^}]+\}/g,"").replace(/\s+/g," ").trim();
+ if(typeof value==="string")return value.replace(/\{@[^\s}]+\s+([^}|]+)(?:\|[^}]*)?\}/g,"$1").replace(/\{@[^}]+\}/g,"").replace(/\s+/g," ").trim();
  if(Array.isArray(value))return value.map(flattenRulesText).filter(Boolean).join(" ");
  if(value&&typeof value==="object")return flattenRulesText(value.entries||value.items||[]);
  return "";
@@ -169,9 +169,10 @@ function backgroundEquipmentEntryText(entry){if(typeof entry==="string")return e
 function backgroundEquipmentMarkup(){const groups=backgroundEquipmentGroups();if(!groups.length)return "";state.backgroundEquipmentChoices=state.backgroundEquipmentChoices||{};return `<div class="panel-card"><h3>Background Starting Equipment</h3><p>Choose the equipment options granted by this background. Fixed equipment is included automatically when you add its group.</p>${groups.map(group=>{const fixed=group.options.find(x=>x.key==="_"),choices=group.options.filter(x=>x.key!=="_"),chosen=state.backgroundEquipmentChoices[group.index]||"",selected=choices.find(x=>x.key===chosen);return `<div class="field"><label>Background equipment ${group.index+1}</label>${choices.length?`<select data-background-equipment-choice="${group.index}"><option value="">Choose an option…</option>${choices.map(o=>`<option value="${o.key}" ${chosen===o.key?"selected":""}>${o.key.toUpperCase()}</option>`).join("")}</select>`:`<p class="detail-hint">Fixed equipment</p>`}${fixed?`<p class="detail-hint">Included: ${escapeHtml(fixed.entries.map(backgroundEquipmentEntryText).join(", "))}</p>`:""}${selected?`<p class="detail-hint">Selected: ${escapeHtml(selected.entries.map(backgroundEquipmentEntryText).join(", "))}</p>`:""}<button type="button" data-add-background-equipment="${group.index}" ${choices.length&&!selected?"disabled":""}>Add background equipment</button></div>`}).join("")}</div>`}
 function selectedBackgroundRecord(){
  if(!state.background||!backgroundDetails)return null;
- const [name,source]=String(state.background).split("|"),choices=uniqueChoiceRecords((backgroundDetails.background||[]).filter(x=>x.name===name));
- return choices.find(x=>x.source===source)||choices[0]||null;
+ const [name,source]=String(state.background).split("|"),preferred=state.edition==="2024"?"XPHB":"PHB",all=uniqueChoiceRecords(backgroundDetails.background||[]),choices=all.filter(x=>x.name===name);
+ return choices.find(x=>x.source===source&&x.source===preferred)||choices.find(x=>x.source===preferred)||choices.find(x=>x.source===source)||choices[0]||null;
 }
+function backgroundOptions(){const preferred=state.edition==="2024"?"XPHB":"PHB",all=uniqueChoiceRecords(optionCatalog?.backgrounds||[]),core=all.filter(x=>x.source===preferred);return core.length?core:all;}
 const standardLanguages=["Common","Dwarvish","Elvish","Giant","Gnomish","Goblin","Halfling","Orc","Abyssal","Celestial","Draconic","Deep Speech","Infernal","Primordial","Sylvan","Undercommon"];
 function backgroundProficiencyMarkup(){const bg=selectedBackgroundRecord();if(!bg)return "";state.backgroundToolPicks=state.backgroundToolPicks||{};state.backgroundLanguagePicks=state.backgroundLanguagePicks||{};const tools=bg?.toolProficiencies||[],langs=bg?.languageProficiencies||[];const fixedTools=[],toolChoices=[],fixedLangs=[],langChoices=[];tools.forEach((o,oi)=>Object.entries(o||{}).forEach(([k,v])=>{if(v===true)fixedTools.push(k);else if(k==="anyArtisansTool"||k==="anyMusicalInstrument"||k==="anyGamingSet"||k==="anyTool")toolChoices.push({key:k,count:Number(v)||1});else if(typeof v==="number")toolChoices.push({key:k,count:v});}));langs.forEach((o,oi)=>Object.entries(o||{}).forEach(([k,v])=>{if(v===true)fixedLangs.push(k);else if(k==="anyStandard"||k==="anyExotic"||k==="any")langChoices.push({key:k,count:Number(v)||1});}));const toolCatalog=(itemDetails?.item||[]).filter(x=>["T","T|XPHB"].includes(x.type)&&(!x.source||x.source===(state.edition==="2024"?"XPHB":"PHB"))).map(x=>x.name).filter((x,i,a)=>a.indexOf(x)===i);const toolOptions=toolCatalog.length?toolCatalog:["Alchemist's Supplies","Brewer's Supplies","Calligrapher's Supplies","Carpenter's Tools","Cartographer's Tools","Cobbler's Tools","Cook's Utensils","Glassblower's Tools","Jeweler's Tools","Leatherworker's Tools","Mason's Tools","Painter's Supplies","Potter's Tools","Smith's Tools","Tinker's Tools","Weaver's Tools","Woodcarver's Tools","Disguise Kit","Forgery Kit","Herbalism Kit","Navigator's Tools","Poisoner's Kit","Thieves' Tools"];const exoticLanguages=["Abyssal","Celestial","Deep Speech","Draconic","Infernal","Primordial","Sylvan","Undercommon"];const selectSlots=(choices,kind,options)=>choices.map((choice,ci)=>Array.from({length:choice.count},(_,n)=>{const id=ci+"-"+n,key=state[kind][id]||"",available=kind==="backgroundLanguagePicks"&&choice.key==="anyExotic"?exoticLanguages:options;return `<label class="field">${kind==="backgroundToolPicks"?"Choose tool proficiency":"Choose language"}<select data-bg-prof-kind="${kind}" data-bg-prof-id="${id}"><option value="">Choose…</option>${available.map(v=>`<option value="${escapeHtml(v)}" ${key===v?"selected":""}>${escapeHtml(v)}</option>`).join("")}</select></label>`}).join("")).join("");return `<div class="panel-card"><h3>Background Proficiencies</h3><p><strong>Tools granted:</strong> ${escapeHtml(fixedTools.join(", ")||"None listed")}</p><p><strong>Languages granted:</strong> ${escapeHtml(fixedLangs.join(", ")||"None listed")}</p>${toolChoices.length?selectSlots(toolChoices,"backgroundToolPicks",toolOptions):""}${langChoices.length?selectSlots(langChoices,"backgroundLanguagePicks",langOptions):""}</div>`}
 function classToolProficiencyNames(){const cl=selectedClassRecord();if(!cl)return [];const raw=state.classEntryMode==="multiclass"?(cl.multiclassing?.proficienciesGained?.tools||[]):(cl.tools||[]);const names=[];raw.forEach(entry=>{const text=String(entry);if(/choice|choose|any one|one type|three /i.test(text))return;for(const match of text.matchAll(/\\{@item ([^}|]+)(?:\\|[^}|]+)?(?:\\|[^}]*)?\\}/gi))names.push(match[1]);});return names;}
@@ -219,7 +220,7 @@ function classRulesMarkup(){
  const cl=selectedClassRecord();
  if(!cl)return "<p>Choose a class to see its features at the selected character level.</p>";
  const features=selectedClassFeatures(),subfeatures=selectedSubclassFeatures();
- const featureMarkup=(feature,kind)=>{const name=feature.name||feature.classFeature||feature.subclassFeature||kind;return `<li class="feature-summary"><strong>Level ${feature.level}: ${escapeHtml(name)}</strong><p>${escapeHtml(originalFeatureSummary(name,cl.name))}</p>${renderRuleEntry(feature.entries||feature)}</li>`};
+ const featureMarkup=(feature,kind)=>{const name=feature.name||feature.classFeature||feature.subclassFeature||kind;return `<li class="feature-summary"><strong>Level ${feature.level}: ${escapeHtml(name)}</strong><p>${escapeHtml(featureDescription(feature.entries||feature,originalFeatureSummary(name,cl.name)))}</p>${renderRuleEntry(feature.entries||feature)}</li>`};
  return `<p class="class-preview-intro">${escapeHtml(classInfo[cl.name]||`Build a ${cl.name} and preview the choices that open as you level.`)}</p><h4>Features through level ${Number(state.characterLevel)||1}</h4>${features.length||subfeatures.length?`<ul class="feature-summary-list">${features.map(x=>featureMarkup(x,"Class feature")).join("")}${subfeatures.map(x=>featureMarkup(x,"Subclass feature")).join("")}</ul>`:"<p>No class features are loaded through this level yet.</p>"}`;
 }
 function classFeaturesThroughLevel(level){
@@ -263,6 +264,10 @@ function originalFeatureSummary(name,className){
  };
  if(summaries[key])return summaries[key];
  return `This ${className||"class"} feature adds a new capability at this level. Use the feature name to track when it becomes available, and check your chosen rules reference for its exact limits.`;
+}
+function featureDescription(value,fallback){
+ const collect=node=>{if(typeof node==="string")return flattenRulesText(node);if(Array.isArray(node))return node.map(collect).filter(Boolean).join(" ");if(!node||typeof node!=="object"||node.type==="table"||node.type==="refClassFeature"||node.type==="refSubclassFeature")return "";return collect(node.entries??node.entry??node.items??"")};
+ const text=collect(value),sentences=(text.match(/[^.!?]+[.!?]?/g)||[]).map(part=>part.trim()).filter(Boolean).slice(0,2).join(" ");if(!sentences)return fallback;return sentences.length>440?sentences.slice(0,437).trimEnd()+"…":sentences;
 }
 function renderFeatureTables(value){
  const tables=[];
@@ -322,12 +327,15 @@ function selectedSubclassFeatures(){
  const parts=(choice?.features||[]).find(x=>typeof x==="string")?.split("|")||[],shortName=parts[3]||state.subclass,source=parts[4]||state.subclassSource;
  return all.filter(x=>x.className===cl.name&&x.classSource===cl.source&&x.subclassShortName===shortName&&x.subclassSource===source&&Number(x.level)<=Number(state.characterLevel||1));
 }
-function featChoiceAvailable(){
+function featChoiceUnlockLevel(){
  const level=Number(state.characterLevel)||1;
- if(state.edition==="2024"&&level===1)return true;
- return classFeaturesThroughLevel(level).some(x=>/ability score improvement|epic boon/i.test(x.name||x.classFeature||""));
+ if(state.edition==="2024"&&level===1)return 1;
+ const unlocks=Array.from({length:level},(_,index)=>classFeaturesThroughLevel(index+1)).flat().filter(x=>/ability score improvement|epic boon/i.test(x.name||x.classFeature||"")).map(x=>Number(x.level)||level);
+ return unlocks.length?Math.min(...unlocks):null;
 }
-function featPrerequisitesMet(feat){const requirements=feat?.prerequisite||[];if(!requirements.length)return true;const raceName=String(state.species||"").toLowerCase();const variant=String(state.speciesVariant||"").split(" · ")[0].toLowerCase();return requirements.some(req=>Object.entries(req).every(([key,value])=>{
+function featChoiceAvailable(){return featChoiceUnlockLevel()!==null}
+function featChoiceSummary(){const unlock=featChoiceUnlockLevel(),level=Number(state.characterLevel)||1;if(state.edition==="2024")return `Feat options are available for your level 1 background and any Ability Score Improvement earned through level ${level}.`;return `Your level ${unlock} Ability Score Improvement is available. Choose a feat below or adjust ability scores above.`}
+function featPrerequisitesMet(feat){if(Number(feat?.level)>Number(state.characterLevel||1))return false;const requirements=feat?.prerequisite||[];if(!requirements.length)return true;const raceName=String(state.species||"").toLowerCase();const variant=String(state.speciesVariant||"").split(" · ")[0].toLowerCase();return requirements.some(req=>Object.entries(req).every(([key,value])=>{
  if(key==="level"){const n=typeof value==="object"?Number(value.level)||1:Number(value)||1;const className=value?.class?.name;return (Number(state.characterLevel)||1)>=n&&(!className||state.characterClass===className)}
  if(key==="race")return (Array.isArray(value)?value:[]).some(r=>{const name=String(r.name||"").toLowerCase();return Boolean(raceName&&name&&(raceName===name||raceName.includes(name)||name.includes(raceName))&&(!r.subrace||variant.includes(String(r.subrace).toLowerCase())))})
  if(key==="ability")return (Array.isArray(value)?value:[]).some(group=>Object.entries(group||{}).every(([a,n])=>(effectiveAbilityScore(abilityKey(a))||0)>=Number(n)))
@@ -338,6 +346,7 @@ function featPrerequisitesMet(feat){const requirements=feat?.prerequisite||[];if
  if(key==="feature")return (Array.isArray(value)?value:[]).some(x=>selectedClassFeatures().some(f=>String(f.name||f.classFeature||"").toLowerCase()===String(x).toLowerCase()))
  return false;
 }));}
+function eligibleFeats(){if(!featChoiceAvailable())return [];const preferred=state.edition==="2024"?"XPHB":"PHB";return uniqueChoiceRecords(optionCatalog?.feats||[]).filter(feat=>feat.source===preferred&&featPrerequisitesMet(feat))}
 function maxSpellLevelForCurrentClass(){
  const name=selectedClassRecord()?.name,level=Number(state.characterLevel)||1;
  const thresholds={full:[1,3,5,7,9,11,13,15,17],half:[2,5,9,13,17],artificer:[1,5,9,13,17],warlock:[1,3,5,7,9],third:[3,7,13,19]};
@@ -386,11 +395,11 @@ function speciesLabel(name,variant){return variant?name+" — "+String(variant).
 function readableSpeciesText(value){if(typeof value==="string")return value.replace(/\{@(?:item|spell|skill|language|damage|condition|dice|sense) ([^}|]+)(?:\|[^}]*)?\}/g,"$1").replace(/\{@[^}]+\}/g,"").replace(/\s+/g," ").trim();if(Array.isArray(value))return value.map(readableSpeciesText).filter(Boolean).join(" ");if(value&&typeof value==="object")return readableSpeciesText(value.entries||value.items||value.entry||"");return ""}
 function speciesDetailMarkup(){
  if(!state.species||!speciesDetails)return "<p>Select a species to see its traits.</p>";
- const records=(speciesDetails.races||[]).filter(x=>x.name===state.species);
+ const record=selectedSpeciesRecord();
  const lineages=(speciesDetails.lineages||[]).filter(x=>x.raceName===state.species);
  const chosen=state.speciesVariant?lineages.filter(x=>x.name===state.speciesVariant.split(" · ")[0]):[];
- const render=r=>{const entries=r.entries||r._copy?._mod?.entries?.items?.entries||[];return `<div class="species-source-card"><strong>${escapeHtml(r.name)}</strong><span>Size: ${escapeHtml((r.size||[]).join("/")||"—")} · Speed: ${escapeHtml(typeof r.speed==="object"?Object.entries(r.speed).map(([k,v])=>k+" "+v+" ft.").join(", "):r.speed||"—")}</span>${entries.some(e=>e.name)?`<ul class="species-trait-list">${entries.filter(e=>e.name&&!["size","speed"].includes(String(e.name).trim().toLowerCase())).map(e=>`<li><b>${escapeHtml(e.name)}</b>${speciesFeatureDescription(e)?`<span>${escapeHtml(speciesFeatureDescription(e))}</span>`:""}</li>`).join("")}</ul>`:""}</div>`};
- return [...records,...chosen].map(render).join("");
+ const render=r=>{const entries=r.entries||r._copy?._mod?.entries?.items?.entries||[];return `<div class="species-source-card"><strong>${escapeHtml(r.name)}</strong><span>Size: ${escapeHtml((r.size||[]).join("/")||"—")} · Speed: ${escapeHtml(typeof r.speed==="object"?Object.entries(r.speed).map(([k,v])=>k+" "+(v===true?(typeof r.speed.walk==="number"?r.speed.walk:30):v)+" ft.").join(", "):r.speed||"—")}</span>${entries.some(e=>e.name)?`<ul class="species-trait-list">${entries.filter(e=>e.name).map(e=>`<li><b>${escapeHtml(e.name)}</b>${speciesFeatureDescription(e)?`<span>${escapeHtml(speciesFeatureDescription(e))}</span>`:""}</li>`).join("")}</ul>`:""}</div>`};
+ return [...[record].filter(Boolean),...chosen].map(render).join("");
 }
 const speciesInfo = {Aasimar:"Celestial heritage with lineage traits to explore.",Dragonborn:"Draconic heritage with ancestry, resistance, and breath-weapon options.",Dwarf:"Dwarven heritage with resilience and sensory traits.",Elf:"Elven heritage with keen senses and lineage traits.",Gnome:"Gnomish heritage with magical or mental resilience.",Goliath:"Giant ancestry with physical and giant-related traits.",Halfling:"Small folk heritage with luck and nimble traits.",Human:"Versatile humanoid heritage with edition-specific options.",Orc:"Orcish heritage with endurance and mobility traits.",Tiefling:"Fiendish heritage with legacy and innate-magic options.","Custom Lineage":"A flexible origin choice with a selected ability boost, feat, and a defining trait."};
 const classInfo = {Artificer:"A magical inventor who uses tools, infusions, and Intelligence.",Barbarian:"A durable martial combatant whose Rage shapes their fighting style.",Bard:"A Charisma-based performer and spellcaster with broad skills.",Cleric:"A divine spellcaster whose domain shapes their abilities.",Druid:"A nature-focused spellcaster with primal magic and transformation.",Fighter:"A weapon specialist with strong combat foundations.",Monk:"A mobile martial artist commonly focused on Dexterity and Wisdom.",Paladin:"A martial champion combining weapons, resilience, and divine magic.",Ranger:"A martial explorer combining weapon skill and nature magic.",Rogue:"A skill specialist built around precision and Sneak Attack.",Sorcerer:"A Charisma-based spellcaster with innate magic.",Warlock:"A Charisma-based spellcaster whose power comes through a pact.",Wizard:"An Intelligence-based spellcaster who studies arcane magic."};
@@ -406,7 +415,7 @@ function flexibleSpeciesAbilityBonuses(){const out={};if(state.edition!=="2014"|
 function effectiveAbilityScore(ability){const score=state.scores[ability];if(score===null||score===undefined||score==="")return null;return Number(score)+(backgroundAbilityBonuses()[ability]||0)+(speciesAbilityBonuses()[ability]||0)}
 function proficiencyBonus(level=state.characterLevel){return 2+Math.floor((Math.max(1,Number(level)||1)-1)/4)}
 function abilityKey(value){return ({strength:"STR",dexterity:"DEX",constitution:"CON",intelligence:"INT",wisdom:"WIS",charisma:"CHA"})[String(value||"").toLowerCase()]||String(value||"").toUpperCase()}
-function selectedSpeciesRecord(){if(!state.species||!speciesDetails)return null;return (speciesDetails.races||[]).find(x=>x.name===state.species)||null}
+function selectedSpeciesRecord(){if(!state.species||!speciesDetails)return null;const records=(speciesDetails.races||[]).filter(x=>x.name===state.species),preferred=state.edition==="2024"?"XPHB":"PHB";return records.find(x=>x.source===preferred)||(state.edition==="2014"?records.find(x=>Array.isArray(x.ability)&&x.ability.length):records.find(x=>x.source==="MPMM"))||records[0]||null}
 function selectedLineageRecord(){if(!state.speciesVariant||!speciesDetails)return null;const [name,source=""]=String(state.speciesVariant).split(" · ");return (speciesDetails.lineages||[]).find(x=>x.raceName===state.species&&x.name===name&&(!source||x.source===source))||null}
 function movementSpeeds(){const r=selectedSpeciesRecord(),l=selectedLineageRecord(),speed={...(r?.speed&&typeof r.speed==="object"?r.speed:{walk:r?.speed||30}),...(l?.speed&&typeof l.speed==="object"?l.speed:{})};return Object.entries(speed).map(([k,v])=>[k,v===true?(typeof speed.walk==="number"?speed.walk:30):v]).filter(([,v])=>typeof v==="number")}
 function movementText(){const speeds=movementSpeeds();return speeds.length?speeds.map(([k,v])=>k+" "+v+" ft.").join(" · "):"—"}
