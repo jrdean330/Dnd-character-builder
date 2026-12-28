@@ -552,7 +552,7 @@ function speciesVariantOptions(name){const preferred=state.edition==="2024"?"XPH
 function speciesLabel(name,variant){return variant?name+" — "+String(variant).split(" · ")[0]:name;}
 function speciesFeatureMarkup(entry){return renderRuleContent(entry?.entries||entry);}
 function speciesDetailMarkup(){
- if(!state.species||!speciesDetails)return "<p>Select a species to see its traits.</p>";
+ if(!state.species)return "";\n if(!speciesDetails)return "<p class=\\"detail-hint\\">Species traits are unavailable.</p>";
  const record=selectedSpeciesRecord();
  const lineages=(speciesDetails.lineages||[]).filter(x=>x.raceName===state.species);
  const selectedVariant=String(state.speciesVariant||"");

@@ -87,3 +87,8 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
 .toast{background:#d1ae6e;color:#211d16;font-weight:800;-webkit-text-stroke:0;text-shadow:none}
 
 #characterName::placeholder{color:#d0d2d5;opacity:1;-webkit-text-stroke:0;text-shadow:none}
+
+/* Keep character-builder descriptions and field labels on a consistent type scale. */
+.sheet-inline-section .species-choice-intro,.sheet-inline-section .class-preview-intro,.sheet-inline-section .planner-choice-section p{font-size:12px!important;line-height:1.5}
+.sheet-inline-section .planner-choice-section .field>label{font-size:10px!important;line-height:1.35}
+.sheet-inline-section .class-rules-details h4{font-size:12px!important;line-height:1.4;margin:8px 0 6px}
