@@ -44,7 +44,10 @@
         <div class="topbar-actions"><span class="ruleset-pill" id="rulesetPill">2014 RULES</span><button class="quiet-button" id="changeSetupButton" type="button">Setup</button><button class="quiet-button" id="saveButton" type="button">Save draft</button></div>
       </header>
       <div class="sheet-wrap">
-        <div class="character-name-strip"><label for="characterName">CHARACTER NAME</label><input id="characterName" placeholder="Name your character" maxlength="40"></div>
+        <div class="character-name-strip">
+          <div class="character-name-field"><label for="characterName">CHARACTER NAME</label><input id="characterName" placeholder="Name your character" maxlength="40"></div>
+          <label class="character-level-field" for="characterLevel">CHARACTER LEVEL<select id="characterLevel"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option></select></label>
+        </div>
         <section class="sheet-panel character-sheet-surface" id="sheetPanel" aria-live="polite"></section>
       </div>
       <footer>PROTOTYPE · YOUR CHARACTER PLAN IS STORED LOCALLY IN THIS BROWSER</footer>
