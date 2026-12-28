@@ -94,7 +94,7 @@ async function loadSpeciesCatalog(){
 }
 async function loadOptionCatalogs(){
  try{
-  const [options,base,part1,part2,classes,spellClasses,speciesData,backgroundData,itemData,coreItemData,startingItemData]=await Promise.all([
+  const [options,base,part1,part2,classes,spellClasses,speciesData,backgroundData,itemData,coreItemData,startingItemData,spellDescriptionData]=await Promise.all([
    fetch(`data/catalog/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}-part1.json`,{cache:"no-cache"}),
@@ -105,9 +105,10 @@ async function loadOptionCatalogs(){
    fetch(`data/backgrounds/details-${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/items/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/items/core-${state.edition}.json`,{cache:"no-cache"}),
-   fetch(`data/items/starting-${state.edition}.json`,{cache:"no-cache"})
+   fetch(`data/items/starting-${state.edition}.json`,{cache:"no-cache"}),
+   fetch(`data/spells/descriptions-${state.edition}.json`,{cache:"no-cache"})
   ]);
-  if(!options.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!spellClasses.ok||!speciesData.ok||!backgroundData.ok||!itemData.ok||!coreItemData.ok||!startingItemData.ok) throw new Error("Option data unavailable");
+  if(!options.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!spellClasses.ok||!speciesData.ok||!backgroundData.ok||!itemData.ok||!coreItemData.ok||!startingItemData.ok||!spellDescriptionData.ok) throw new Error("Option data unavailable");
   optionCatalog=await options.json();
   const [baseData,one,two]=await Promise.all([base.json(),part1.json(),part2.json()]);
   classCatalog=await classes.json(); spellClassLookup=(await spellClasses.json()).spells||{}; speciesDetails=await speciesData.json(); backgroundDetails=await backgroundData.json();
@@ -126,19 +127,23 @@ async function loadOptionCatalogs(){
   if(state.equippedShield&&!findItem(state.equippedShield)?.coreEquipment)state.equippedShield="";
   const all=new Map();
   [...(baseData.spells||[]),...(one.spells||[]),...(two.spells||[])].forEach(sp=>all.set(sp.name+"|"+sp.source,sp));
-  spellCatalog={count:all.size,spells:[...all.values()].map(spell=>({...spell,...(spellClassLookup[spell.name.toLowerCase()+"|"+spell.source.toLowerCase()]||{classes:[],subclasses:{}})})).sort((a,b)=>a.name.localeCompare(b.name))};
+  const descriptions=new Map(((await spellDescriptionData.json()).spells||[]).map(spell=>[spell.name.toLowerCase(),spell]));
+  spellCatalog={count:all.size,spells:[...all.values()].map(spell=>({...spell,...(spellClassLookup[spell.name.toLowerCase()+"|"+spell.source.toLowerCase()]||{classes:[],subclasses:{}}),...(descriptions.get(spell.name.toLowerCase())||{})})).sort((a,b)=>a.name.localeCompare(b.name))};
   reconcileSelectedSpells();
   return true;
  }catch(error){console.warn("Some option catalogs could not be loaded.",error);return false;}
 }
 function escapeHtml(value){return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function spellDescriptionText(value){return String(value||"").replace(/\{@[^\s}]+\s+([^}|]+)(?:\|[^}]*)?\}/g,"$1").replace(/\{@[^}]+\}/g,"").replace(/\s+/g," ").trim();}
 function renderSelectedChoices(values,kind){
  const sourceList=kind==="spell"?(spellCatalog?.spells||[]):kind==="feat"?(optionCatalog?.feats||[]):(optionCatalog?.items||[]);
  return (values||[]).map(name=>{
   const record=sourceList.find(x=>x.name===name);
   const detail=kind==="spell"&&record?[`Level ${record.level===0?"Cantrip":record.level}`,record.school,record.time?.[0]?.number?record.time[0].number+" "+record.time[0].unit:"",record.range?.distance?.amount?record.range.distance.amount+" "+record.range.distance.type:"",record.duration?.[0]?.type==="timed"?`Duration: ${record.duration[0].duration?.amount||""} ${record.duration[0].duration?.type||""}`:record.duration?.[0]?.type==="instant"?"Instantaneous":record.duration?.[0]?.concentration?"Concentration":""].filter(Boolean).join(" · "):kind==="feat"&&record?[recordPrerequisiteSummary(record)].filter(Boolean).join(" · "):kind==="item"&&record?[record.type,record.rarity,record.reqAttune?"Attunement: "+record.reqAttune:""].filter(Boolean).join(" · "):"";
   const safe=escapeHtml(name);
-  return `<div class="selected-choice"><strong>${safe}</strong>${detail?`<small>${escapeHtml(detail)}</small>`:""} <button type="button" data-remove-${kind}="${safe}">Remove</button></div>`;
+  const description=kind==="spell"?spellDescriptionText(record?.description):"";
+  const higher=kind==="spell"?spellDescriptionText(record?.higherLevel):"";
+  return `<div class="selected-choice${kind==="spell"?" selected-spell":""}"><strong>${safe}</strong>${detail?`<small>${escapeHtml(detail)}</small>`:""}${kind==="spell"?`<p class="spell-effect"><b>What it does:</b> ${escapeHtml(description||"A description is not available in the included SRD reference for this spell.")}</p>${higher?`<details class="spell-upcast"><summary>When cast with a higher-level slot</summary><p>${escapeHtml(higher)}</p></details>`:""}`:""} <button type="button" data-remove-${kind}="${safe}">Remove</button></div>`;
  }).join("");
 }
 function uniqueChoiceRecords(items){
@@ -612,7 +617,7 @@ ${armorEquipmentMarkup()}${weaponEquipmentMarkup()}
  <details class="sheet-inline-section"><summary>Class & Features</summary><p>${state.characterClass?escapeHtml(classInfo[state.characterClass]||""):"Choose a class to explore its features and subclass options."}</p><div class="field"><label for="subclassChoice">${selectedClassRecord()?.subclassTitle||"Subclass"}</label><select id="subclassChoice" ${state.characterClass?"":"disabled"}>${subclassSelectOptions()}</select></div><div class="class-rules-details">${classRulesMarkup()}</div></details>
  <details class="sheet-inline-section"><summary>Feats to Explore</summary><p>${featChoiceAvailable()?`Showing feats whose recorded level, species, ability, spellcasting, and proficiency requirements your character meets at level ${Number(state.characterLevel)||1}.`:`No feat or ability score increase opens at level ${Number(state.characterLevel)||1}. Options appear when their recorded prerequisites are met.`}</p><select id="featChoice"><option value="">${eligibleFeats().length?"Choose an available feat…":"No feats available for the current character"}</option>${eligibleFeats().map(feat=>`<option value="${escapeHtml(feat.name)}">${escapeHtml(feat.name)}</option>`).join("")}</select><div id="selectedFeatList">${renderSelectedChoices(state.selectedFeats,"feat")}</div></details>
  <details class="sheet-inline-section"><summary>Background</summary><p>Choose a background for character history and any ability or feat choices it grants.</p><div class="field"><label for="backgroundChoice">BACKGROUND</label><select id="backgroundChoice"><option value="">Choose background…</option>${uniqueChoiceRecords(optionCatalog?.backgrounds||[]).map(x=>`<option value="${escapeHtml(x.name+"|"+x.source)}" ${selectedBackgroundRecord()?.name===x.name&&selectedBackgroundRecord()?.source===x.source?"selected":""}>${escapeHtml(x.name)}</option>`).join("")}</select></div><div class="background-details">${backgroundRulesMarkup()}${backgroundAbilityMarkup()}</div></details>
- <details class="sheet-inline-section"><summary>Spells to Explore</summary><p>${state.characterClass?`Only spells available to ${state.characterClass}${state.subclass?` (${state.subclass})`:""} through character level ${Number(state.characterLevel)||1} are listed. Increase the level above to explore spells that unlock later.`:"Choose a class to see its available spells."}</p>${renderSpellChoiceGroups()}<div id="selectedSpellList">${renderSelectedChoices(state.selectedSpells,"spell")}</div></details>
+ <details class="sheet-inline-section"><summary>Spells to Explore</summary><p>${state.characterClass?`Only spells available to ${state.characterClass}${state.subclass?` (${state.subclass})`:""} through character level ${Number(state.characterLevel)||1} are listed. Increase the level above to explore spells that unlock later.`:"Choose a class to see its available spells."}</p>${renderSpellChoiceGroups()}<p class="spell-attribution">Spell descriptions are from the <a href="https://www.dndbeyond.com/srd" target="_blank" rel="noreferrer">System Reference Document 5.2.1</a> and <a href="https://media.wizards.com/2023/downloads/dnd/SRD_CC_v5.1.pdf" target="_blank" rel="noreferrer">System Reference Document 5.1</a> by Wizards of the Coast, licensed under CC-BY-4.0.</p><div id="selectedSpellList">${renderSelectedChoices(state.selectedSpells,"spell")}</div></details>
 </div>`,
  abilities:()=>header("Ability Scores","Enter or assign your six ability scores. You can change them at any time.")+`<div class="panel-card"><h3>${labels[state.method]}</h3><p>${state.method==="standard"?"Assign each standard array value to an ability.":state.method==="pointbuy"?"Choose each score from the dropdown. The total cannot exceed 27 points.":state.method==="rolled"?"Enter the six final totals from your physical dice rolls.": "Enter the scores permitted by your table's house rules."}</p></div>`+scoreCards()+`<div class="panel-actions"><button class="small-button" id="applyScores">Update sheet</button></div><div class="panel-card"><h3>Current modifiers</h3><div class="info-list">${abilities.map(a=>`<div class="info-row"><span>${a}</span><strong>${state.scores[a]} (${modText(state.scores[a])})</strong></div>`).join("")}</div></div>`,
  species:()=>header("Species","Choose a species from the dropdown and inspect its overview before deciding.")+`<div class="form-row"><div class="field"><label for="speciesSelect">Choose a species</label><select id="speciesSelect"><option value="">Select a species…</option>${speciesOptions.map(x=>`<option value="${x}" ${state.species===x?"selected":""}>${x}</option>`).join("")}</select></div><div class="field"><label for="speciesVariantSelect">Choose a variant / lineage</label><select id="speciesVariantSelect" ${state.species&&speciesVariantOptions(state.species).length?"":"disabled"}><option value="">${state.species&&speciesVariantOptions(state.species).length?"Select a variant…":"No variants available"}</option>${speciesVariantOptions(state.species).map(x=>`<option value="${escapeHtml(x)}" ${state.speciesVariant===x?"selected":""}>${escapeHtml(String(x).split(" · ")[0])}</option>`).join("")}</select></div></div><div class="field"><label>Ruleset</label><input disabled value="D&D ${state.edition} rules"></div><div id="speciesDetails" class="panel-card">${state.species?speciesSummary(state.species):"<h3>No species selected</h3><p>Choose an option to see its overview and traits to investigate.</p>"}</div><div class="panel-card"><h3>Species + class interaction</h3><p>${combinationSummary()}</p></div><div class="panel-actions"><button class="small-button" id="clearSpecies">Clear selection</button></div>`,
