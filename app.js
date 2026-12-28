@@ -189,6 +189,10 @@ function renderSpellDescription(value){
  return renderSpellBlocks(raw);
 }
 function spellDamageSummary(record){
+ if(record?.name==="Eldritch Blast"){
+  const level=Number(state.characterLevel)||1,beams=level>=17?4:level>=11?3:level>=5?2:1;
+  return `${beams} beam${beams===1?"":"s"} × 1d10 Force each`;
+ }
  if(record?.damageSummary)return record.damageSummary;
  const description=spellDescriptionText(record?.description),higher=spellDescriptionText(record?.higherLevel),parts=[];
  const typed=new Set();
@@ -202,17 +206,24 @@ function spellCastingTime(record){return (record?.time||[]).map(time=>{const uni
 function spellRange(record){const range=record?.range||{},distance=range.distance||{},kind=String(distance.type||"").toLowerCase();if(kind==="self")return "Self";if(kind==="touch")return "Touch";if(kind==="sight"||kind==="unlimited"||kind==="special")return kind[0].toUpperCase()+kind.slice(1);const unit=kind==="feet"?"ft.":kind==="miles"?"mi.":kind;if(distance.amount!=null&&unit)return `${distance.amount} ${unit}`;return range.type?String(range.type[0]).toUpperCase()+String(range.type).slice(1):"";}
 function spellComponents(record){const components=record?.components||{},labels=[];if(components.v)labels.push("Verbal");if(components.s)labels.push("Somatic");if(components.m)labels.push("Material");return labels.join(", ")||"None";}
 function spellDuration(record){return (record?.duration||[]).map(entry=>{const type=String(entry.type||"").toLowerCase();if(type==="instant")return "Instantaneous";if(type==="timed"){const amount=entry.duration?.amount,unit=String(entry.duration?.type||"").toLowerCase();const label=unit?unit+(amount===1?"":"s"):"";return `${entry.concentration?"Concentration, up to ":""}${amount??""} ${label}`.trim();}if(type==="permanent")return "Until dispelled";return type?type[0].toUpperCase()+type.slice(1):"";}).filter(Boolean).join(" or ");}
+function spellDescriptionForCharacter(record){
+ if(record?.name==="Eldritch Blast"){
+  const level=Number(state.characterLevel)||1,beams=level>=17?4:level>=11?3:level>=5?2:1;
+  return `You create ${beams} beams of crackling energy. Make a separate ranged spell attack for each beam. On a hit, that beam deals 1d10 Force damage. You can direct the beams at one creature or several.`;
+ }
+ return record?.description||"";
+}
 function renderSelectedChoices(values,kind){
  const sourceList=kind==="spell"?(spellCatalog?.spells||[]):kind==="feat"?uniqueChoiceRecords(optionCatalog?.feats||[]):(optionCatalog?.items||[]);
  return (values||[]).map(name=>{
   const record=kind==="spell"?preferredSpellRecord(sourceList,name):sourceList.find(x=>x.name===name);
   const detail=kind==="spell"&&record?[`Level ${record.level===0?"Cantrip":record.level}`,spellSchoolName(record.school),spellCastingTime(record)?`Casting: ${spellCastingTime(record)}`:"",spellRange(record)?`Range: ${spellRange(record)}`:"",`Components: ${spellComponents(record)}`,spellDuration(record)?`Duration: ${spellDuration(record)}`:""].filter(Boolean).join(" · "):kind==="feat"&&record?[recordPrerequisiteSummary(record)].filter(Boolean).join(" · "):kind==="item"&&record?[record.type,record.rarity,record.reqAttune?"Attunement: "+record.reqAttune:""].filter(Boolean).join(" · "):"";
   const safe=escapeHtml(name);
-  const description=kind==="spell"?spellDescriptionText(record?.description):"";
-  const higher=kind==="spell"?spellDescriptionText(record?.higherLevel):"";
+  const description=kind==="spell"?spellDescriptionForCharacter(record):"";
+  const higher=kind==="spell"&&Number(record?.level)>0?spellDescriptionText(record?.higherLevel):"";
   const damage=kind==="spell"?spellDamageSummary(record):"";
   const featDescription=kind==="feat"?record?.entries||[]:[];
-  return `<div class="selected-choice${kind==="spell"?" selected-spell":""}${kind==="feat"?" selected-feat":""}"><strong>${safe}</strong>${detail?`<small>${escapeHtml(detail)}</small>`:""}${kind==="spell"?`${damage?`<p class="spell-damage"><b>Damage:</b> ${escapeHtml(damage)}</p>`:""}<div class="spell-effect"><b>What it does</b>${description?renderSpellDescription(record.description):"<p>A description is not available in the included SRD reference for this spell.</p>"}</div>${higher?`<details class="spell-upcast"><summary>When cast with a higher-level slot</summary><p>${escapeHtml(higher)}</p></details>`:""}`:kind==="feat"?`<div class="feat-description"><b>What it does</b>${featDescription.length?renderRuleContent(featDescription):"<p>A full description is not available for this feat yet.</p>"}</div>`:""} <button type="button" data-remove-${kind}="${safe}">Remove</button></div>`;
+  return `<div class="selected-choice${kind==="spell"?" selected-spell":""}${kind==="feat"?" selected-feat":""}"><strong>${safe}</strong>${detail?`<small>${escapeHtml(detail)}</small>`:""}${kind==="spell"?`${damage?`<p class="spell-damage"><b>Damage:</b> ${escapeHtml(damage)}</p>`:""}<div class="spell-effect"><b>What it does</b>${description?renderSpellDescription(description):"<p>A description is not available in the included SRD reference for this spell.</p>"}</div>${higher?`<details class="spell-upcast"><summary>When cast with a higher-level slot</summary><p>${escapeHtml(higher)}</p></details>`:""}`:kind==="feat"?`<div class="feat-description"><b>What it does</b>${featDescription.length?renderRuleContent(featDescription):"<p>A full description is not available for this feat yet.</p>"}</div>`:""} <button type="button" data-remove-${kind}="${safe}">Remove</button></div>`;
  }).join("");
 }
 function renderSelectedSpellGroups(values){
@@ -234,7 +245,7 @@ function preferredSpellRecord(items,name){
 function selectOptions(items,selected,placeholder){
  return `<option value="">${placeholder}</option>${uniqueChoiceRecords(items).map(x=>{const name=typeof x==="string"?x:x.name;return `<option value="${name.replace(/&/g,"&amp;").replace(/"/g,"&quot;")}" ${selected===name?"selected":""}>${name}</option>`;}).join("")}`;
 }
-function readableRuleString(value){return String(value??"").replace(/\{@([^}]+)\}/g,(_,body)=>{const parts=body.split("|").map(part=>part.trim()),head=parts.shift()||"",space=head.indexOf(" "),tag=(space<0?head:head.slice(0,space)).toLowerCase(),label=space<0?"":head.slice(space+1).trim();if(tag==="dc")return `DC ${label}`;if(tag==="quickref")return [...parts].reverse().find(part=>part&&!/^[\w-]+=/.test(part))||label;if(tag==="filter")return label||parts[0]||"";const display=[...parts].reverse().find(part=>part&&!/^[A-Z0-9]{2,6}$/.test(part)&&!/^[\w-]+=/.test(part)&&!part.includes(";"));return display||label||parts[0]||"";}).replace(/\s+/g," ").trim();}
+function readableRuleString(value){return String(value??"").replace(/\{@([^}]+)\}/g,(_,body)=>{const parts=body.split("|").map(part=>part.trim()),head=parts.shift()||"",space=head.indexOf(" "),tag=(space<0?head:head.slice(0,space)).toLowerCase(),label=space<0?"":head.slice(space+1).trim();if(tag==="dc")return `DC ${label}`;if(tag==="quickref")return [...parts].reverse().find(part=>part&&!/^[\w-]+=/.test(part))||label;if(tag==="filter")return label||parts[0]||"";if(tag==="5etools")return label||parts[0]||"";const display=[...parts].reverse().find(part=>part&&!/^[A-Z0-9]{2,6}$/.test(part)&&!/^[\w-]+=/.test(part)&&!part.includes(";"));return display||label||parts[0]||"";}).replace(/\s+/g," ").trim();}
 function flattenRulesText(value){
  if(typeof value==="string")return readableRuleString(value);
  if(Array.isArray(value))return value.map(flattenRulesText).filter(Boolean).join(" ");
@@ -283,14 +294,28 @@ function backgroundAbilityMarkup(){
  const picks=state.backgroundAbilityPicks||{mode:split?"split":"triple",abilities:[]};
  const mode=picks.mode||(split?"split":"triple");const allowed=(mode==="triple"?triple:split)||options[0];
  const select=(index,label)=>`<label class="field">${label}<select data-background-ability="${index}"><option value="">Choose ability…</option>${allowed.from.map(a=>`<option value="${a}" ${picks.abilities?.[index]===a?"selected":""}>${a}</option>`).join("")}</select></label>`;
- return `<div class="field"><label>Ability score increase method</label><select id="backgroundAbilityMode" ${split&&triple?"":"disabled"}>${split?`<option value="split" ${mode==="split"?"selected":""}>+2 to one, +1 to another</option>`:""}${triple?`<option value="triple" ${mode==="triple"?"selected":""}>+1 to each of three</option>`:""}</select></div><div class="form-row">${mode==="triple"?[0,1,2].map(i=>select(i,"+1 ability "+(i+1))).join(""):[0,1].map(i=>select(i,i===0?"+2 ability":"+1 ability")).join("")}</div><p class="detail-hint">Bonuses are applied to the calculated ability modifiers without changing your base scores. Choose distinct abilities.</p>`;
+ return `<div class="field"><label>Ability score increase method</label><select id="backgroundAbilityMode" ${split&&triple?"":"disabled"}>${split?`<option value="split" ${mode==="split"?"selected":""}>+2 to one, +1 to another</option>`:""}${triple?`<option value="triple" ${mode==="triple"?"selected":""}>+1 to each of three</option>`:""}</select></div><div class="form-row">${mode==="triple"?[0,1,2].map(i=>select(i,"+1 ability "+(i+1))).join(""):[0,1].map(i=>select(i,i===0?"+2 ability":"+1 ability")).join("")}</div>`;
+}
+const backgroundFlavor={Acolyte:"You served a temple or faith community and learned its rites.",Artisan:"You trained in a craft and learned to make useful goods for a community.",Charlatan:"You rely on disguise, misdirection, and carefully planned cons.",Criminal:"You have experience with illegal work and contacts in the underworld.",Entertainer:"You earn a living performing and know how to hold an audience.",Farmer:"You work the land and know the hard work of raising crops or livestock.",Guard:"You have kept order on patrol and protected a community.",Guide:"You lead people through wilderness and know how to find a safe path.",Hermit:"You lived apart from society, pursuing solitude, study, or spiritual insight.",Merchant:"You buy and sell goods, negotiate deals, and build trade connections.",Noble:"You were raised among privilege and expectations, with ties to influential people.",Sage:"You studied knowledge and research, especially arcana and history.",Sailor:"You worked aboard ships and know maritime routines and hazards.",Scribe:"You copy, organize, and preserve written records.",Soldier:"You served in an army and learned discipline, tactics, and life in a unit.",Wayfarer:"You have lived on the road, relying on resourcefulness in unfamiliar places.","Guild Artisan":"You belong to a craft guild and know the work and customs of your trade.",Outlander:"You grew up beyond settled lands and learned to survive in the wilderness."};
+function backgroundDescription(bg){
+ if(backgroundFlavor[bg?.name])return backgroundFlavor[bg.name];
+ const feature=(bg?.entries||[]).find(entry=>entry?.data?.isFeature||/^Feature:/i.test(entry?.name||""));
+ const text=flattenRulesText(feature?.entries||feature||"");
+ const first=(text.match(/[^.!?]+[.!?]?/)||[])[0]?.trim();
+ return first&&first.length<=240?first:first?first.slice(0,237).trimEnd()+"…":`A ${bg?.name||"background"} gives your character a history, useful connections, and a reason to adventure.`;
+}
+function backgroundFeatNames(bg){
+ const title=value=>String(value||"").split(/\s+/).map(word=>word?word[0].toUpperCase()+word.slice(1):"").join(" ");
+ const format=key=>{const [name,choice]=String(key).split("|")[0].split(";").map(part=>part.trim());return choice?`${title(name)} (${title(choice)})`:title(name);};
+ if(Array.isArray(bg?.feats))return bg.feats.flatMap(item=>{if(typeof item==="string")return [item];if(item?.name)return [item.name];return Object.entries(item||{}).filter(([,granted])=>granted).map(([key])=>format(key));}).filter(Boolean);
+ return Object.entries(bg?.feats||{}).filter(([,granted])=>granted).map(([key])=>format(key));
 }
 function backgroundRulesMarkup(){
  const bg=selectedBackgroundRecord();
  if(!bg)return "";
- const featNames=Array.isArray(bg.feats)?bg.feats.map(x=>typeof x==="string"?x:x?.name||"").filter(Boolean):Object.keys(bg.feats||{}).filter(key=>bg.feats[key]);
+ const featNames=backgroundFeatNames(bg);
  const featureEntries=(Array.isArray(bg.entries)?bg.entries:[]).filter(x=>x&&typeof x==="object"&&x.name);
- return `<div class="background-overview"><p><strong>${escapeHtml(bg.name)}</strong> gives you a starting point for your character’s history and motivation.</p>${featNames.length?`<p><strong>Feat choice:</strong> ${escapeHtml(featNames.join(", "))}</p>`:""}${featureEntries.length?`<div><strong>Background features</strong><ul>${featureEntries.map(feature=>`<li><strong>${escapeHtml(feature.name)}</strong>${/suggested characteristics/i.test(feature.name)?backgroundCharacteristicsMarkup(feature):renderRuleEntry(feature.entries||feature)}</li>`).join("")}</ul></div>`:""}</div>`;
+ return `<div class="background-overview"><p><strong>${escapeHtml(bg.name)}:</strong> ${escapeHtml(backgroundDescription(bg))}</p>${featNames.length?`<p><strong>Feat choice:</strong> ${escapeHtml(featNames.join(", "))}</p>`:""}${featureEntries.length?`<div><strong>Background features</strong><ul>${featureEntries.map(feature=>`<li><strong>${escapeHtml(feature.name)}</strong>${/suggested characteristics/i.test(feature.name)?backgroundCharacteristicsMarkup(feature):renderRuleEntry(feature.entries||feature)}</li>`).join("")}</ul></div>`:""}</div>`;
 }
 function backgroundCharacteristicsMarkup(feature){
  const tables=[];const visit=value=>{if(Array.isArray(value)){value.forEach(visit);return;}if(!value||typeof value!=="object")return;if(value.type==="table")tables.push(value);Object.values(value).forEach(visit);};visit(feature);
@@ -329,7 +354,7 @@ function classFeatureRecord(feature,className,kind){
  if(!name||!cl)return feature;
  const files=classCatalog?.featureFiles||[];
  if(kind==="Subclass feature"){
-  const chosen=(cl.subclasses||[]).find(x=>x.name===state.subclass&&x.source===state.subclassSource),parts=(chosen?.features||[]).find(x=>typeof x==="string")?.split("|")||[];
+  const chosen=classSubclassChoices(cl).find(x=>x.name===state.subclass&&x.source===state.subclassSource),parts=(chosen?.features||[]).find(x=>typeof x==="string")?.split("|")||[];
   return files.flatMap(file=>file.subclassFeature||[]).find(x=>x.name===name&&x.className===className&&x.classSource===cl.source&&Number(x.level)===level&&x.subclassSource===state.subclassSource&&(!parts[3]||x.subclassShortName===parts[3]))||feature;
  }
  return files.flatMap(file=>file.classFeature||[]).find(x=>x.name===name&&x.className===className&&x.classSource===cl.source&&Number(x.level)===level)||feature;
@@ -414,10 +439,18 @@ function selectedClassFeatures(){
 }
 function subclassSelectOptions(){
  const cl=selectedClassRecord();
- const available=uniqueChoiceRecords(cl?.subclasses||[]).filter(x=>subclassUnlockLevel(cl,x)<=(Number(state.characterLevel)||1));
- const locked=uniqueChoiceRecords(cl?.subclasses||[]).length>0;
- const unlock=state.edition==="2024"?3:Math.min(...uniqueChoiceRecords(cl?.subclasses||[]).map(x=>subclassUnlockLevel(cl,x)),3);
+ const choices=classSubclassChoices(cl),available=choices.filter(x=>subclassUnlockLevel(cl,x)<=(Number(state.characterLevel)||1));
+ const locked=choices.length>0;
+ const unlock=state.edition==="2024"?3:Math.min(...choices.map(x=>subclassUnlockLevel(cl,x)),3);
  return `<option value="">${available.length?"Choose an available subclass…":locked?`Subclass options unlock at level ${unlock}`:"No subclasses loaded"}</option>${available.map(x=>{const value=x.name+"|"+x.source;return `<option value="${value.replace(/&/g,"&amp;").replace(/"/g,"&quot;")}" ${state.subclass===x.name&&state.subclassSource===x.source?"selected":""}>${x.name}</option>`;}).join("")}`;
+}
+function classSubclassChoices(cl){
+ const choices=uniqueChoiceRecords(cl?.subclasses||[]);
+ const canonical=name=>String(name||"").replace(/^The\s+/i,"").replace(/\s+Patron$/i,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const rank=source=>state.edition==="2024"?({XPHB:0,PHB:1,XGE:2,TCE:3,SCAG:4,VRGR:5}[source]??10):({PHB:0,SCAG:1,XGE:2,TCE:3,VRGR:4}[source]??10);
+ const best=new Map();
+ for(const choice of choices){if(state.edition==="2014"&&choice.source==="XPHB")continue;const key=canonical(choice.name),current=best.get(key);if(!current||rank(choice.source)<rank(current.source))best.set(key,choice);}
+ return choices.filter(choice=>best.get(canonical(choice.name))===choice);
 }
 function subclassUnlockLevel(cl,subclass){
  if(state.edition==="2024")return 3;
@@ -430,7 +463,7 @@ function subclassUnlockLevel(cl,subclass){
 function selectedSubclassFeatures(){
  const cl=selectedClassRecord();
  if(!cl||!state.subclass)return [];
- const choice=(cl.subclasses||[]).find(x=>x.name===state.subclass&&x.source===state.subclassSource);if(!choice||subclassUnlockLevel(cl,choice)>(Number(state.characterLevel)||1))return [];
+ const choice=classSubclassChoices(cl).find(x=>x.name===state.subclass&&x.source===state.subclassSource);if(!choice||subclassUnlockLevel(cl,choice)>(Number(state.characterLevel)||1))return [];
  const all=(classCatalog.featureFiles||[]).flatMap(file=>file.subclassFeature||[]);
  const parts=(choice?.features||[]).find(x=>typeof x==="string")?.split("|")||[],shortName=parts[3]||state.subclass,source=parts[4]||state.subclassSource;
  return all.filter(x=>x.className===cl.name&&x.classSource===cl.source&&x.subclassShortName===shortName&&x.subclassSource===source&&Number(x.level)<=Number(state.characterLevel||1));
@@ -507,14 +540,19 @@ function spellSelectionCapacity(){
  return {cantrips,known:null,prepared:null};
 }
 function reconcileSelectedSpells(){
- const byName=new Map(eligibleSpells().map(spell=>[spell.name,spell])),slots=classSpellSlots(),capacity=spellSelectionCapacity(),normalized={},used=new Set();
+ const byName=new Map(eligibleSpells().map(spell=>[spell.name,spell])),slots=classSpellSlots(),capacity=spellSelectionCapacity(),knownLimit=capacity.known,maxLevel=maxSpellLevelForCurrentClass(),normalized={},used=new Set();
  const slotLimit=level=>level===0?capacity.cantrips:slots?.[level-1]||0;
+ const addKnown=(name,index)=>{const record=byName.get(name);if(!record||Number(record.level)<1||Number(record.level)>maxLevel||index>=knownLimit||used.has(name))return false;let slot=index;while(normalized[`known:${slot}`]&&slot<knownLimit)slot++;if(slot>=knownLimit)return false;normalized[`known:${slot}`]=name;used.add(name);return true;};
  for(const [key,name] of Object.entries(state.spellChoicesBySlot||{})){
-  const match=/^(\d+):(\d+)$/.exec(key),record=byName.get(name);if(!match||!record||used.has(name))continue;
-  const level=Number(match[1]),index=Number(match[2]);if(Number(record.level)!==level||index>=slotLimit(level))continue;
+  const knownMatch=/^known:(\d+)$/.exec(key),match=/^(\d+):(\d+)$/.exec(key),record=byName.get(name);if(!record||used.has(name))continue;
+  if(knownLimit!==null&&knownMatch){addKnown(name,Number(knownMatch[1]));continue;}
+  if(!match)continue;
+  const level=Number(match[1]),index=Number(match[2]);
+  if(knownLimit!==null&&level>0){addKnown(name,index);continue;}
+  if(Number(record.level)!==level||index>=slotLimit(level))continue;
   normalized[key]=name;used.add(name);
  }
- for(const name of state.selectedSpells||[]){if(used.has(name))continue;const record=byName.get(name);if(!record)continue;const level=Number(record.level)||0,limit=slotLimit(level);for(let index=0;index<limit;index++){const key=`${level}:${index}`;if(!normalized[key]){normalized[key]=name;used.add(name);break;}}}
+ for(const name of state.selectedSpells||[]){if(used.has(name))continue;const record=byName.get(name);if(!record)continue;const level=Number(record.level)||0;if(knownLimit!==null&&level>0){for(let index=0;index<knownLimit;index++)if(addKnown(name,index))break;continue;}const limit=slotLimit(level);for(let index=0;index<limit;index++){const key=`${level}:${index}`;if(!normalized[key]){normalized[key]=name;used.add(name);break;}}}
  state.spellChoicesBySlot=normalized;state.selectedSpells=Object.values(normalized);
 }
 function spellOptionLabel(spell){
@@ -523,18 +561,25 @@ function spellOptionLabel(spell){
 }
 function renderSpellChoiceGroups(){
  const spells=eligibleSpells(),slots=classSpellSlots(),capacity=spellSelectionCapacity();reconcileSelectedSpells();
+ if(capacity.known!==null){
+  const cantrips=spells.filter(spell=>Number(spell.level)===0),leveled=spells.filter(spell=>Number(spell.level)>0);
+  const cantripControls=Array.from({length:capacity.cantrips},(_,index)=>{const key=`0:${index}`,selected=state.spellChoicesBySlot[key]||"",used=new Set(Object.entries(state.spellChoicesBySlot||{}).filter(([other])=>other!==key).map(([,name])=>name));return `<select id="spellChoice-0-${index}" data-spell-level="0" data-spell-slot="${index}" aria-label="Cantrip choice ${index+1}"><option value="">Choose cantrip ${index+1}…</option>${cantrips.filter(spell=>!used.has(spell.name)||spell.name===selected).map(spell=>`<option value="${escapeHtml(spell.name)}" ${spell.name===selected?"selected":""}>${escapeHtml(spell.name)}</option>`).join("")}</select>`;}).join("");
+  const knownControls=Array.from({length:capacity.known},(_,index)=>{const key=`known:${index}`,selected=state.spellChoicesBySlot[key]||"",used=new Set(Object.entries(state.spellChoicesBySlot||{}).filter(([other])=>other!==key).map(([,name])=>name));return `<select id="knownSpellChoice-${index}" data-known-spell-slot="${index}" aria-label="Known spell choice ${index+1}"><option value="">Choose known spell ${index+1}…</option>${leveled.filter(spell=>!used.has(spell.name)||spell.name===selected).map(spell=>`<option value="${escapeHtml(spell.name)}" ${spell.name===selected?"selected":""}>${escapeHtml(spell.name)} · Level ${Number(spell.level)}</option>`).join("")}</select>`;}).join("");
+  const max=maxSpellLevelForCurrentClass(),summary=`${capacity.cantrips} cantrips known · ${capacity.known} leveled spells known · choose leveled spells from levels 1–${max}`;
+  return `<p class="spell-capacity-summary">${summary}. Your known-spell count is separate from your spell slots.</p><div class="spell-level-groups"><details class="spell-level-accordion"><summary><span>Cantrips</span><small>${capacity.cantrips} known · ${cantrips.length} options</small></summary><div class="spell-level-group">${cantripControls||"<p>No cantrips available at this level.</p>"}</div></details><details class="spell-level-accordion"><summary><span>Leveled Spells</span><small>${capacity.known} known · Spell levels 1–${max}</small></summary><div class="spell-level-group">${knownControls||"<p>No leveled spell choices available at this level.</p>"}</div></details></div>`;
+ }
  const groups=Array.from({length:10},(_,level)=>{
   const groupSpells=spells.filter(spell=>(Number(spell.level)||0)===level),label=level===0?"Cantrips":`Level ${level} Spells`;
   const limit=level===0?capacity.cantrips:slots?.[level-1]||0;
   const countText=level===0?`${limit} known`:slots===null?"Subclass slots":limit?`${limit} slot${limit===1?"":"s"}`:"No slots at this level";
   const lockText=!state.characterClass?"Choose a class first":level>0&&maxSpellLevelForCurrentClass()<level?"Not unlocked for this class level":!groupSpells.length?"No eligible spells loaded":"";
-  const controlCount=limit>0&&!lockText?limit:1;
+  const controlCount=limit>0&&!lockText?limit:lockText?1:0;
   const controls=Array.from({length:controlCount},(_,index)=>{
    const key=`${level}:${index}`,selected=state.spellChoicesBySlot[key]||"",alreadyPicked=new Set(Object.entries(state.spellChoicesBySlot).filter(([other])=>other!==key).map(([,name])=>name));
    const options=groupSpells.filter(spell=>!alreadyPicked.has(spell.name)||spell.name===selected).map(spell=>`<option value="${escapeHtml(spell.name)}" ${spell.name===selected?"selected":""}>${escapeHtml(spell.name)}</option>`).join("");
    return `<select id="spellChoice-${level}-${index}" data-spell-level="${level}" data-spell-slot="${index}" aria-label="${escapeHtml(label)} choice ${index+1}" ${lockText||!limit?"disabled":""}><option value="">${lockText||!limit?countText:`Choose ${level===0?"cantrip":`level ${level} spell`} ${index+1}…`}</option>${options}</select>`;
   }).join("");
-  return `<details class="spell-level-accordion${lockText||!limit?" is-locked":""}"><summary><span>${label}</span><small>${countText} · ${groupSpells.length} options</small></summary><div class="spell-level-group${lockText||!limit?" is-locked":""}">${controls}</div></details>`;
+  return `<details class="spell-level-accordion${lockText||!limit?" is-locked":""}"><summary><span>${label}</span><small>${countText} · ${groupSpells.length} options</small></summary><div class="spell-level-group${lockText||!limit?" is-locked":""}">${controls||`<p class="detail-hint">${escapeHtml(lockText||"No spell slots at this level.")}</p>`}</div></details>`;
  }).join("");
  return `<p class="spell-capacity-summary">${capacity.cantrips} cantrips known. Each spell-level section has one dropdown per available slot; choose a different spell in each dropdown.</p><div class="spell-level-groups">${groups}</div>`;
 }
@@ -633,7 +678,8 @@ function selectedWeapon(){return findItem(state.equippedWeapon)}
 function weaponAbilityKey(w=selectedWeapon()){if(!w)return "STR";const props=w.property||[];if(props.includes("F")){if(state.weaponAbility==="STR"||state.weaponAbility==="DEX")return state.weaponAbility;const focus=String(primary[state.characterClass]||"").toLowerCase();if(focus.includes("dexterity")&&!focus.includes("strength"))return "DEX";if(focus.includes("strength")&&!focus.includes("dexterity"))return "STR";const strength=effectiveAbilityScore("STR"),dexterity=effectiveAbilityScore("DEX");return dexterity!==null&&strength!==null&&modifier(dexterity)>modifier(strength)?"DEX":"STR"}return w.type==="R"?"DEX":"STR"}
 function weaponIsProficient(w=selectedWeapon()){return !!w&&weaponAllowedByClass(w)}
 function weaponAttackBonus(w=selectedWeapon()){if(!w)return null;const score=effectiveAbilityScore(weaponAbilityKey(w));if(score===null)return null;const bonus=Number.parseInt(String(w.bonusWeapon||"0").replace("+",""),10)||0;return modifier(score)+(weaponIsProficient(w)?proficiencyBonus():0)+bonus}
-function weaponDamageText(w=selectedWeapon()){if(!w)return "—";const ability=effectiveAbilityScore(weaponAbilityKey(w));const bonus=Number.parseInt(String(w.bonusWeapon||"0").replace("+",""),10)||0;const abilityMod=ability===null?0:modifier(ability);return [w.dmg1||"—",signed(abilityMod+bonus),w.dmgType||""].filter(Boolean).join(" ")}
+function weaponDamageTypeName(type){return ({B:"Bludgeoning",P:"Piercing",S:"Slashing"})[String(type||"").toUpperCase()]||String(type||"");}
+function weaponDamageText(w=selectedWeapon()){if(!w)return "—";const ability=effectiveAbilityScore(weaponAbilityKey(w));const bonus=Number.parseInt(String(w.bonusWeapon||"0").replace("+",""),10)||0;const abilityMod=ability===null?0:modifier(ability);return [w.dmg1||"—",signed(abilityMod+bonus),weaponDamageTypeName(w.dmgType)].filter(Boolean).join(" ")}
 const weaponPropertyHelp={A:["Ammunition","Needs the listed ammunition and range."],F:["Finesse","Use Strength or Dexterity for the attack and damage."],H:["Heavy","Small creatures have disadvantage on attacks with it."],L:["Light","Can pair with another light weapon for an extra attack under the rules."],LD:["Loading","Normally allows one shot per action, bonus action, or reaction."],R:["Reach","Adds 5 feet to your reach when attacking with it."],T:["Thrown","Can be thrown to make a ranged attack."],"2H":["Two-handed","Requires two hands when attacking."],V:["Versatile","Can be used with one or two hands; the damage die changes when held in two hands."]};
 function weaponPropertySummary(w){return (w?.property||[]).map(code=>weaponPropertyHelp[code]?.[0]||code).join(", ")||"—"}
 function weaponPropertyTooltip(w){return (w?.property||[]).map(code=>weaponPropertyHelp[code]?.join(": ")||code).join(" ")}
@@ -644,7 +690,7 @@ function refreshEquipmentEligibility(){
  if(state.equippedShield&&!shieldOptions().some(x=>itemKey(x)===state.equippedShield))state.equippedShield="";
  state.startingEquipmentChoices={};state.startingEquipmentWeaponPicks={};
 }
-function reconcileSubclassChoice(){const cl=selectedClassRecord(),choice=(cl?.subclasses||[]).find(record=>record.name===state.subclass&&record.source===state.subclassSource);if(state.subclass&&(!choice||subclassUnlockLevel(cl,choice)>(Number(state.characterLevel)||1))){state.subclass="";state.subclassSource="";}}
+function reconcileSubclassChoice(){const cl=selectedClassRecord(),choice=classSubclassChoices(cl).find(record=>record.name===state.subclass&&record.source===state.subclassSource);if(state.subclass&&(!choice||subclassUnlockLevel(cl,choice)>(Number(state.characterLevel)||1))){state.subclass="";state.subclassSource="";}}
 function changeCharacterClass(value){state.characterClass=value;state.subclass="";state.subclassSource="";reconcileSelectedSpells();refreshEquipmentEligibility();saveDraftSilently();renderPanel(state.panel)}
 function classArmorProficiencies(){
  const out=new Set((selectedClassRecord()?.armor||[]).map(x=>String(typeof x==="string"?x:x?.proficiency||"").toLowerCase()).map(x=>x==="shield"?"shields":x));
@@ -795,6 +841,7 @@ function renderPanel(panel){
  panelEl.querySelectorAll("[data-background-characteristic]").forEach(el=>el.addEventListener("change",()=>{state.backgroundCharacterPicks=state.backgroundCharacterPicks||{};state.backgroundCharacterPicks[el.dataset.backgroundCharacteristic]=Number(el.value)||null;saveDraftSilently();renderPanel(state.panel)}));panelEl.querySelectorAll("[data-background-roll]").forEach(button=>button.addEventListener("click",()=>{const key=button.dataset.backgroundRoll,select=panelEl.querySelector(`[data-background-characteristic="${key}"]`),rows=select?[...select.options].slice(1):[];if(rows.length){state.backgroundCharacterPicks=state.backgroundCharacterPicks||{};state.backgroundCharacterPicks[key]=Number(rows[Math.floor(Math.random()*rows.length)].value);saveDraftSilently();renderPanel(state.panel)}}));
 panelEl.querySelectorAll("[data-flexible-species-ability]").forEach(el=>el.addEventListener("change",()=>{state.flexibleSpeciesAbilityPicks=state.flexibleSpeciesAbilityPicks||[];state.flexibleSpeciesAbilityPicks[Number(el.dataset.flexibleSpeciesAbility)]=el.value;saveDraftSilently();renderPanel(state.panel)}));
  panelEl.querySelectorAll("[data-spell-level]").forEach(el=>el.addEventListener("change",()=>{const key=`${el.dataset.spellLevel}:${el.dataset.spellSlot}`,next=el.value,otherPicked=new Set(Object.entries(state.spellChoicesBySlot||{}).filter(([slot])=>slot!==key).map(([,name])=>name));if(next&&!otherPicked.has(next))state.spellChoicesBySlot[key]=next;else delete state.spellChoicesBySlot[key];state.selectedSpells=Object.values(state.spellChoicesBySlot);saveDraftSilently();renderPanel(state.panel)}));
+ panelEl.querySelectorAll("[data-known-spell-slot]").forEach(el=>el.addEventListener("change",()=>{const key=`known:${el.dataset.knownSpellSlot}`,next=el.value,otherPicked=new Set(Object.entries(state.spellChoicesBySlot||{}).filter(([slot])=>slot!==key).map(([,name])=>name));if(next&&!otherPicked.has(next))state.spellChoicesBySlot[key]=next;else delete state.spellChoicesBySlot[key];state.selectedSpells=Object.values(state.spellChoicesBySlot);saveDraftSilently();renderPanel(state.panel)}));
  panelEl.querySelectorAll("[data-remove-spell]").forEach(el=>el.addEventListener("click",()=>{state.spellChoicesBySlot=Object.fromEntries(Object.entries(state.spellChoicesBySlot||{}).filter(([,name])=>name!==el.dataset.removeSpell));state.selectedSpells=Object.values(state.spellChoicesBySlot);saveDraftSilently();renderPanel(state.panel)}));
  const weaponSelect=panelEl.querySelector("#equippedWeapon");if(weaponSelect)weaponSelect.addEventListener("change",()=>{state.equippedWeapon=weaponSelect.value;saveDraftSilently();renderPanel(state.panel)});
  const weaponAbilitySelect=panelEl.querySelector("#weaponAbility");if(weaponAbilitySelect)weaponAbilitySelect.addEventListener("change",()=>{state.weaponAbility=weaponAbilitySelect.value;saveDraftSilently();renderPanel(state.panel)});
