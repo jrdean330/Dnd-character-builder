@@ -121,3 +121,20 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
 .feature-full-rules[open]>summary::after{content:"−"}
 .feature-full-rules .rule-content{margin-top:7px}
 .spell-level-lock{margin:0;padding:2px 0;color:var(--muted);font-size:11px;line-height:1.45}
+
+.source-legend{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.source-legend>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--gold2);font-size:13px;font-weight:650;cursor:pointer;list-style:none}
+.source-legend>summary::-webkit-details-marker{display:none}
+.source-legend>summary::after{content:"＋";color:var(--muted);font-size:14px}
+.source-legend[open]>summary::after{content:"−"}
+.source-legend>p{margin:8px 0;color:var(--muted);font-size:12px;line-height:1.45}
+.source-legend-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin:8px 0 0}
+.source-legend-list>div{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px;padding:6px 0;border-bottom:1px solid #363e48}
+.source-legend-list dt{color:var(--gold2);font-size:13px;font-weight:700;white-space:nowrap}
+.source-legend-list dd{min-width:0;margin:0;color:var(--text);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.source-legend-list small{color:var(--muted);font-size:12px}
+@media(max-width:600px){
+ .sheet-screen select{font-size:16px;line-height:1.25}
+ .sheet-screen .field>label,.sheet-screen .character-level-field>label,.sheet-screen .ability-card label{font-size:12px;line-height:1.4}
+ .source-legend-list{grid-template-columns:minmax(0,1fr)}
+}
