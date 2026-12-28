@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 40938)
+Total output lines: 1051
+
 const state = { edition: "2014", method: "rolled", panel: "overview", scores: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 }, species: "", speciesVariant: "", characterClass: "", characterName: "", background:"", feat:"", spell:"", item:"", subclass:"", subclassSource:"", skillProficiencies:[], characterLevel:1 };
 try {
   const saved = JSON.parse(localStorage.getItem("dnd-architect-saved-draft-v1") || "null");
@@ -94,7 +97,7 @@ async function loadSpeciesCatalog(){
 }
 async function loadOptionCatalogs(){
  try{
-  const [options,base,part1,part2,classes,spellClasses,speciesData,backgroundData,itemData,coreItemData,startingItemData,spellDescriptionData,alternateSpellDescriptionData]=await Promise.all([
+  const [options,base,part1,part2,classes,spellClasses,speciesData,backgroundData,itemData,coreItemData,startingItemData,spellDescriptionData,alternateSpellDescriptionData,extraSpellDescriptionData]=await Promise.all([
    fetch(`data/catalog/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}-part1.json`,{cache:"no-cache"}),
@@ -107,9 +110,10 @@ async function loadOptionCatalogs(){
    fetch(`data/items/core-${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/items/starting-${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/spells/descriptions-${state.edition}.json`,{cache:"no-cache"}),
-   fetch(`data/spells/descriptions-${state.edition==="2024"?"2014":"2024"}.json`,{cache:"no-cache"})
+   fetch(`data/spells/descriptions-${state.edition==="2024"?"2014":"2024"}.json`,{cache:"no-cache"}),
+   fetch("data/spells/descriptions-extra.json",{cache:"no-cache"})
   ]);
-  if(!options.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!spellClasses.ok||!speciesData.ok||!backgroundData.ok||!itemData.ok||!coreItemData.ok||!startingItemData.ok||!spellDescriptionData.ok||!alternateSpellDescriptionData.ok) throw new Error("Option data unavailable");
+  if(!options.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!spellClasses.ok||!speciesData.ok||!backgroundData.ok||!itemData.ok||!coreItemData.ok||!startingItemData.ok||!spellDescriptionData.ok||!alternateSpellDescriptionData.ok||!extraSpellDescriptionData.ok) throw new Error("Option data unavailable");
   optionCatalog=await options.json();
   const [baseData,one,two]=await Promise.all([base.json(),part1.json(),part2.json()]);
   classCatalog=await classes.json(); spellClassLookup=(await spellClasses.json()).spells||{}; speciesDetails=await speciesData.json(); backgroundDetails=await backgroundData.json();
@@ -131,6 +135,7 @@ async function loadOptionCatalogs(){
   const descriptions=new Map();
   for(const spell of (await alternateSpellDescriptionData.json()).spells||[])descriptions.set(spell.name.toLowerCase(),spell);
   for(const spell of (await spellDescriptionData.json()).spells||[])descriptions.set(spell.name.toLowerCase(),spell);
+  for(const spell of (await extraSpellDescriptionData.json()).spells||[])if(spell.name&&spell.description&&!descriptions.has(spell.name.toLowerCase()))descriptions.set(spell.name.toLowerCase(),spell);
   const conciseSpellSummaries={"tasha's caustic brew":"A line of acid sprays from you. Creatures caught in it take acid damage until they or someone else uses an action to scrape the acid away.","create spelljamming helm":"You transform a specially prepared seat into a spelljamming helm that can pilot a spelljamming ship when a creature sits in it."};
   for(const [name,description] of Object.entries(conciseSpellSummaries))if(!descriptions.has(name))descriptions.set(name,{name,description,higherLevel:""});
   spellCatalog={count:all.size,spells:[...all.values()].map(spell=>({...spell,...(spellClassLookup[spell.name.toLowerCase()+"|"+spell.source.toLowerCase()]||{classes:[],subclasses:{}}),...(descriptions.get(spell.name.toLowerCase())||{})})).sort((a,b)=>a.name.localeCompare(b.name))};
@@ -542,34 +547,7 @@ function refreshEquipmentEligibility(){
  state.startingEquipmentChoices={};state.startingEquipmentWeaponPicks={};
 }
 function reconcileSubclassChoice(){const cl=selectedClassRecord(),choice=(cl?.subclasses||[]).find(record=>record.name===state.subclass&&record.source===state.subclassSource);if(state.subclass&&(!choice||subclassUnlockLevel(cl,choice)>(Number(state.characterLevel)||1))){state.subclass="";state.subclassSource="";}}
-function changeCharacterClass(value){state.characterClass=value;state.subclass="";state.subclassSource="";reconcileSelectedSpells();refreshEquipmentEligibility();saveDraftSilently();renderPanel(state.panel)}
-function classArmorProficiencies(){
- const out=new Set((selectedClassRecord()?.armor||[]).map(x=>String(typeof x==="string"?x:x?.proficiency||"").toLowerCase()).map(x=>x==="shield"?"shields":x));
- activeClassRecords().slice(1).forEach(({record})=>{const gained=record.multiclassing?.proficienciesGained||{};(gained.armor||[]).forEach(x=>out.add(String(x).toLowerCase()));(gained.armorProficiencies||[]).forEach(o=>Object.entries(o||{}).forEach(([k,v])=>{if(v===true)out.add(k.toLowerCase());}));});
- const speciesText=selectedSpeciesTraitText();for(const category of ["light","medium","heavy"])if(new RegExp(`proficien(?:t|cy) (?:with|in)[^.]*\\b${category}\\b[^.]*armor`).test(speciesText))out.add(category);if(/proficien(?:t|cy) (?:with|in)[^.]*shields?/.test(speciesText))out.add("shields");return [...out].map(x=>x==="shield"?"shields":x);
-}
-function armorOptions(){const trained=classArmorProficiencies(),druidMetalNames=new Set(["breastplate","chain mail","chain shirt","half plate armor","plate armor","ring mail","scale mail","splint armor"]);return (itemDetails?.item||[]).filter(x=>x.coreEquipment&&["LA","MA","HA"].includes(x.type)&&x.ac!==undefined&&trained.includes(({LA:"light",MA:"medium",HA:"heavy"})[x.type])&&!(state.edition==="2014"&&state.characterClass==="Druid"&&druidMetalNames.has(x.name.toLowerCase()))).sort((a,b)=>a.name.localeCompare(b.name))}
-function armorIsProficient(armor=selectedArmor()){if(!armor)return true;const category=({LA:"light",MA:"medium",HA:"heavy"})[armor.type];return classArmorProficiencies().includes(category)}
-function shieldOptions(){return classArmorProficiencies().includes("shields")?(itemDetails?.item||[]).filter(x=>x.coreEquipment&&x.type==="S"&&x.ac!==undefined).sort((a,b)=>a.name.localeCompare(b.name)):[]}
-function itemKey(item){return item?item.name+"|"+item.source:""}
-function findItem(key){if(!key||!itemDetails)return null;const [name,source]=String(key).split("|");return (itemDetails.item||[]).find(x=>x.name===name&&(!source||x.source===source))||null}
-function selectedArmor(){return findItem(state.equippedArmor)}
-function selectedShield(){return findItem(state.equippedShield)}
-function armorClassValue(){
- const dex=effectiveAbilityScore("DEX");if(dex===null)return null;
- const dexMod=modifier(dex),armor=selectedArmor(),shield=selectedShield();
- let base=10+dexMod;
- if(armor){const raw=typeof armor.ac==="number"?armor.ac:Number(armor.ac?.base);if(Number.isFinite(raw)){const cap=armor.type==="HA"?0:armor.type==="MA"?2:99;base=raw+Math.min(dexMod,cap)}}
- if(shield)base+=Number(shield.ac)||2;
- const bonus=Number.parseInt(String(armor?.bonusAc||"0").replace("+",""),10)||0;
- return base+bonus;
-}
-function armorEquipmentMarkup(){
- const armor=armorOptions(),shields=shieldOptions();
- const option=(x,selected)=>`<option value="${escapeHtml(itemKey(x))}" ${selected===itemKey(x)?"selected":""}>${escapeHtml(x.name)}</option>`;
- const armorControl=armor.length?`<label class="field">Armor<select id="equippedArmor"><option value="">Unarmored</option>${armor.map(x=>option(x,state.equippedArmor)).join("")}</select></label>`:`<p class="detail-hint">No armor options are loaded for this ruleset.</p>`;
- const shieldControl=shields.length?`<label class="field">Shield<select id="equippedShield"><option value="">No shield</option>${shields.map(x=>option(x,state.equippedShield)).join("")}</select></label>`:`<p class="detail-hint">No shield options are loaded for this ruleset.</p>`;
- const ac=armorClassValue(),selected=selectedArmor(),dex=effectiveAbilityScore("DEX"),base=selected?Number(typeof selected.ac==="number"?selected.ac:selected.ac?.base):10,cap=selected?.type==="HA"?0:selected?.type==="MA"?2:99,dexMod=dex===null?0:modifier(dex),usedDex=Math.min(dexMod,cap),shield=selectedShield(),dexFormula=usedDex?` ${usedDex>0?"+":"−"} ${Math.abs(usedDex)} Dexterity`:"",shieldFormula=shield?` + shield ${Number(shield.ac)||2}`:"",formula=selected?`${selected.name} ${base}${dexFormula}${shieldFormula}`:`10${dexFormula}${shieldFormula}`;
+fun…938 tokens truncated…=selected?Number(typeof selected.ac==="number"?selected.ac:selected.ac?.base):10,cap=selected?.type==="HA"?0:selected?.type==="MA"?2:99,dexMod=dex===null?0:modifier(dex),usedDex=Math.min(dexMod,cap),shield=selectedShield(),dexFormula=usedDex?` ${usedDex>0?"+":"−"} ${Math.abs(usedDex)} Dexterity`:"",shieldFormula=shield?` + shield ${Number(shield.ac)||2}`:"",formula=selected?`${selected.name} ${base}${dexFormula}${shieldFormula}`:`10${dexFormula}${shieldFormula}`;
  return `<div class="panel-card"><h3>Armor & Shield Choice</h3><div class="form-row">${armorControl}${shieldControl}</div><div class="armor-class-preview"><span>Estimated Armor Class</span><strong>${ac===null?"—":ac}</strong><p>${escapeHtml(formula)}. Light armor adds Dexterity, medium armor adds up to +2, and heavy armor does not add Dexterity.</p></div></div>`;
 }
 function constitutionModifier(){const score=effectiveAbilityScore("CON");return score===null?null:modifier(score)}
@@ -662,7 +640,7 @@ ${armorEquipmentMarkup()}${weaponEquipmentMarkup()}
  <details class="sheet-inline-section"><summary>Class & Features</summary><p>${state.characterClass?escapeHtml(classInfo[state.characterClass]||""):"Choose a class to explore its features and subclass options."}</p><div class="field"><label for="subclassChoice">${selectedClassRecord()?.subclassTitle||"Subclass"}</label><select id="subclassChoice" ${state.characterClass?"":"disabled"}>${subclassSelectOptions()}</select></div><div class="class-rules-details">${classRulesMarkup()}</div></details>
  <details class="sheet-inline-section"><summary>Feats to Explore</summary><p>${featChoiceAvailable()?`Showing feats whose recorded level, species, ability, spellcasting, and proficiency requirements your character meets at level ${Number(state.characterLevel)||1}.`:`No feat or ability score increase opens at level ${Number(state.characterLevel)||1}. Options appear when their recorded prerequisites are met.`}</p><select id="featChoice"><option value="">${eligibleFeats().length?"Choose an available feat…":"No feats available for the current character"}</option>${eligibleFeats().map(feat=>`<option value="${escapeHtml(feat.name)}">${escapeHtml(feat.name)}</option>`).join("")}</select><div id="selectedFeatList">${renderSelectedChoices(state.selectedFeats,"feat")}</div></details>
  <details class="sheet-inline-section"><summary>Background</summary><p>Choose a background for character history and any ability or feat choices it grants.</p><div class="field"><label for="backgroundChoice">BACKGROUND</label><select id="backgroundChoice"><option value="">Choose background…</option>${uniqueChoiceRecords(optionCatalog?.backgrounds||[]).map(x=>`<option value="${escapeHtml(x.name+"|"+x.source)}" ${selectedBackgroundRecord()?.name===x.name&&selectedBackgroundRecord()?.source===x.source?"selected":""}>${escapeHtml(x.name)}</option>`).join("")}</select></div><div class="background-details">${backgroundRulesMarkup()}${backgroundAbilityMarkup()}</div></details>
- <details class="sheet-inline-section"><summary>Spells to Explore</summary><p>${state.characterClass?`Only spells available to ${state.characterClass}${state.subclass?` (${state.subclass})`:""} through character level ${Number(state.characterLevel)||1} are listed. Increase the level above to explore spells that unlock later.`:"Choose a class to see its available spells."}</p>${renderSpellChoiceGroups()}<p class="spell-attribution">Spell descriptions are from the <a href="https://www.dndbeyond.com/srd" target="_blank" rel="noreferrer">System Reference Document 5.2.1</a> and <a href="https://media.wizards.com/2023/downloads/dnd/SRD_CC_v5.1.pdf" target="_blank" rel="noreferrer">System Reference Document 5.1</a> by Wizards of the Coast, licensed under CC-BY-4.0.</p><div id="selectedSpellList">${renderSelectedChoices(state.selectedSpells,"spell")}</div></details>
+ <details class="sheet-inline-section"><summary>Spells to Explore</summary><p>${state.characterClass?`Only spells available to ${state.characterClass}${state.subclass?` (${state.subclass})`:""} through character level ${Number(state.characterLevel)||1} are listed. Increase the level above to explore spells that unlock later.`:"Choose a class to see its available spells."}</p>${renderSpellChoiceGroups()}<p class="spell-attribution">SRD spell text is from the <a href="https://www.dndbeyond.com/srd" target="_blank" rel="noreferrer">System Reference Document 5.2.1</a> and <a href="https://media.wizards.com/2023/downloads/dnd/SRD_CC_v5.1.pdf" target="_blank" rel="noreferrer">System Reference Document 5.1</a> by Wizards of the Coast, licensed under CC-BY-4.0. Other concise spell summaries were written using <a href="https://5e.tools/" target="_blank" rel="noreferrer">5e.tools</a> entries as a reference.</p><div id="selectedSpellList">${renderSelectedChoices(state.selectedSpells,"spell")}</div></details>
 </div>`,
  abilities:()=>header("Ability Scores","Enter or assign your six ability scores. You can change them at any time.")+`<div class="panel-card"><h3>${labels[state.method]}</h3><p>${state.method==="standard"?"Assign each standard array value to one ability. Each number can be used once.":state.method==="pointbuy"?"Choose each score from the dropdown. The total cannot exceed 27 points.":state.method==="rolled"?"Enter the six final totals from your physical dice rolls.": "Enter the scores permitted by your table's house rules. Adventurer scores normally cap at 20."}</p></div>`+scoreCards()+`<div class="panel-actions"><button class="small-button" id="applyScores">Update sheet</button></div><div class="panel-card"><h3>Final ability modifiers</h3><div class="info-list">${abilities.map(a=>`<div class="info-row"><span>${a}</span><strong>${abilityScoreSummary(a)}</strong></div>`).join("")}</div></div>`,
  species:()=>header("Species","Choose a species from the dropdown and inspect its overview before deciding.")+`<div class="form-row"><div class="field"><label for="speciesSelect">Choose a species</label><select id="speciesSelect"><option value="">Select a species…</option>${speciesOptions.map(x=>`<option value="${x}" ${state.species===x?"selected":""}>${x}</option>`).join("")}</select></div><div class="field"><label for="speciesVariantSelect">Choose a variant / lineage</label><select id="speciesVariantSelect" ${state.species&&speciesVariantOptions(state.species).length?"":"disabled"}><option value="">${state.species&&speciesVariantOptions(state.species).length?"Select a variant…":"No variants available"}</option>${speciesVariantOptions(state.species).map(x=>`<option value="${escapeHtml(x)}" ${state.speciesVariant===x?"selected":""}>${escapeHtml(String(x).split(" · ")[0])}</option>`).join("")}</select></div></div><div class="field"><label>Ruleset</label><input disabled value="D&D ${state.edition} rules"></div><div id="speciesDetails" class="panel-card">${state.species?speciesSummary(state.species):"<h3>No species selected</h3><p>Choose an option to see its overview and traits to investigate.</p>"}</div><div class="panel-card"><h3>Species + class interaction</h3><p>${combinationSummary()}</p></div><div class="panel-actions"><button class="small-button" id="clearSpecies">Clear selection</button></div>`,
