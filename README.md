@@ -32,6 +32,7 @@ The core experience is brainstorming a character at any level through 20. Player
 - Planner sections for backgrounds, spells, feats, classes, subclasses, and level previews expose initial dropdown/selection controls.
 - Class catalogs include class progression references and subclass indexes (2024: 25 class records and 321 subclass records; 2014: 13 class records and 124 subclass records).
 - Species and lineage records show concise descriptions of the traits they grant.
+- Selected SRD spells show an effect description and, where provided, higher-slot details. Spell text is from the System Reference Document 5.1 and System Reference Document 5.2.1 by Wizards of the Coast, licensed under CC-BY-4.0. See the in-app links to the source documents.
 
 This is an early interface prototype, not a complete rules engine. Exact spell preparation, slot calculations, and some feature mechanics are still being connected. 5e.tools is used as a rules reference; the player-facing interface omits book labels and presents feature overviews in original wording. General inventory and magic items are left out of the builder's equipment choices.
 
