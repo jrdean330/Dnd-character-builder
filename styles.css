@@ -82,4 +82,6 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
 .sheet-panel .panel-card p,.sheet-inline-section>p,.background-overview,.background-overview p,.background-overview li,.background-overview .rule-content,.background-overview .rule-content p,.rule-content p,.species-feature-copy,.species-feature-copy p,.detail-hint,.class-preview-intro{font-size:12px!important;line-height:1.5}
 @media(max-width:480px){.character-name-strip{grid-template-columns:minmax(0,1fr) 120px;align-items:end;flex-direction:unset}.character-name-field input{max-width:none}}
 
-.primary-button,.toast{font-weight:800;-webkit-text-stroke:.45px #fff;text-shadow:0 0 1px #fff}
+
+.primary-button{background:linear-gradient(110deg,#b48d4c,#d1ae6e);color:#211d16;font-weight:800;-webkit-text-stroke:0;text-shadow:none}
+.toast{background:#d1ae6e;color:#211d16;font-weight:800;-webkit-text-stroke:0;text-shadow:none}
