@@ -85,3 +85,5 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
 
 .primary-button{background:linear-gradient(110deg,#b48d4c,#d1ae6e);color:#211d16;font-weight:800;-webkit-text-stroke:0;text-shadow:none}
 .toast{background:#d1ae6e;color:#211d16;font-weight:800;-webkit-text-stroke:0;text-shadow:none}
+
+#characterName::placeholder{color:#d0d2d5;opacity:1;-webkit-text-stroke:0;text-shadow:none}

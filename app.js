@@ -746,7 +746,7 @@ function renderPanel(panel){
  if(levelControl){levelControl.value=String(state.characterLevel||1);if(levelControl.dataset.levelBound!=="true"){const updateLevel=()=>{const level=Number(levelControl.value);if(!Number.isInteger(level)||level<1||level>20)return;state.characterLevel=level;reconcileSubclassChoice();reconcileSelectedSpells();saveDraftSilently();renderPanel(state.panel)};levelControl.addEventListener("change",updateLevel);levelControl.dataset.levelBound="true";}}
  const openSections=new Set([...panelEl.querySelectorAll(".sheet-inline-section[open]")].map(section=>section.querySelector("summary")?.textContent.trim()).filter(Boolean));
  const content={
- overview:()=>header("Your Character","Explore the choices available for this character and shape a concept for play.")+`
+ overview:()=>`
 <div class="panel-card"><h3>Ability Scores</h3><p>Adventurers can normally raise a score to 20. The modifier below uses the final score after increases.</p><div class="ability-grid">${abilities.map(a=>`<div class="ability-card"><label for="overview-score-${a}" title="${abilityDescriptions[a]}">${a} ⓘ</label>${scoreControl(a,"overview-score-"+a)}<div class="ability-mod">${abilityScoreSummary(a)}</div></div>`).join("")}</div></div>
 <details class="sheet-inline-section"><summary>Species & Traits</summary><div class="planner-choice-section species-choice-section">
  <h3>Species & Traits</h3>
