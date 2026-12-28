@@ -114,3 +114,10 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
 .species-ability-summary .field{display:grid;gap:6px;min-width:0;max-width:520px}
 .species-ability-summary .field>span{font-size:10px;line-height:1.35;color:var(--muted)}
 .species-ability-summary select{max-width:520px}
+.feature-full-rules{margin-top:7px}
+.feature-full-rules>summary{display:inline-flex;align-items:center;gap:6px;color:var(--gold2);font-size:11px;font-weight:650;cursor:pointer;list-style:none}
+.feature-full-rules>summary::-webkit-details-marker{display:none}
+.feature-full-rules>summary::after{content:"＋";font-size:12px;color:var(--muted)}
+.feature-full-rules[open]>summary::after{content:"−"}
+.feature-full-rules .rule-content{margin-top:7px}
+.spell-level-lock{margin:0;padding:2px 0;color:var(--muted);font-size:11px;line-height:1.45}
