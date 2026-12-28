@@ -287,7 +287,7 @@ function backgroundAbilityMarkup(){
 }
 function backgroundRulesMarkup(){
  const bg=selectedBackgroundRecord();
- if(!bg)return "<p>Choose a background for a story prompt and any ability or feat choices it grants.</p>";
+ if(!bg)return "";
  const featNames=Array.isArray(bg.feats)?bg.feats.map(x=>typeof x==="string"?x:x?.name||"").filter(Boolean):Object.keys(bg.feats||{}).filter(key=>bg.feats[key]);
  const featureEntries=(Array.isArray(bg.entries)?bg.entries:[]).filter(x=>x&&typeof x==="object"&&x.name);
  return `<div class="background-overview"><p><strong>${escapeHtml(bg.name)}</strong> gives you a starting point for your character’s history and motivation.</p>${featNames.length?`<p><strong>Feat choice:</strong> ${escapeHtml(featNames.join(", "))}</p>`:""}${featureEntries.length?`<div><strong>Background features</strong><ul>${featureEntries.map(feature=>`<li><strong>${escapeHtml(feature.name)}</strong>${/suggested characteristics/i.test(feature.name)?backgroundCharacteristicsMarkup(feature):renderRuleEntry(feature.entries||feature)}</li>`).join("")}</ul></div>`:""}</div>`;
