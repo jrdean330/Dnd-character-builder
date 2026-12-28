@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 33095)
+Total output lines: 815
+
 const state = { edition: "2014", method: "rolled", panel: "overview", scores: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 }, species: "", speciesVariant: "", characterClass: "", characterName: "", background:"", feat:"", spell:"", item:"", subclass:"", subclassSource:"", skillProficiencies:[], characterLevel:1 };
 try {
   const saved = JSON.parse(localStorage.getItem("dnd-architect-saved-draft-v1") || "null");
@@ -141,6 +144,24 @@ async function loadOptionCatalogs(){
   for(const spell of (await extraSpellDescriptionData.json()).spells||[])if(spell.name&&spell.description&&!descriptions.has(spell.name.toLowerCase()))descriptions.set(spell.name.toLowerCase(),spell);
   const castingDetails=new Map(((await castingDetailsData.json()).spells||[]).map(spell=>[spell.name.toLowerCase()+"|"+spell.source.toLowerCase(),spell]));
   const damageDetails=new Map(((await damageDetailsData.json()).spells||[]).map(spell=>[spell.name.toLowerCase()+"|"+spell.source.toLowerCase(),spell.damageSummary]));
+  const spellOverrides={
+   "hunger of hadar":{description:"A 20-foot-radius sphere of supernatural darkness and cold appears for up to 1 minute (concentration). The area is difficult terrain and blocks light; creatures fully inside are blinded and cannot see out. A creature that starts its turn inside takes 2d6 Cold damage. A creature that ends its turn inside makes a Dexterity save, taking 2d6 Acid damage on a failure.",higherLevel:"No higher-level damage increase."},
+   "mind sliver":{description:"One creature you can see within 60 feet makes an Intelligence save. On a failure, it takes 1d6 Psychic damage and subtracts 1d4 from the next saving throw it makes before the end of your next turn. Damage becomes 2d6 at character level 5, 3d6 at 11, and 4d6 at 17.",higherLevel:""}
+  };
+  const damageOverrides={
+   "hunger of hadar|phb":"2d6 Cold at the start of a creature’s turn inside the sphere + 2d6 Acid if it ends its turn there",
+   "hunger of hadar|xphb":"2d6 Cold at the start of a creature’s turn inside the sphere + 2d6 Acid if it ends its turn there",
+   "ice knife|xge":"1d10 Piercing on a hit + 2d6 Cold from the explosion (Dexterity save); +1d6 Cold per slot level above 1",
+   "ice knife|xphb":"1d10 Piercing on a hit + 2d6 Cold from the explosion (Dexterity save); +1d6 Cold per slot level above 1",
+   "ice storm|phb":"2d8 Bludgeoning + 4d6 Cold; +1d8 Bludgeoning per slot level above 4",
+   "ice storm|xphb":"2d10 Bludgeoning + 4d6 Cold; +1d10 Bludgeoning per slot level above 4",
+   "flame strike|phb":"4d6 Fire + 4d6 Radiant; +1d6 Fire or Radiant per slot level above 5",
+   "flame strike|xphb":"5d6 Fire + 5d6 Radiant; +1d6 Fire + 1d6 Radiant per slot level above 5",
+   "meteor swarm|phb":"20d6 Fire + 20d6 Bludgeoning",
+   "meteor swarm|xphb":"20d6 Fire + 20d6 Bludgeoning"
+  };
+  for(const [name,override] of Object.entries(spellOverrides))descriptions.set(name,{...(descriptions.get(name)||{}),name,...override});
+  for(const [key,summary] of Object.entries(damageOverrides))damageDetails.set(key,summary);
   const conciseSpellSummaries={"tasha's caustic brew":"A line of acid sprays from you. Creatures caught in it take acid damage until they or someone else uses an action to scrape the acid away.","create spelljamming helm":"You transform a specially prepared seat into a spelljamming helm that can pilot a spelljamming ship when a creature sits in it."};
   for(const [name,description] of Object.entries(conciseSpellSummaries))if(!descriptions.has(name))descriptions.set(name,{name,description,higherLevel:""});
   spellCatalog={count:all.size,spells:[...all.values()].map(spell=>({...spell,...(spellClassLookup[spell.name.toLowerCase()+"|"+spell.source.toLowerCase()]||{classes:[],subclasses:{}}),...(descriptions.get(spell.name.toLowerCase())||{}),...(castingDetails.get(spell.name.toLowerCase()+"|"+spell.source.toLowerCase())||{}),damageSummary:damageDetails.get(spell.name.toLowerCase()+"|"+spell.source.toLowerCase())||""})).sort((a,b)=>a.name.localeCompare(b.name))};
@@ -349,7 +370,8 @@ function originalFeatureSummary(name,className){
   "wild shape":"Take an animal form using a limited resource from your class.",
   "lay on hands":"Use a healing reserve to restore hit points or address certain conditions.",
   "divine smite":"Channel magic through a weapon hit to add radiant power.",
-  "fighting style":"Choose a specialty that improves one part of your combat approach."
+  "fighting style":"Choose a specialty that improves one part of your combat approach.",
+  "the genie":"Your pact is with a noble genie tied to an elemental kind. Your genie choice shapes the subclass features and expanded spells you gain."
  };
  if(summaries[key])return summaries[key];
  return `This ${className||"class"} feature adds a new capability at this level. Use the feature name to track when it becomes available, and check your chosen rules reference for its exact limits.`;
@@ -425,122 +447,7 @@ function featChoiceUnlockLevel(){
 function featChoiceAvailable(){return featChoiceUnlockLevel()!==null}
 function featChoiceSummary(){const unlock=featChoiceUnlockLevel(),level=Number(state.characterLevel)||1;if(state.edition==="2024")return `Feat options are available for your level 1 background and any Ability Score Improvement earned through level ${level}.`;return `Your level ${unlock} Ability Score Improvement is available. Choose a feat below or adjust ability scores above.`}
 function featPrerequisitesMet(feat){if(Number(feat?.level)>Number(state.characterLevel||1))return false;const requirements=feat?.prerequisite||[];if(!requirements.length)return true;const raceName=String(state.species||"").toLowerCase();const variant=String(state.speciesVariant||"").split(" · ")[0].toLowerCase();return requirements.some(req=>Object.entries(req).every(([key,value])=>{
- if(key==="level"){const n=typeof value==="object"?Number(value.level)||1:Number(value)||1;const className=value?.class?.name;return (Number(state.characterLevel)||1)>=n&&(!className||state.characterClass===className)}
- if(key==="race")return (Array.isArray(value)?value:[]).some(r=>{const name=String(r.name||"").toLowerCase();return Boolean(raceName&&name&&(raceName===name||raceName.includes(name)||name.includes(raceName))&&(!r.subrace||variant.includes(String(r.subrace).toLowerCase())))})
- if(key==="ability")return (Array.isArray(value)?value:[]).some(group=>Object.entries(group||{}).every(([a,n])=>(effectiveAbilityScore(abilityKey(a))||0)>=Number(n)))
- if(key==="proficiency")return (Array.isArray(value)?value:[]).every(p=>{if(p.armor){const need=String(p.armor).toLowerCase();return need==="shield"?classArmorProficiencies().includes("shields"):classArmorProficiencies().includes(need)}if(p.weapon)return classWeaponProficiencyRules().some(x=>String(x).toLowerCase().includes(String(p.weapon).toLowerCase()));if(p.weaponGroup)return classWeaponProficiencyRules().some(x=>String(x).toLowerCase().includes(String(p.weaponGroup).toLowerCase()));return false})
- if(["spellcasting","spellcasting2020","spellcastingFeature"].includes(key))return maxSpellLevelForCurrentClass()>0||["Bard","Cleric","Druid","Sorcerer","Warlock","Wizard"].includes(state.characterClass)
- if(key==="background")return (Array.isArray(value)?value:[]).some(x=>String(x.name||x).toLowerCase()===String(selectedBackgroundRecord()?.name||"").toLowerCase())
- if(key==="feat")return (Array.isArray(value)?value:[]).some(x=>(state.selectedFeats||[]).some(name=>String(name).toLowerCase()===String(x).split("|")[0].toLowerCase()))
- if(key==="feature")return (Array.isArray(value)?value:[]).some(x=>selectedClassFeatures().some(f=>String(f.name||f.classFeature||"").toLowerCase()===String(x).toLowerCase()))
- return false;
-}));}
-function eligibleFeats(){if(!featChoiceAvailable())return [];const preferred=state.edition==="2024"?"XPHB":"PHB";return uniqueChoiceRecords(optionCatalog?.feats||[]).filter(feat=>feat.source===preferred&&featPrerequisitesMet(feat))}
-function maxSpellLevelForCurrentClass(){
- const name=selectedClassRecord()?.name,level=Number(state.characterLevel)||1;
- const thresholds={full:[1,3,5,7,9,11,13,15,17],half:[2,5,9,13,17],artificer:[1,5,9,13,17],warlock:[1,3,5,7,9],third:[3,7,13,19]};
- const progression=["Bard","Cleric","Druid","Sorcerer","Wizard"].includes(name)?"full":name==="Artificer"?"artificer":["Paladin","Ranger"].includes(name)?"half":name==="Warlock"?"warlock":((name==="Fighter"&&/eldritch knight/i.test(state.subclass||""))||(name==="Rogue"&&/arcane trickster/i.test(state.subclass||"")))?"third":null;
- if(!progression)return 0;
- return thresholds[progression].reduce((max,required,index)=>level>=required?index+1:max,0);
-}
-function eligibleSpells(){
- const name=String(state.characterClass||""),subclass=String(state.subclass||""),max=maxSpellLevelForCurrentClass();
- if(!name||!max)return [];
- const classRecord=selectedClassRecord(),subclassRecord=(classRecord?.subclasses||[]).find(record=>record.name===subclass&&record.source===state.subclassSource);
- const subclassAvailable=Boolean(subclassRecord&&subclassUnlockLevel(classRecord,subclassRecord)<=(Number(state.characterLevel)||1));
- const eligible=(spellCatalog?.spells||[]).filter(spell=>{
-  if(Number(spell.level)>max)return false;
-  const classAccess=(spell.classes||[]).includes(name);
-  const subclassAccess=subclassAvailable&&(spell.subclasses?.[name]||[]).some(value=>value.toLowerCase()===subclass.toLowerCase());
-  return classAccess||subclassAccess;
- });
- return uniqueChoiceRecords(eligible);
-}
-const fullCasterSlots=[[2],[3],[4,2],[4,3],[4,3,2],[4,3,3],[4,3,3,1],[4,3,3,2],[4,3,3,3,1],[4,3,3,3,2],[4,3,3,3,2,1],[4,3,3,3,2,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1,1],[4,3,3,3,3,1,1,1,1],[4,3,3,3,3,2,1,1,1],[4,3,3,3,3,2,2,1,1]];
-const cantripProgression={Artificer:[2,2,2,2,2,2,2,2,2,3,3,3,3,4,4,4,4,4,4,4],Bard:[2,2,2,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4],Cleric:[3,3,3,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5],Druid:[2,2,2,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4],Sorcerer:[4,4,4,5,5,5,5,5,5,6,6,6,6,6,6,6,6,6,6,6],Warlock:[2,2,2,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4],Wizard:[3,3,3,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5]};
-const knownSpellProgression={Bard:[4,5,6,7,8,9,10,11,12,14,15,15,16,18,19,19,20,22,22,22],Sorcerer:[2,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12],Ranger:[0,0,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11],Warlock:[2,3,4,5,6,7,8,9,10,10,11,11,12,12,13,13,14,14,15,15]};
-const thirdCasterSlots=[[],[],[2],[3],[3],[3],[4,2],[4,2],[4,2],[4,3],[4,3],[4,3],[4,3,2],[4,3,2],[4,3,2],[4,3,3],[4,3,3],[4,3,3],[4,3,3,1],[4,3,3,1]];
-function classSpellSlots(){
- const name=selectedClassRecord()?.name,level=Math.max(1,Math.min(20,Number(state.characterLevel)||1));
- if(name==="Warlock"){
-  const slotLevel=level<3?1:level<5?2:level<7?3:level<9?4:5;
-  const count=level<2?1:level<11?2:level<17?3:4;
-  return Array.from({length:9},(_,index)=>index+1===slotLevel?count:0);
- }
- let casterLevel=0;
- if(["Bard","Cleric","Druid","Sorcerer","Wizard"].includes(name))casterLevel=level;
- else if(name==="Artificer")casterLevel=Math.ceil(level/2);
- else if(["Paladin","Ranger"].includes(name))casterLevel=Math.floor(level/2);
- else if((name==="Fighter"&&/eldritch knight/i.test(state.subclass||""))||(name==="Rogue"&&/arcane trickster/i.test(state.subclass||"")))return Array.from({length:9},(_,index)=>thirdCasterSlots[level-1]?.[index]||0);
- return casterLevel?Array.from({length:9},(_,index)=>fullCasterSlots[casterLevel-1]?.[index]||0):Array(9).fill(0);
-}
-function spellSelectionCapacity(){
- const cl=selectedClassRecord(),name=cl?.name,level=Math.max(1,Math.min(20,Number(state.characterLevel)||1)),ability=({Artificer:"INT",Bard:"CHA",Cleric:"WIS",Druid:"WIS",Paladin:"CHA",Ranger:"WIS",Sorcerer:"CHA",Warlock:"CHA",Wizard:"INT"})[name];
- let cantrips=cantripProgression[name]?.[level-1]||0;
- if(name==="Fighter"&&/eldritch knight/i.test(state.subclass||""))cantrips=level<3?0:level<10?2:3;
- if(name==="Rogue"&&/arcane trickster/i.test(state.subclass||""))cantrips=level<3?0:3;
- if(!ability)return {cantrips,known:null,prepared:null};
- if(knownSpellProgression[name])return {cantrips,known:knownSpellProgression[name][level-1]||0,prepared:null};
- const abilityMod=modifier(effectiveAbilityScore(ability)||10);
- if(name==="Artificer")return {cantrips,known:null,prepared:Math.max(1,abilityMod+Math.floor(level/2))};
- if(name==="Paladin")return {cantrips,known:null,prepared:Math.max(1,abilityMod+Math.floor(level/2))};
- if(["Cleric","Druid","Wizard"].includes(name))return {cantrips,known:null,prepared:Math.max(1,abilityMod+level)};
- return {cantrips,known:null,prepared:null};
-}
-function reconcileSelectedSpells(){
- const byName=new Map(eligibleSpells().map(spell=>[spell.name,spell])),slots=classSpellSlots(),capacity=spellSelectionCapacity(),normalized={},used=new Set();
- const slotLimit=level=>level===0?capacity.cantrips:slots?.[level-1]||0;
- for(const [key,name] of Object.entries(state.spellChoicesBySlot||{})){
-  const match=/^(\d+):(\d+)$/.exec(key),record=byName.get(name);if(!match||!record||used.has(name))continue;
-  const level=Number(match[1]),index=Number(match[2]);if(Number(record.level)!==level||index>=slotLimit(level))continue;
-  normalized[key]=name;used.add(name);
- }
- for(const name of state.selectedSpells||[]){if(used.has(name))continue;const record=byName.get(name);if(!record)continue;const level=Number(record.level)||0,limit=slotLimit(level);for(let index=0;index<limit;index++){const key=`${level}:${index}`;if(!normalized[key]){normalized[key]=name;used.add(name);break;}}}
- state.spellChoicesBySlot=normalized;state.selectedSpells=Object.values(normalized);
-}
-function spellOptionLabel(spell){
- const spellLevel=Number(spell.level)||0,kind=spellLevel===0?"Cantrip":`Level ${spellLevel}`;
- return `${spell.name} · ${kind}`;
-}
-function renderSpellChoiceGroups(){
- const spells=eligibleSpells(),slots=classSpellSlots(),capacity=spellSelectionCapacity();reconcileSelectedSpells();
- const groups=Array.from({length:10},(_,level)=>{
-  const groupSpells=spells.filter(spell=>(Number(spell.level)||0)===level),label=level===0?"Cantrips":`Level ${level} spells`;
-  const limit=level===0?capacity.cantrips:slots?.[level-1]||0;
-  const countText=level===0?`${limit} known`:slots===null?"Subclass slots":limit?`${limit} slot${limit===1?"":"s"}`:"No slots at this level";
-  const lockText=!state.characterClass?"Choose a class first":level>0&&maxSpellLevelForCurrentClass()<level?"Not unlocked for this class level":!groupSpells.length?"No eligible spells loaded":"";
-  const controlCount=limit>0&&!lockText?limit:1;
-  const controls=Array.from({length:controlCount},(_,index)=>{
-   const key=`${level}:${index}`,selected=state.spellChoicesBySlot[key]||"",alreadyPicked=new Set(Object.entries(state.spellChoicesBySlot).filter(([other])=>other!==key).map(([,name])=>name));
-   const options=groupSpells.filter(spell=>!alreadyPicked.has(spell.name)||spell.name===selected).map(spell=>`<option value="${escapeHtml(spell.name)}" ${spell.name===selected?"selected":""}>${escapeHtml(spell.name)}</option>`).join("");
-   return `<select id="spellChoice-${level}-${index}" data-spell-level="${level}" data-spell-slot="${index}" aria-label="${escapeHtml(label)} choice ${index+1}" ${lockText||!limit?"disabled":""}><option value="">${lockText||!limit?countText:`Choose ${level===0?"cantrip":`level ${level} spell`} ${index+1}…`}</option>${options}</select>`;
-  }).join("");
-  return `<div class="spell-level-group${lockText||!limit?" is-locked":""}"><label for="spellChoice-${level}-0"><span>${label}</span><small>${countText} · ${groupSpells.length} options</small></label>${controls}</div>`;
- }).join("");
- return `<p class="spell-capacity-summary">${capacity.cantrips} cantrips known. Each spell-level section has one dropdown per available slot; choose a different spell in each dropdown.</p><div class="spell-level-groups">${groups}</div>`;
-}
-function recordPrerequisiteSummary(record){
- const prerequisites=record?.prerequisite||[];
- const levels=prerequisites.flatMap(entry=>entry&&typeof entry==="object"?Object.entries(entry).filter(([key])=>/level/i.test(key)).map(([,value])=>Number(value)).filter(Number.isFinite):[]);
- const level=levels.length?Math.min(...levels):null;
- return level?`Prerequisite: character level ${level}+`:(prerequisites.length?"Prerequisite applies":"No listed prerequisite");
-}
-function featOptionLabel(feat){
- const level=Number(feat?.level)||0;
- return `${feat.name}${level?` · Character level ${level}+`:""}${feat.prerequisite?.length&&!level?" · Prerequisite applies":""}`;
-}
-function speciesVariantOptions(name){const preferred=state.edition==="2024"?"XPHB":"PHB",map=new Map();for(const value of speciesCatalog[name]||[]){const [label,source=""]=String(value).split(" · "),current=map.get(label);if(!current||source===preferred)map.set(label,value);}return [...map.values()].sort((a,b)=>String(a).localeCompare(String(b)));}
-function speciesLabel(name,variant){return variant?name+" — "+String(variant).split(" · ")[0]:name;}
-function speciesFeatureMarkup(entry){return renderRuleContent(entry?.entries||entry);}
-function speciesDetailMarkup(){
- if(!state.species||!speciesDetails)return "<p>Select a species to see its traits.</p>";
- const record=selectedSpeciesRecord();
- const lineages=(speciesDetails.lineages||[]).filter(x=>x.raceName===state.species);
- const selectedVariant=String(state.speciesVariant||"");
- const allowedVariant=speciesVariantOptions(state.species).find(value=>value===selectedVariant||value.split(" · ")[0]===selectedVariant.split(" · ")[0]);
- const [variantName,variantSource=""]=String(allowedVariant||"").split(" · ");
- const chosen=allowedVariant?lineages.filter(x=>x.name===variantName&&(!variantSource||x.source===variantSource)):[];
- const render=r=>{const entries=r.entries||r._copy?._mod?.entries?.items?.entries||[];return `<div class="species-source-card"><strong>${escapeHtml(r.name)}</strong><span>Size: ${escapeHtml((r.size||[]).join("/")||"—")} · Speed: ${escapeHtml(typeof r.speed==="object"?Object.entries(r.speed).map(([k,v])=>k+" "+(v===true?(typeof r.speed.walk==="number"?r.speed.walk:30):v)+" ft.").join(", "):r.speed||"—")}</span>${entries.some(e=>e.name)?`<ul class="species-trait-list">${entries.filter(e=>e.name).map(e=>`<li><b>${escapeHtml(e.name)}</b><div class="species-feature-copy">${speciesFeatureMarkup(e)}</div></li>`).join("")}</ul>`:""}</div>`};
+ if(key==="level"){const n=typeof value==="object"?Number(value.level)||1:Number(value)||1;const className=value?.class?.name;return (Number(state.characterLevel)||1)>=n&&(!className||state.characte…3095 tokens truncated…/ul>`:""}</div>`};
  return [...[record].filter(Boolean),...chosen].map(render).join("");
 }
 const speciesInfo = {Aasimar:"Celestial heritage with lineage traits to explore.",Dragonborn:"Draconic heritage with ancestry, resistance, and breath-weapon options.",Dwarf:"Dwarven heritage with resilience and sensory traits.",Elf:"Elven heritage with keen senses and lineage traits.",Gnome:"Gnomish heritage with magical or mental resilience.",Goliath:"Giant ancestry with physical and giant-related traits.",Halfling:"Small folk heritage with luck and nimble traits.",Human:"Versatile humanoid heritage with edition-specific options.",Orc:"Orcish heritage with endurance and mobility traits.",Tiefling:"Fiendish heritage with legacy and innate-magic options.","Custom Lineage":"A flexible origin choice with a selected ability boost, feat, and a defining trait."};
@@ -647,7 +554,7 @@ function armorEquipmentMarkup(){
  const armor=armorOptions(),shields=shieldOptions();
  const option=(x,selected)=>`<option value="${escapeHtml(itemKey(x))}" ${selected===itemKey(x)?"selected":""}>${escapeHtml(x.name)}</option>`;
  const armorControl=armor.length?`<label class="field">Armor<select id="equippedArmor"><option value="">Unarmored</option>${armor.map(x=>option(x,state.equippedArmor)).join("")}</select></label>`:`<p class="detail-hint">No armor options are loaded for this ruleset.</p>`;
- const shieldControl=shields.length?`<label class="field">Shield<select id="equippedShield"><option value="">No shield</option>${shields.map(x=>option(x,state.equippedShield)).join("")}</select></label>`:`<p class="detail-hint">No shield options are loaded for this ruleset.</p>`;
+ const shieldControl=shields.length?`<label class="field">Shield<select id="equippedShield"><option value="">No shield</option>${shields.map(x=>option(x,state.equippedShield)).join("")}</select></label>`:`<p class="detail-hint">${classArmorProficiencies().includes("shields")?"Shield proficiency is available, but no shield equipment entries are loaded for this ruleset.":"Your selected class and species do not grant shield proficiency, so shields are unavailable here."}</p>`;
  const ac=armorClassValue(),selected=selectedArmor(),dex=effectiveAbilityScore("DEX"),base=selected?Number(typeof selected.ac==="number"?selected.ac:selected.ac?.base):10,cap=selected?.type==="HA"?0:selected?.type==="MA"?2:99,dexMod=dex===null?0:modifier(dex),usedDex=Math.min(dexMod,cap),shield=selectedShield(),dexFormula=usedDex?` ${usedDex>0?"+":"−"} ${Math.abs(usedDex)} Dexterity`:"",shieldFormula=shield?` + shield ${Number(shield.ac)||2}`:"",formula=selected?`${selected.name} ${base}${dexFormula}${shieldFormula}`:`10${dexFormula}${shieldFormula}`;
  return `<div class="panel-card"><h3>Armor & Shield Choice</h3><div class="form-row">${armorControl}${shieldControl}</div><div class="armor-class-preview"><span>Estimated Armor Class</span><strong>${ac===null?"—":ac}</strong><p>${escapeHtml(formula)}. Light armor adds Dexterity, medium armor adds up to +2, and heavy armor does not add Dexterity.</p></div></div>`;
 }
