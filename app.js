@@ -95,7 +95,7 @@ async function loadSpeciesCatalog(){
 }
 async function loadOptionCatalogs(){
  try{
-  const [options,featDescriptionData,base,part1,part2,classes,spellClasses,speciesData,backgroundData,itemData,coreItemData,startingItemData,spellDescriptionData,alternateSpellDescriptionData,extraSpellDescriptionData,castingDetailsData]=await Promise.all([
+  const [options,featDescriptionData,base,part1,part2,classes,spellClasses,speciesData,backgroundData,itemData,coreItemData,startingItemData,spellDescriptionData,alternateSpellDescriptionData,extraSpellDescriptionData,castingDetailsData,damageDetailsData]=await Promise.all([
    fetch(`data/catalog/${state.edition}.json`,{cache:"no-cache"}),
    fetch("data/feats/details.json",{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}.json`,{cache:"no-cache"}),
@@ -111,9 +111,10 @@ async function loadOptionCatalogs(){
    fetch(`data/spells/descriptions-${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/spells/descriptions-${state.edition==="2024"?"2014":"2024"}.json`,{cache:"no-cache"}),
    fetch("data/spells/descriptions-extra.json",{cache:"no-cache"}),
-   fetch(`data/spells/casting-details-${state.edition}.json`,{cache:"no-cache"})
+   fetch(`data/spells/casting-details-${state.edition}.json`,{cache:"no-cache"}),
+   fetch("data/spells/damage-details.json",{cache:"no-cache"})
   ]);
-  if(!options.ok||!featDescriptionData.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!spellClasses.ok||!speciesData.ok||!backgroundData.ok||!itemData.ok||!coreItemData.ok||!startingItemData.ok||!spellDescriptionData.ok||!alternateSpellDescriptionData.ok||!extraSpellDescriptionData.ok||!castingDetailsData.ok) throw new Error("Option data unavailable");
+  if(!options.ok||!featDescriptionData.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!spellClasses.ok||!speciesData.ok||!backgroundData.ok||!itemData.ok||!coreItemData.ok||!startingItemData.ok||!spellDescriptionData.ok||!alternateSpellDescriptionData.ok||!extraSpellDescriptionData.ok||!castingDetailsData.ok||!damageDetailsData.ok) throw new Error("Option data unavailable");
   optionCatalog=await options.json();
   const featDescriptions=new Map(((await featDescriptionData.json()).feats||[]).map(feat=>[feat.name.toLowerCase()+"|"+feat.source.toLowerCase(),feat.entries||[]]));
   optionCatalog.feats=(optionCatalog.feats||[]).map(feat=>({...feat,entries:featDescriptions.get(feat.name.toLowerCase()+"|"+feat.source.toLowerCase())||[]}));
@@ -139,9 +140,10 @@ async function loadOptionCatalogs(){
   for(const spell of (await spellDescriptionData.json()).spells||[])descriptions.set(spell.name.toLowerCase(),spell);
   for(const spell of (await extraSpellDescriptionData.json()).spells||[])if(spell.name&&spell.description&&!descriptions.has(spell.name.toLowerCase()))descriptions.set(spell.name.toLowerCase(),spell);
   const castingDetails=new Map(((await castingDetailsData.json()).spells||[]).map(spell=>[spell.name.toLowerCase()+"|"+spell.source.toLowerCase(),spell]));
+  const damageDetails=new Map(((await damageDetailsData.json()).spells||[]).map(spell=>[spell.name.toLowerCase()+"|"+spell.source.toLowerCase(),spell.damageSummary]));
   const conciseSpellSummaries={"tasha's caustic brew":"A line of acid sprays from you. Creatures caught in it take acid damage until they or someone else uses an action to scrape the acid away.","create spelljamming helm":"You transform a specially prepared seat into a spelljamming helm that can pilot a spelljamming ship when a creature sits in it."};
   for(const [name,description] of Object.entries(conciseSpellSummaries))if(!descriptions.has(name))descriptions.set(name,{name,description,higherLevel:""});
-  spellCatalog={count:all.size,spells:[...all.values()].map(spell=>({...spell,...(spellClassLookup[spell.name.toLowerCase()+"|"+spell.source.toLowerCase()]||{classes:[],subclasses:{}}),...(descriptions.get(spell.name.toLowerCase())||{}),...(castingDetails.get(spell.name.toLowerCase()+"|"+spell.source.toLowerCase())||{})})).sort((a,b)=>a.name.localeCompare(b.name))};
+  spellCatalog={count:all.size,spells:[...all.values()].map(spell=>({...spell,...(spellClassLookup[spell.name.toLowerCase()+"|"+spell.source.toLowerCase()]||{classes:[],subclasses:{}}),...(descriptions.get(spell.name.toLowerCase())||{}),...(castingDetails.get(spell.name.toLowerCase()+"|"+spell.source.toLowerCase())||{}),damageSummary:damageDetails.get(spell.name.toLowerCase()+"|"+spell.source.toLowerCase())||""})).sort((a,b)=>a.name.localeCompare(b.name))};
   reconcileSelectedSpells();
   return true;
  }catch(error){console.warn("Some option catalogs could not be loaded.",error);return false;}
@@ -169,12 +171,12 @@ function renderSpellDescription(value){
  return renderSpellBlocks(raw);
 }
 function spellDamageSummary(record){
+ if(record?.damageSummary)return record.damageSummary;
  const description=spellDescriptionText(record?.description),higher=spellDescriptionText(record?.higherLevel),parts=[];
  const typed=new Set();
  for(const text of [description,higher])for(const match of text.matchAll(/\b((?:\d+d\d+(?:\s*[+×x]\s*\d+)?|\d+))\s+(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder) damage\b/gi))typed.add(`${match[1]} ${match[2].toLowerCase()}`);
  if(typed.size)parts.push([...typed].join(", "));
  else if(/deals?\s+1d6\s+damage of the type in parentheses/i.test(description))parts.push("1d6 slashing, piercing, or bludgeoning (based on the natural weapon)");
- else if(/\bdamage\b/i.test(description))parts.push("See spell text for damage details");
  return parts.join(" · ");
 }
 function spellSchoolName(school){return ({A:"Abjuration",C:"Conjuration",D:"Divination",E:"Enchantment",I:"Illusion",N:"Necromancy",T:"Transmutation",V:"Evocation"})[school]||school||"";}
@@ -185,7 +187,7 @@ function spellDuration(record){return (record?.duration||[]).map(entry=>{const t
 function renderSelectedChoices(values,kind){
  const sourceList=kind==="spell"?(spellCatalog?.spells||[]):kind==="feat"?uniqueChoiceRecords(optionCatalog?.feats||[]):(optionCatalog?.items||[]);
  return (values||[]).map(name=>{
-  const record=sourceList.find(x=>x.name===name);
+  const record=kind==="spell"?preferredSpellRecord(sourceList,name):sourceList.find(x=>x.name===name);
   const detail=kind==="spell"&&record?[`Level ${record.level===0?"Cantrip":record.level}`,spellSchoolName(record.school),spellCastingTime(record)?`Casting: ${spellCastingTime(record)}`:"",spellRange(record)?`Range: ${spellRange(record)}`:"",`Components: ${spellComponents(record)}`,spellDuration(record)?`Duration: ${spellDuration(record)}`:""].filter(Boolean).join(" · "):kind==="feat"&&record?[recordPrerequisiteSummary(record)].filter(Boolean).join(" · "):kind==="item"&&record?[record.type,record.rarity,record.reqAttune?"Attunement: "+record.reqAttune:""].filter(Boolean).join(" · "):"";
   const safe=escapeHtml(name);
   const description=kind==="spell"?spellDescriptionText(record?.description):"";
@@ -197,7 +199,7 @@ function renderSelectedChoices(values,kind){
 }
 function renderSelectedSpellGroups(values){
  const cantrips=[],leveled=[];
- for(const name of values||[]){const record=(spellCatalog?.spells||[]).find(x=>x.name===name);(Number(record?.level)===0?cantrips:leveled).push(name);}
+ for(const name of values||[]){const record=preferredSpellRecord(spellCatalog?.spells||[],name);(Number(record?.level)===0?cantrips:leveled).push(name);}
  const group=(label,names)=>names.length?`<details class="selected-spell-group"><summary>${label} <small>${names.length} chosen</small></summary><div class="selected-spell-group-list">${renderSelectedChoices(names,"spell")}</div></details>`:"";
  return `<div class="selected-spell-groups">${group("Cantrips",cantrips)}${group("Leveled spells",leveled)}</div>`;
 }
@@ -205,6 +207,11 @@ function uniqueChoiceRecords(items){
  const preferred=state.edition==="2024"?"XPHB":"PHB",byName=new Map();
  for(const item of items||[]){const name=typeof item==="string"?item:item?.name;if(!name)continue;const current=byName.get(name);if(!current){byName.set(name,item);continue;}if(typeof item!=="string"&&item.source===preferred&&(typeof current==="string"||current.source!==preferred))byName.set(name,item);}
  return [...byName.values()].sort((a,b)=>String(typeof a==="string"?a:a.name).localeCompare(String(typeof b==="string"?b:b.name)));
+}
+function preferredSpellRecord(items,name){
+ const matches=(items||[]).filter(item=>item.name===name);if(matches.length<2)return matches[0]||null;
+ const preferred=state.edition==="2024"?"XPHB":"PHB",fallback=state.edition==="2024"?"PHB":"XPHB";
+ return matches.find(item=>item.source===preferred)||matches.find(item=>item.source===fallback)||matches[0];
 }
 function selectOptions(items,selected,placeholder){
  return `<option value="">${placeholder}</option>${uniqueChoiceRecords(items).map(x=>{const name=typeof x==="string"?x:x.name;return `<option value="${name.replace(/&/g,"&amp;").replace(/"/g,"&quot;")}" ${selected===name?"selected":""}>${name}</option>`;}).join("")}`;
