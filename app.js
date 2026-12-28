@@ -220,13 +220,23 @@ function classRulesMarkup(){
  const cl=selectedClassRecord();
  if(!cl)return "<p>Choose a class to see its features at the selected character level.</p>";
  const features=selectedClassFeatures(),subfeatures=selectedSubclassFeatures();
- const featureMarkup=(feature,kind)=>{const name=feature.name||feature.classFeature||feature.subclassFeature||kind;return `<li class="feature-summary"><strong>Level ${feature.level}: ${escapeHtml(name)}</strong><p>${escapeHtml(featureDescription(feature.entries||feature,originalFeatureSummary(name,cl.name)))}</p>${renderRuleEntry(feature.entries||feature)}</li>`};
+ const featureMarkup=(feature,kind)=>{const name=feature.name||feature.classFeature||feature.subclassFeature||kind,record=classFeatureRecord(feature,cl.name,kind);const content=record?.entries||feature.entries||feature;return `<li class="feature-summary"><strong>Level ${feature.level}: ${escapeHtml(name)}</strong><p>${escapeHtml(featureDescription(content,originalFeatureSummary(name,cl.name)))}</p>${renderRuleEntry(content)}</li>`};
  return `<p class="class-preview-intro">${escapeHtml(classInfo[cl.name]||`Build a ${cl.name} and preview the choices that open as you level.`)}</p><h4>Features through level ${Number(state.characterLevel)||1}</h4>${features.length||subfeatures.length?`<ul class="feature-summary-list">${features.map(x=>featureMarkup(x,"Class feature")).join("")}${subfeatures.map(x=>featureMarkup(x,"Subclass feature")).join("")}</ul>`:"<p>No class features are loaded through this level yet.</p>"}`;
 }
 function classFeaturesThroughLevel(level){
  const cl=selectedClassRecord();if(!cl)return [];
  const all=(classCatalog?.featureFiles||[]).flatMap(file=>file.classFeature||[]);
  return all.filter(x=>x.className===cl.name&&x.classSource===cl.source&&Number(x.level)===level);
+}
+function classFeatureRecord(feature,className,kind){
+ const name=String(feature?.name||feature?.classFeature||feature?.subclassFeature||""),level=Number(feature?.level),cl=selectedClassRecord();
+ if(!name||!cl)return feature;
+ const files=classCatalog?.featureFiles||[];
+ if(kind==="Subclass feature"){
+  const chosen=(cl.subclasses||[]).find(x=>x.name===state.subclass&&x.source===state.subclassSource),parts=(chosen?.features||[]).find(x=>typeof x==="string")?.split("|")||[];
+  return files.flatMap(file=>file.subclassFeature||[]).find(x=>x.name===name&&x.className===className&&x.classSource===cl.source&&Number(x.level)===level&&x.subclassSource===state.subclassSource&&(!parts[3]||x.subclassShortName===parts[3]))||feature;
+ }
+ return files.flatMap(file=>file.classFeature||[]).find(x=>x.name===name&&x.className===className&&x.classSource===cl.source&&Number(x.level)===level)||feature;
 }
 function subclassFeaturesAtLevel(level){
  const cl=selectedClassRecord();if(!cl||!state.subclass)return [];
@@ -242,6 +252,7 @@ function originalFeatureSummary(name,className){
   "innate sorcery":"Briefly draw on your natural magic to make your spells more forceful and dependable.",
   "spellcasting":"Choose spells from your class list. Your spell options and capacity grow as your class level rises.",
   "font of magic":"Manage sorcery points and exchange them with spell slots to fit the moment.",
+  "sorcery points":"Sorcery points are a pool of magical energy you spend on Metamagic and to create spell slots. You regain all spent points when you finish a long rest.",
   "metamagic":"Spend sorcery points to reshape selected spells as you cast them.",
   "metamagic options":"Choose the spell adjustments your sorcerer can use.",
   "sorcerous restoration":"Regain some sorcery points during a rest.",
@@ -397,7 +408,10 @@ function speciesDetailMarkup(){
  if(!state.species||!speciesDetails)return "<p>Select a species to see its traits.</p>";
  const record=selectedSpeciesRecord();
  const lineages=(speciesDetails.lineages||[]).filter(x=>x.raceName===state.species);
- const chosen=state.speciesVariant?lineages.filter(x=>x.name===state.speciesVariant.split(" · ")[0]):[];
+ const selectedVariant=String(state.speciesVariant||"");
+ const allowedVariant=speciesVariantOptions(state.species).find(value=>value===selectedVariant||value.split(" · ")[0]===selectedVariant.split(" · ")[0]);
+ const [variantName,variantSource=""]=String(allowedVariant||"").split(" · ");
+ const chosen=allowedVariant?lineages.filter(x=>x.name===variantName&&(!variantSource||x.source===variantSource)):[];
  const render=r=>{const entries=r.entries||r._copy?._mod?.entries?.items?.entries||[];return `<div class="species-source-card"><strong>${escapeHtml(r.name)}</strong><span>Size: ${escapeHtml((r.size||[]).join("/")||"—")} · Speed: ${escapeHtml(typeof r.speed==="object"?Object.entries(r.speed).map(([k,v])=>k+" "+(v===true?(typeof r.speed.walk==="number"?r.speed.walk:30):v)+" ft.").join(", "):r.speed||"—")}</span>${entries.some(e=>e.name)?`<ul class="species-trait-list">${entries.filter(e=>e.name).map(e=>`<li><b>${escapeHtml(e.name)}</b>${speciesFeatureDescription(e)?`<span>${escapeHtml(speciesFeatureDescription(e))}</span>`:""}</li>`).join("")}</ul>`:""}</div>`};
  return [...[record].filter(Boolean),...chosen].map(render).join("");
 }
