@@ -95,8 +95,9 @@ async function loadSpeciesCatalog(){
 }
 async function loadOptionCatalogs(){
  try{
-  const [options,base,part1,part2,classes,spellClasses,speciesData,backgroundData,itemData,coreItemData,startingItemData,spellDescriptionData,alternateSpellDescriptionData,extraSpellDescriptionData,castingDetailsData]=await Promise.all([
+  const [options,featDescriptionData,base,part1,part2,classes,spellClasses,speciesData,backgroundData,itemData,coreItemData,startingItemData,spellDescriptionData,alternateSpellDescriptionData,extraSpellDescriptionData,castingDetailsData]=await Promise.all([
    fetch(`data/catalog/${state.edition}.json`,{cache:"no-cache"}),
+   fetch("data/feats/details.json",{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}-part1.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}-part2.json`,{cache:"no-cache"}),
@@ -112,8 +113,10 @@ async function loadOptionCatalogs(){
    fetch("data/spells/descriptions-extra.json",{cache:"no-cache"}),
    fetch(`data/spells/casting-details-${state.edition}.json`,{cache:"no-cache"})
   ]);
-  if(!options.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!spellClasses.ok||!speciesData.ok||!backgroundData.ok||!itemData.ok||!coreItemData.ok||!startingItemData.ok||!spellDescriptionData.ok||!alternateSpellDescriptionData.ok||!extraSpellDescriptionData.ok||!castingDetailsData.ok) throw new Error("Option data unavailable");
+  if(!options.ok||!featDescriptionData.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!spellClasses.ok||!speciesData.ok||!backgroundData.ok||!itemData.ok||!coreItemData.ok||!startingItemData.ok||!spellDescriptionData.ok||!alternateSpellDescriptionData.ok||!extraSpellDescriptionData.ok||!castingDetailsData.ok) throw new Error("Option data unavailable");
   optionCatalog=await options.json();
+  const featDescriptions=new Map(((await featDescriptionData.json()).feats||[]).map(feat=>[feat.name.toLowerCase()+"|"+feat.source.toLowerCase(),feat.entries||[]]));
+  optionCatalog.feats=(optionCatalog.feats||[]).map(feat=>({...feat,entries:featDescriptions.get(feat.name.toLowerCase()+"|"+feat.source.toLowerCase())||[]}));
   const [baseData,one,two]=await Promise.all([base.json(),part1.json(),part2.json()]);
   classCatalog=await classes.json(); spellClassLookup=(await spellClasses.json()).spells||{}; speciesDetails=await speciesData.json(); backgroundDetails=await backgroundData.json();
   itemDetails=await itemData.json();
@@ -145,12 +148,25 @@ async function loadOptionCatalogs(){
 }
 function escapeHtml(value){return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function spellDescriptionText(value){return String(value||"").replace(/\{@[^\s}]+\s+([^}|]+)(?:\|[^}]*)?\}/g,"$1").replace(/\{@[^}]+\}/g,"").replace(/\s+/g," ").trim();}
+function spellSourceText(value){return String(value||"").replace(/\{@([^\s}]+)\s+([^}|]+)(?:\|[^}|]*)?(?:\|([^}]+))?\}/g,(_,tag,label,display)=>tag.toLowerCase()==="dc"?`DC ${display||label}`:display||label).replace(/\{@[^}]+\}/g,"").replace(/\r/g,"").trim();}
+function renderSpellInline(value){return escapeHtml(spellDescriptionText(value)).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/_(.+?)_/g,"<em>$1</em>");}
+function renderSpellBlocks(value){
+ const blocks=String(value||"").trim().split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+ return blocks.map(block=>{
+  const lines=block.split("\n").map(x=>x.trim()).filter(Boolean),cells=line=>line.replace(/^\|/ ,"").replace(/\|$/ ,"").split("|").map(x=>x.trim());
+  const tableRows=lines.map(cells),separator=tableRows.length>1&&tableRows[1].every(cell=>/^:?-{3,}:?$/.test(cell));
+  if(separator){const headers=tableRows[0],body=tableRows.slice(2);return `<div class="spell-table-wrap"><table class="spell-reference-table"><thead><tr>${headers.map(cell=>`<th>${renderSpellInline(cell)}</th>`).join("")}</tr></thead><tbody>${body.map(row=>`<tr>${headers.map((_,i)=>`<td>${renderSpellInline(row[i]||"")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;}
+  if(lines.length&&lines.every(line=>/^(?:[-*]|\d+\.)\s+/.test(line))){const ordered=/^\d+\./.test(lines[0]);return `${ordered?"<ol":"<ul"} class="spell-reference-list">${lines.map(line=>`<li>${renderSpellInline(line.replace(/^(?:[-*]|\d+\.)\s+/,""))}</li>`).join("")}${ordered?"</ol>":"</ul>"}`;}
+  if(lines.length===1&&/^#{1,4}\s+/.test(lines[0]))return `<h4 class="spell-description-heading">${renderSpellInline(lines[0].replace(/^#{1,4}\s+/,""))}</h4>`;
+  return `<p>${renderSpellInline(lines.join(" "))}</p>`;
+ }).join("");
+}
 function renderSpellDescription(value){
- const raw=String(value||"").replace(/\{@[^\s}]+\s+([^}|]+)(?:\|[^}]*)?\}/g,"$1").replace(/\{@[^}]+\}/g,"");
+ const raw=spellSourceText(value);
  const heading=/(?:\*\*|_)([^*_\n]+?)(?:\*\*|_)\s*/g,sections=[];let match,last=0,intro="";
- while((match=heading.exec(raw))){if(!sections.length)intro=raw.slice(0,match.index).replace(/\s+/g," ").trim();else sections.at(-1).text=raw.slice(last,match.index).replace(/\s+/g," ").trim();sections.push({title:match[1].replace(/[.:]+$/g,"").trim(),text:""});last=heading.lastIndex;}
- if(sections.length){sections.at(-1).text=raw.slice(last).replace(/\s+/g," ").trim();if(sections.length>1)return `${intro?`<p>${escapeHtml(intro)}</p>`:""}<ul class="spell-options">${sections.map(section=>`<li><strong>${escapeHtml(section.title)}</strong><p>${escapeHtml(section.text)}</p></li>`).join("")}</ul>`;}
- return `<p>${escapeHtml(spellDescriptionText(raw).replace(/\*\*|_/g,""))}</p>`;
+ while((match=heading.exec(raw))){if(!sections.length)intro=raw.slice(0,match.index);else sections.at(-1).text=raw.slice(last,match.index);sections.push({title:match[1].replace(/[.:]+$/g,"").trim(),text:""});last=heading.lastIndex;}
+ if(sections.length){sections.at(-1).text=raw.slice(last);if(sections.length>1)return `${intro?renderSpellBlocks(intro):""}<ul class="spell-options">${sections.map(section=>`<li><strong>${escapeHtml(section.title)}</strong>${renderSpellBlocks(section.text)}</li>`).join("")}</ul>`;}
+ return renderSpellBlocks(raw);
 }
 function spellDamageSummary(record){
  const description=spellDescriptionText(record?.description),higher=spellDescriptionText(record?.higherLevel),parts=[];
@@ -167,7 +183,7 @@ function spellRange(record){const range=record?.range||{},distance=range.distanc
 function spellComponents(record){const components=record?.components||{},labels=[];if(components.v)labels.push("Verbal");if(components.s)labels.push("Somatic");if(components.m)labels.push("Material");return labels.join(", ")||"None";}
 function spellDuration(record){return (record?.duration||[]).map(entry=>{const type=String(entry.type||"").toLowerCase();if(type==="instant")return "Instantaneous";if(type==="timed"){const amount=entry.duration?.amount,unit=String(entry.duration?.type||"").toLowerCase();const label=unit?unit+(amount===1?"":"s"):"";return `${entry.concentration?"Concentration, up to ":""}${amount??""} ${label}`.trim();}if(type==="permanent")return "Until dispelled";return type?type[0].toUpperCase()+type.slice(1):"";}).filter(Boolean).join(" or ");}
 function renderSelectedChoices(values,kind){
- const sourceList=kind==="spell"?(spellCatalog?.spells||[]):kind==="feat"?(optionCatalog?.feats||[]):(optionCatalog?.items||[]);
+ const sourceList=kind==="spell"?(spellCatalog?.spells||[]):kind==="feat"?uniqueChoiceRecords(optionCatalog?.feats||[]):(optionCatalog?.items||[]);
  return (values||[]).map(name=>{
   const record=sourceList.find(x=>x.name===name);
   const detail=kind==="spell"&&record?[`Level ${record.level===0?"Cantrip":record.level}`,spellSchoolName(record.school),spellCastingTime(record)?`Casting: ${spellCastingTime(record)}`:"",spellRange(record)?`Range: ${spellRange(record)}`:"",`Components: ${spellComponents(record)}`,spellDuration(record)?`Duration: ${spellDuration(record)}`:""].filter(Boolean).join(" · "):kind==="feat"&&record?[recordPrerequisiteSummary(record)].filter(Boolean).join(" · "):kind==="item"&&record?[record.type,record.rarity,record.reqAttune?"Attunement: "+record.reqAttune:""].filter(Boolean).join(" · "):"";
@@ -175,7 +191,8 @@ function renderSelectedChoices(values,kind){
   const description=kind==="spell"?spellDescriptionText(record?.description):"";
   const higher=kind==="spell"?spellDescriptionText(record?.higherLevel):"";
   const damage=kind==="spell"?spellDamageSummary(record):"";
-  return `<div class="selected-choice${kind==="spell"?" selected-spell":""}"><strong>${safe}</strong>${detail?`<small>${escapeHtml(detail)}</small>`:""}${kind==="spell"?`${damage?`<p class="spell-damage"><b>Damage:</b> ${escapeHtml(damage)}</p>`:""}<div class="spell-effect"><b>What it does</b>${description?renderSpellDescription(record.description):"<p>A description is not available in the included SRD reference for this spell.</p>"}</div>${higher?`<details class="spell-upcast"><summary>When cast with a higher-level slot</summary><p>${escapeHtml(higher)}</p></details>`:""}`:""} <button type="button" data-remove-${kind}="${safe}">Remove</button></div>`;
+  const featDescription=kind==="feat"?record?.entries||[]:[];
+  return `<div class="selected-choice${kind==="spell"?" selected-spell":""}${kind==="feat"?" selected-feat":""}"><strong>${safe}</strong>${detail?`<small>${escapeHtml(detail)}</small>`:""}${kind==="spell"?`${damage?`<p class="spell-damage"><b>Damage:</b> ${escapeHtml(damage)}</p>`:""}<div class="spell-effect"><b>What it does</b>${description?renderSpellDescription(record.description):"<p>A description is not available in the included SRD reference for this spell.</p>"}</div>${higher?`<details class="spell-upcast"><summary>When cast with a higher-level slot</summary><p>${escapeHtml(higher)}</p></details>`:""}`:kind==="feat"?`<div class="feat-description"><b>What it does</b>${featDescription.length?renderRuleContent(featDescription):"<p>A full description is not available for this feat yet.</p>"}</div>`:""} <button type="button" data-remove-${kind}="${safe}">Remove</button></div>`;
  }).join("");
 }
 function renderSelectedSpellGroups(values){
@@ -192,11 +209,22 @@ function uniqueChoiceRecords(items){
 function selectOptions(items,selected,placeholder){
  return `<option value="">${placeholder}</option>${uniqueChoiceRecords(items).map(x=>{const name=typeof x==="string"?x:x.name;return `<option value="${name.replace(/&/g,"&amp;").replace(/"/g,"&quot;")}" ${selected===name?"selected":""}>${name}</option>`;}).join("")}`;
 }
+function readableRuleString(value){return String(value??"").replace(/\{@([^\s}]+)\s+([^}|]+)(?:\|[^}|]*)?(?:\|([^}]+))?\}/g,(_,tag,label,display)=>tag.toLowerCase()==="dc"?`DC ${display||label}`:display||label).replace(/\{@[^}]+\}/g,"").replace(/\s+/g," ").trim();}
 function flattenRulesText(value){
- if(typeof value==="string")return value.replace(/\{@[^\s}]+\s+([^}|]+)(?:\|[^}]*)?\}/g,"$1").replace(/\{@[^}]+\}/g,"").replace(/\s+/g," ").trim();
+ if(typeof value==="string")return readableRuleString(value);
  if(Array.isArray(value))return value.map(flattenRulesText).filter(Boolean).join(" ");
  if(value&&typeof value==="object")return flattenRulesText(value.entries||value.items||[]);
  return "";
+}
+function renderRuleContent(value){
+ if(typeof value==="string"){const text=readableRuleString(value);return text?`<p>${escapeHtml(text)}</p>`:"";}
+ if(Array.isArray(value))return value.map(renderRuleContent).join("");
+ if(!value||typeof value!=="object")return "";
+ if(value.type==="table")return renderFeatureTables(value);
+ if(value.type==="list")return `<ul class="rule-list">${(value.items||[]).map(item=>`<li>${renderRuleContent(item)}</li>`).join("")}</ul>`;
+ const name=value.name?`<strong>${escapeHtml(readableRuleString(value.name))}</strong>`:"";
+ const body=renderRuleContent(value.entries??value.entry??value.items??"");
+ return name?`<div class="rule-subentry">${name}${body}</div>`:body;
 }
 function selectedClassRecord(){
  const matches=(classCatalog?.classes||[]).filter(x=>x.name===state.characterClass);
@@ -496,7 +524,7 @@ function featOptionLabel(feat){
 }
 function speciesVariantOptions(name){const preferred=state.edition==="2024"?"XPHB":"PHB",map=new Map();for(const value of speciesCatalog[name]||[]){const [label,source=""]=String(value).split(" · "),current=map.get(label);if(!current||source===preferred)map.set(label,value);}return [...map.values()].sort((a,b)=>String(a).localeCompare(String(b)));}
 function speciesLabel(name,variant){return variant?name+" — "+String(variant).split(" · ")[0]:name;}
-function readableSpeciesText(value){if(typeof value==="string")return value.replace(/\{@(?:item|spell|skill|language|damage|condition|dice|sense) ([^}|]+)(?:\|[^}]*)?\}/g,"$1").replace(/\{@[^}]+\}/g,"").replace(/\s+/g," ").trim();if(Array.isArray(value))return value.map(readableSpeciesText).filter(Boolean).join(" ");if(value&&typeof value==="object")return readableSpeciesText(value.entries||value.items||value.entry||"");return ""}
+function speciesFeatureMarkup(entry){return renderRuleContent(entry?.entries||entry);}
 function speciesDetailMarkup(){
  if(!state.species||!speciesDetails)return "<p>Select a species to see its traits.</p>";
  const record=selectedSpeciesRecord();
@@ -505,7 +533,7 @@ function speciesDetailMarkup(){
  const allowedVariant=speciesVariantOptions(state.species).find(value=>value===selectedVariant||value.split(" · ")[0]===selectedVariant.split(" · ")[0]);
  const [variantName,variantSource=""]=String(allowedVariant||"").split(" · ");
  const chosen=allowedVariant?lineages.filter(x=>x.name===variantName&&(!variantSource||x.source===variantSource)):[];
- const render=r=>{const entries=r.entries||r._copy?._mod?.entries?.items?.entries||[];return `<div class="species-source-card"><strong>${escapeHtml(r.name)}</strong><span>Size: ${escapeHtml((r.size||[]).join("/")||"—")} · Speed: ${escapeHtml(typeof r.speed==="object"?Object.entries(r.speed).map(([k,v])=>k+" "+(v===true?(typeof r.speed.walk==="number"?r.speed.walk:30):v)+" ft.").join(", "):r.speed||"—")}</span>${entries.some(e=>e.name)?`<ul class="species-trait-list">${entries.filter(e=>e.name).map(e=>`<li><b>${escapeHtml(e.name)}</b>${speciesFeatureDescription(e)?`<span>${escapeHtml(speciesFeatureDescription(e))}</span>`:""}</li>`).join("")}</ul>`:""}</div>`};
+ const render=r=>{const entries=r.entries||r._copy?._mod?.entries?.items?.entries||[];return `<div class="species-source-card"><strong>${escapeHtml(r.name)}</strong><span>Size: ${escapeHtml((r.size||[]).join("/")||"—")} · Speed: ${escapeHtml(typeof r.speed==="object"?Object.entries(r.speed).map(([k,v])=>k+" "+(v===true?(typeof r.speed.walk==="number"?r.speed.walk:30):v)+" ft.").join(", "):r.speed||"—")}</span>${entries.some(e=>e.name)?`<ul class="species-trait-list">${entries.filter(e=>e.name).map(e=>`<li><b>${escapeHtml(e.name)}</b><div class="species-feature-copy">${speciesFeatureMarkup(e)}</div></li>`).join("")}</ul>`:""}</div>`};
  return [...[record].filter(Boolean),...chosen].map(render).join("");
 }
 const speciesInfo = {Aasimar:"Celestial heritage with lineage traits to explore.",Dragonborn:"Draconic heritage with ancestry, resistance, and breath-weapon options.",Dwarf:"Dwarven heritage with resilience and sensory traits.",Elf:"Elven heritage with keen senses and lineage traits.",Gnome:"Gnomish heritage with magical or mental resilience.",Goliath:"Giant ancestry with physical and giant-related traits.",Halfling:"Small folk heritage with luck and nimble traits.",Human:"Versatile humanoid heritage with edition-specific options.",Orc:"Orcish heritage with endurance and mobility traits.",Tiefling:"Fiendish heritage with legacy and innate-magic options.","Custom Lineage":"A flexible origin choice with a selected ability boost, feat, and a defining trait."};
@@ -542,7 +570,6 @@ function classWeaponProficiencyRules(){
  activeClassRecords().slice(1).forEach(({record})=>{const gained=record.multiclassing?.proficienciesGained||{};rules.push(...(gained.weapons||[]));(gained.weaponProficiencies||[]).forEach(o=>Object.entries(o||{}).forEach(([k,v])=>{if(v===true)rules.push(k);}));});
  return rules;
 }
-function speciesFeatureDescription(entry){const text=readableSpeciesText(entry?.entries||entry);const sentences=(text.match(/[^.!?]+[.!?]?/g)||[]).map(x=>x.trim()).filter(Boolean).slice(0,2).join(" ");return sentences.length>240?sentences.slice(0,237).trimEnd()+"…":sentences}
 function speciesAbilityBonuses(){if(!state.species||state.edition!=="2014")return {};if(state.flexibleSpeciesAbilities)return flexibleSpeciesAbilityBonuses();const out={};[selectedSpeciesRecord(),selectedLineageRecord()].filter(Boolean).forEach(record=>(record.ability||[]).forEach(choice=>Object.entries(choice||{}).forEach(([key,value])=>{const ability=abilityKey(key);if(abilities.includes(ability)&&typeof value==="number")out[ability]=(out[ability]||0)+value})));return out}
 function flexibleSpeciesAbilityMarkup(){if(state.edition!=="2014"||!state.species)return "";const enabled=Boolean(state.flexibleSpeciesAbilities),picks=state.flexibleSpeciesAbilityPicks||[];const control=(index,label)=>`<label class="field">${label}<select data-flexible-species-ability="${index}" ${enabled?"":"disabled"}><option value="">Choose ability…</option>${abilities.map(a=>`<option value="${a}" ${picks[index]===a?"selected":""}>${a}</option>`).join("")}</select></label>`;return `<div class="panel-card"><h3>Flexible species ability increases</h3><label class="inline-choice"><input type="checkbox" id="flexibleSpeciesAbilities" ${enabled?"checked":""}> Use Tasha’s Customizing Your Origin</label><p class="detail-hint">Keep ${escapeHtml(state.species)} and its traits, but place its +2 and +1 increases in different abilities.</p>${enabled?`<div class="form-row">${control(0,"+2 ability")}${control(1,"+1 ability")}</div>`:""}</div>`}
 function eligibleFeats(){return uniqueChoiceRecords(optionCatalog?.feats||[]).filter(feat=>featPrerequisitesMet(feat))}
@@ -662,7 +689,7 @@ $("changeSetupButton").addEventListener("click",()=>{$("sheetScreen").classList.
 
 $("characterName").addEventListener("input",e=>state.characterName=e.target.value);
 $("saveButton").addEventListener("click",()=>{state.characterName=$("characterName").value;localStorage.setItem("dnd-architect-saved-draft-v1",JSON.stringify(state));toast("Draft saved in this browser")});
-function header(title,desc){return `<div class="panel-header"><div><p class="section-kicker">CHARACTER PLAN</p><h2>${title}</h2><p>${desc}</p></div>${title==="Character Plan"?"":`<button class="outline-button" data-go="overview">← Back to plan</button>`}</div>`}
+function header(title,desc){const overview=title==="Your Character";return `<div class="panel-header"><div><p class="section-kicker">${overview?"CHARACTER OVERVIEW":"CHARACTER PLAN"}</p><h2>${title}</h2><p>${desc}</p></div>${overview?"":`<button class="outline-button" data-go="overview">← Back to plan</button>`}</div>`}
 const standardArray=[15,14,13,12,10,8];
 const pointBuyCosts={8:0,9:1,10:2,11:3,12:4,13:5,14:7,15:9};
 function pointBuySpent(except){
@@ -691,7 +718,7 @@ function renderPanel(panel){
  const panelEl=$("sheetPanel");
  const openSections=new Set([...panelEl.querySelectorAll(".sheet-inline-section[open]")].map(section=>section.querySelector("summary")?.textContent.trim()).filter(Boolean));
  const content={
- overview:()=>header("Character Plan","Explore choices for your selected level and plan what your character could become next.")+`
+ overview:()=>header("Your Character","Explore the choices available for this character and shape a concept for play.")+`
 <div class="sheet-controls">
  <div class="field"><label for="overviewSpecies">SPECIES</label><select id="overviewSpecies"><option value="">Choose species…</option>${speciesOptions.map(x=>`<option value="${x}" ${state.species===x?"selected":""}>${x}</option>`).join("")}</select></div>
  <div class="field"><label for="overviewVariant">SPECIES VARIANT / LINEAGE</label><select id="overviewVariant" ${state.species&&speciesVariantOptions(state.species).length?"":"disabled"}><option value="">${state.species&&speciesVariantOptions(state.species).length?"Choose variant…":"No variants available"}</option>${speciesVariantOptions(state.species).map(x=>`<option value="${escapeHtml(x)}" ${state.speciesVariant===x?"selected":""}>${escapeHtml(String(x).split(" · ")[0])}</option>`).join("")}</select></div>
@@ -705,7 +732,7 @@ ${armorEquipmentMarkup()}${weaponEquipmentMarkup()}
 <div class="sheet-inline-grid">
  <details class="sheet-inline-section"><summary>Species & Traits</summary><p>${state.species?speciesLabel(state.species,state.speciesVariant):"Choose your species and lineage in the sheet controls above."}</p><p>${state.species?speciesInfo[state.species]||"Sourcebook species records are loaded below.":"Your selected species traits will be collected here."}</p>${flexibleSpeciesAbilityMarkup()}${speciesSourceMarkup()}${speciesDetailMarkup()}</details>
  <details class="sheet-inline-section"><summary>Class & Features</summary><p>${state.characterClass?escapeHtml(classInfo[state.characterClass]||""):"Choose a class to explore its features and subclass options."}</p><div class="field"><label for="subclassChoice">${selectedClassRecord()?.subclassTitle||"Subclass"}</label><select id="subclassChoice" ${state.characterClass?"":"disabled"}>${subclassSelectOptions()}</select></div><div class="class-rules-details">${classRulesMarkup()}</div></details>
- <details class="sheet-inline-section"><summary>Feats to Explore</summary><p>${featChoiceAvailable()?`Showing feats whose recorded level, species, ability, spellcasting, and proficiency requirements your character meets at level ${Number(state.characterLevel)||1}.`:`No feat or ability score increase opens at level ${Number(state.characterLevel)||1}. Options appear when their recorded prerequisites are met.`}</p><div class="field feat-choice-field"><label for="featChoice">Choose an available feat</label><select id="featChoice"><option value="">${eligibleFeats().length?"Choose an available feat…":"No feats available for the current character"}</option>${eligibleFeats().map(feat=>`<option value="${escapeHtml(feat.name)}">${escapeHtml(feat.name)}</option>`).join("")}</select></div><div id="selectedFeatList">${renderSelectedChoices(state.selectedFeats,"feat")}</div></details>
+ <details class="sheet-inline-section"><summary>Feats to Explore</summary><p>${featChoiceAvailable()?`Showing feats whose recorded level, species, ability, spellcasting, and proficiency requirements your character meets at level ${Number(state.characterLevel)||1}.`:`No feat or ability score increase opens at level ${Number(state.characterLevel)||1}. Options appear when their recorded prerequisites are met.`}</p><div class="field feat-choice-field"><label for="featChoice">Choose an available feat</label><select id="featChoice"><option value="">${eligibleFeats().length?"Choose an available feat…":"No feats available for the current character"}</option>${eligibleFeats().map(feat=>`<option value="${escapeHtml(feat.name)}">${escapeHtml(feat.name)}</option>`).join("")}</select></div><div id="selectedFeatList">${renderSelectedChoices(state.selectedFeats,"feat")}</div><p class="spell-attribution">Feat explanations are based on entries from <a href="https://5e.tools/" target="_blank" rel="noreferrer">5e.tools</a>.</p></details>
  <details class="sheet-inline-section"><summary>Background</summary><p>Choose a background for character history and any ability or feat choices it grants.</p><div class="field"><label for="backgroundChoice">BACKGROUND</label><select id="backgroundChoice"><option value="">Choose background…</option>${uniqueChoiceRecords(optionCatalog?.backgrounds||[]).map(x=>`<option value="${escapeHtml(x.name+"|"+x.source)}" ${selectedBackgroundRecord()?.name===x.name&&selectedBackgroundRecord()?.source===x.source?"selected":""}>${escapeHtml(x.name)}</option>`).join("")}</select></div><div class="background-details">${backgroundRulesMarkup()}${backgroundAbilityMarkup()}</div></details>
  <details class="sheet-inline-section"><summary>Spells to Explore</summary><p>${state.characterClass?`Only spells available to ${state.characterClass}${state.subclass?` (${state.subclass})`:""} through character level ${Number(state.characterLevel)||1} are listed. Increase the level above to explore spells that unlock later.`:"Choose a class to see its available spells."}</p>${renderSpellChoiceGroups()}<p class="spell-attribution">SRD spell text is from the <a href="https://www.dndbeyond.com/srd" target="_blank" rel="noreferrer">System Reference Document 5.2.1</a> and <a href="https://media.wizards.com/2023/downloads/dnd/SRD_CC_v5.1.pdf" target="_blank" rel="noreferrer">System Reference Document 5.1</a> by Wizards of the Coast, licensed under CC-BY-4.0. Spell metadata and other concise spell summaries were adapted using <a href="https://5e.tools/" target="_blank" rel="noreferrer">5e.tools</a> entries as a reference.</p><div id="selectedSpellList">${renderSelectedSpellGroups(state.selectedSpells)}</div></details>
 </div>`,
