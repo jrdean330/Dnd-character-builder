@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#171a1f" />
   <meta name="description" content="Plan a D&D character from creation through level 20." />
   <title>D&D Character Planner</title>
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -22,6 +22,10 @@
           <div class="choice-grid" id="editionChoices">
             <button class="choice-card selected" data-value="2014" type="button"><span class="choice-title">D&amp;D 5e</span><span class="choice-subtitle">2014 rules</span><span class="choice-check">✓</span></button>
             <button class="choice-card" data-value="2024" type="button"><span class="choice-title">D&amp;D 5.5e</span><span class="choice-subtitle">2024 rules</span><span class="choice-check">✓</span></button>
+          </div>
+          <div class="origin-rule-choice" id="originRuleChoice">
+            <label><input type="checkbox" id="tashasOriginChoice"><span>Tasha’s flexible species increases</span></label>
+            <small>Assign a species’ +2 and +1 to different abilities.</small>
           </div>
           <div class="setup-divider"></div>
           <div class="step-heading"><span class="step-number">02</span><div><h2>How are you generating ability scores?</h2><p>Choose the method your table is using.</p></div></div>
@@ -54,6 +58,6 @@
     </section>
   </main>
   <div class="toast" id="toast" role="status"></div>
-  <script src="app.js?v=25"></script>
+  <script src="app.js?v=26"></script>
 </body>
 </html>
