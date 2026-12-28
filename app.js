@@ -94,7 +94,7 @@ async function loadSpeciesCatalog(){
 }
 async function loadOptionCatalogs(){
  try{
-  const [options,base,part1,part2,classes,spellClasses,speciesData,backgroundData,itemData,coreItemData,startingItemData,spellDescriptionData]=await Promise.all([
+  const [options,base,part1,part2,classes,spellClasses,speciesData,backgroundData,itemData,coreItemData,startingItemData,spellDescriptionData,alternateSpellDescriptionData]=await Promise.all([
    fetch(`data/catalog/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/spells/${state.edition}-part1.json`,{cache:"no-cache"}),
@@ -106,9 +106,10 @@ async function loadOptionCatalogs(){
    fetch(`data/items/${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/items/core-${state.edition}.json`,{cache:"no-cache"}),
    fetch(`data/items/starting-${state.edition}.json`,{cache:"no-cache"}),
-   fetch(`data/spells/descriptions-${state.edition}.json`,{cache:"no-cache"})
+   fetch(`data/spells/descriptions-${state.edition}.json`,{cache:"no-cache"}),
+   fetch(`data/spells/descriptions-${state.edition==="2024"?"2014":"2024"}.json`,{cache:"no-cache"})
   ]);
-  if(!options.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!spellClasses.ok||!speciesData.ok||!backgroundData.ok||!itemData.ok||!coreItemData.ok||!startingItemData.ok||!spellDescriptionData.ok) throw new Error("Option data unavailable");
+  if(!options.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!spellClasses.ok||!speciesData.ok||!backgroundData.ok||!itemData.ok||!coreItemData.ok||!startingItemData.ok||!spellDescriptionData.ok||!alternateSpellDescriptionData.ok) throw new Error("Option data unavailable");
   optionCatalog=await options.json();
   const [baseData,one,two]=await Promise.all([base.json(),part1.json(),part2.json()]);
   classCatalog=await classes.json(); spellClassLookup=(await spellClasses.json()).spells||{}; speciesDetails=await speciesData.json(); backgroundDetails=await backgroundData.json();
@@ -127,7 +128,11 @@ async function loadOptionCatalogs(){
   if(state.equippedShield&&!findItem(state.equippedShield)?.coreEquipment)state.equippedShield="";
   const all=new Map();
   [...(baseData.spells||[]),...(one.spells||[]),...(two.spells||[])].forEach(sp=>all.set(sp.name+"|"+sp.source,sp));
-  const descriptions=new Map(((await spellDescriptionData.json()).spells||[]).map(spell=>[spell.name.toLowerCase(),spell]));
+  const descriptions=new Map();
+  for(const spell of (await alternateSpellDescriptionData.json()).spells||[])descriptions.set(spell.name.toLowerCase(),spell);
+  for(const spell of (await spellDescriptionData.json()).spells||[])descriptions.set(spell.name.toLowerCase(),spell);
+  const conciseSpellSummaries={"tasha's caustic brew":"A line of acid sprays from you. Creatures caught in it take acid damage until they or someone else uses an action to scrape the acid away.","create spelljamming helm":"You transform a specially prepared seat into a spelljamming helm that can pilot a spelljamming ship when a creature sits in it."};
+  for(const [name,description] of Object.entries(conciseSpellSummaries))if(!descriptions.has(name))descriptions.set(name,{name,description,higherLevel:""});
   spellCatalog={count:all.size,spells:[...all.values()].map(spell=>({...spell,...(spellClassLookup[spell.name.toLowerCase()+"|"+spell.source.toLowerCase()]||{classes:[],subclasses:{}}),...(descriptions.get(spell.name.toLowerCase())||{})})).sort((a,b)=>a.name.localeCompare(b.name))};
   reconcileSelectedSpells();
   return true;
@@ -383,6 +388,37 @@ function eligibleSpells(){
  });
  return uniqueChoiceRecords(eligible);
 }
+const fullCasterSlots=[[2],[3],[4,2],[4,3],[4,3,2],[4,3,3],[4,3,3,1],[4,3,3,2],[4,3,3,3,1],[4,3,3,3,2],[4,3,3,3,2,1],[4,3,3,3,2,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1,1],[4,3,3,3,3,1,1,1,1],[4,3,3,3,3,2,1,1,1],[4,3,3,3,3,2,2,1,1]];
+const cantripProgression={Artificer:[2,2,2,2,2,2,2,2,2,3,3,3,3,4,4,4,4,4,4,4],Bard:[2,2,2,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4],Cleric:[3,3,3,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5],Druid:[2,2,2,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4],Sorcerer:[4,4,4,5,5,5,5,5,5,6,6,6,6,6,6,6,6,6,6,6],Warlock:[2,2,2,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4],Wizard:[3,3,3,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5]};
+const knownSpellProgression={Bard:[4,5,6,7,8,9,10,11,12,14,15,15,16,18,19,19,20,22,22,22],Sorcerer:[2,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12],Ranger:[0,0,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11],Warlock:[2,3,4,5,6,7,8,9,10,10,11,11,12,12,13,13,14,14,15,15]};
+const thirdCasterSlots=[[],[],[2],[3],[3],[3],[4,2],[4,2],[4,2],[4,3],[4,3],[4,3],[4,3,2],[4,3,2],[4,3,2],[4,3,3],[4,3,3],[4,3,3],[4,3,3,1],[4,3,3,1]];
+function classSpellSlots(){
+ const name=selectedClassRecord()?.name,level=Math.max(1,Math.min(20,Number(state.characterLevel)||1));
+ if(name==="Warlock"){
+  const slotLevel=level<3?1:level<5?2:level<7?3:level<9?4:5;
+  const count=level<2?1:level<11?2:level<17?3:4;
+  return Array.from({length:9},(_,index)=>index+1===slotLevel?count:0);
+ }
+ let casterLevel=0;
+ if(["Bard","Cleric","Druid","Sorcerer","Wizard"].includes(name))casterLevel=level;
+ else if(name==="Artificer")casterLevel=Math.ceil(level/2);
+ else if(["Paladin","Ranger"].includes(name))casterLevel=Math.floor(level/2);
+ else if((name==="Fighter"&&/eldritch knight/i.test(state.subclass||""))||(name==="Rogue"&&/arcane trickster/i.test(state.subclass||"")))return Array.from({length:9},(_,index)=>thirdCasterSlots[level-1]?.[index]||0);
+ return casterLevel?Array.from({length:9},(_,index)=>fullCasterSlots[casterLevel-1]?.[index]||0):Array(9).fill(0);
+}
+function spellSelectionCapacity(){
+ const cl=selectedClassRecord(),name=cl?.name,level=Math.max(1,Math.min(20,Number(state.characterLevel)||1)),ability=({Artificer:"INT",Bard:"CHA",Cleric:"WIS",Druid:"WIS",Paladin:"CHA",Ranger:"WIS",Sorcerer:"CHA",Warlock:"CHA",Wizard:"INT"})[name];
+ let cantrips=cantripProgression[name]?.[level-1]||0;
+ if(name==="Fighter"&&/eldritch knight/i.test(state.subclass||""))cantrips=level<3?0:level<10?2:3;
+ if(name==="Rogue"&&/arcane trickster/i.test(state.subclass||""))cantrips=level<3?0:3;
+ if(!ability)return {cantrips,known:null,prepared:null};
+ if(knownSpellProgression[name])return {cantrips,known:knownSpellProgression[name][level-1]||0,prepared:null};
+ const abilityMod=modifier(effectiveAbilityScore(ability)||10);
+ if(name==="Artificer")return {cantrips,known:null,prepared:Math.max(1,abilityMod+Math.floor(level/2))};
+ if(name==="Paladin")return {cantrips,known:null,prepared:Math.max(1,abilityMod+Math.floor(level/2))};
+ if(["Cleric","Druid","Wizard"].includes(name))return {cantrips,known:null,prepared:Math.max(1,abilityMod+level)};
+ return {cantrips,known:null,prepared:null};
+}
 function reconcileSelectedSpells(){
  const available=new Set(eligibleSpells().map(spell=>spell.name));
  state.selectedSpells=(state.selectedSpells||[]).filter(name=>available.has(name));
@@ -392,9 +428,16 @@ function spellOptionLabel(spell){
  return `${spell.name} · ${kind}`;
 }
 function renderSpellChoiceGroups(){
- const spells=eligibleSpells();if(!spells.length)return `<p class="detail-hint">No spells are available for this class and level.</p>`;
- const levels=[...new Set(spells.map(spell=>Number(spell.level)||0))].sort((a,b)=>a-b);
- return `<div class="spell-level-groups">${levels.map(level=>{const label=level===0?"Cantrips":`Level ${level} spells`;return `<div class="spell-level-group"><label for="spellChoice-${level}">${label}</label><select id="spellChoice-${level}" data-spell-level="${level}"><option value="">Choose a ${level===0?"cantrip":`level ${level} spell`}…</option>${spells.filter(spell=>(Number(spell.level)||0)===level).map(spell=>`<option value="${escapeHtml(spell.name)}">${escapeHtml(spell.name)}</option>`).join("")}</select></div>`;}).join("")}</div>`;
+ const spells=eligibleSpells(),slots=classSpellSlots(),capacity=spellSelectionCapacity();
+ const groups=Array.from({length:10},(_,level)=>{
+  const groupSpells=spells.filter(spell=>(Number(spell.level)||0)===level),label=level===0?"Cantrips":`Level ${level} spells`;
+  const limit=level===0?capacity.cantrips:slots?.[level-1]||0;
+  const countText=level===0?`${limit} known`:slots===null?"Subclass slots":limit?`${limit} slot${limit===1?"":"s"}`:"No slots at this level";
+  const lockText=!state.characterClass?"Choose a class first":level>0&&maxSpellLevelForCurrentClass()<level?"Not unlocked for this class level":!groupSpells.length?"No eligible spells loaded":"";
+  return `<div class="spell-level-group${lockText?" is-locked":""}"><label for="spellChoice-${level}"><span>${label}</span><small>${countText} · ${groupSpells.length} options</small></label><select id="spellChoice-${level}" data-spell-level="${level}" ${lockText?"disabled":""}><option value="">${lockText||`Choose a ${level===0?"cantrip":`level ${level} spell`}…`}</option>${groupSpells.map(spell=>`<option value="${escapeHtml(spell.name)}">${escapeHtml(spell.name)}</option>`).join("")}</select></div>`;
+ }).join("");
+ const selectionText=capacity.known!==null?`${capacity.known} leveled spells known`:capacity.prepared!==null?`Prepare up to ${capacity.prepared} leveled spells`:"Spell choices depend on your subclass";
+ return `<p class="spell-capacity-summary">${capacity.cantrips} cantrips known · ${selectionText}. Level groups show your spell slots and eligible options.</p><div class="spell-level-groups">${groups}</div>`;
 }
 function recordPrerequisiteSummary(record){
  const prerequisites=record?.prerequisite||[];
@@ -435,7 +478,8 @@ function printedSpeciesAbilityBonuses(){const out={};[selectedSpeciesRecord(),se
 function speciesAbilityBonuses(){if(!state.species||state.edition!=="2014")return {};return state.flexibleSpeciesAbilities?flexibleSpeciesAbilityBonuses():printedSpeciesAbilityBonuses()}
 function speciesAbilityIncreaseText(){if(state.edition==="2024")return "The 2024 rules assign ability score increases through your background, not your species.";const bonuses=printedSpeciesAbilityBonuses(),parts=Object.entries(bonuses).filter(([,value])=>value).map(([ability,value])=>`+${value} ${ability}`);return parts.length?parts.join(", "):"No ability score increase is listed for this species record."}
 function flexibleSpeciesAbilityMarkup(){if(!state.species)return "";if(state.edition!=="2014")return `<div class="species-ability-summary"><strong>Ability score increases</strong><p>${escapeHtml(speciesAbilityIncreaseText())}</p></div>`;const enabled=Boolean(state.flexibleSpeciesAbilities),picks=state.flexibleSpeciesAbilityPicks||[];const control=(index,label)=>`<label class="field">${label}<select data-flexible-species-ability="${index}" ${enabled?"":"disabled"}><option value="">Choose ability…</option>${abilities.map(a=>`<option value="${a}" ${picks[index]===a?"selected":""}>${a}</option>`).join("")}</select></label>`;return `<div class="species-ability-summary"><strong>Ability score increases</strong><p>As printed: ${escapeHtml(speciesAbilityIncreaseText())}</p><label class="field">Ability increase method<select id="speciesAbilityMode"><option value="printed" ${enabled?"":"selected"}>Use ${escapeHtml(state.species)} increases as printed</option><option value="tasha" ${enabled?"selected":""}>Use Tasha’s Customizing Your Origin</option></select></label><p class="detail-hint">Tasha’s option keeps this species and its traits, and lets you place a +2 and +1 in different abilities.</p>${enabled?`<div class="form-row">${control(0,"+2 ability")}${control(1,"+1 ability")}</div>`:""}</div>`}
-function effectiveAbilityScore(ability){const score=state.scores[ability];if(score===null||score===undefined||score==="")return null;return Number(score)+(backgroundAbilityBonuses()[ability]||0)+(speciesAbilityBonuses()[ability]||0)}
+function effectiveAbilityScore(ability){const score=state.scores[ability];if(score===null||score===undefined||score==="")return null;return Math.min(20,Number(score)+(backgroundAbilityBonuses()[ability]||0)+(speciesAbilityBonuses()[ability]||0))}
+function abilityScoreSummary(ability){const base=state.scores[ability],total=effectiveAbilityScore(ability);if(total===null)return "Enter a score to see its modifier.";const increase=Math.max(0,total-Number(base));return `Final score ${total} · Modifier ${modText(total)}${increase?` · +${increase} increase applied`:""}`}
 function proficiencyBonus(level=state.characterLevel){return 2+Math.floor((Math.max(1,Number(level)||1)-1)/4)}
 function abilityKey(value){return ({strength:"STR",dexterity:"DEX",constitution:"CON",intelligence:"INT",wisdom:"WIS",charisma:"CHA"})[String(value||"").toLowerCase()]||String(value||"").toUpperCase()}
 function selectedSpeciesRecord(){if(!state.species||!speciesDetails)return null;const records=(speciesDetails.races||[]).filter(x=>x.name===state.species),preferred=state.edition==="2024"?"XPHB":"PHB";return records.find(x=>x.source===preferred)||(state.edition==="2014"?records.find(x=>Array.isArray(x.ability)&&x.ability.length):records.find(x=>x.source==="MPMM"))||records[0]||null}
@@ -587,11 +631,11 @@ function scoreControl(a,id){
   const remaining=27-pointBuySpent(a);
   return `<select id="${id}" data-score="${a}"><option value="">Choose…</option>${Object.keys(pointBuyCosts).map(Number).filter(n=>pointBuyCosts[n]<=remaining).map(n=>`<option value="${n}" ${Number(state.scores[a])===n?"selected":""}>${n} (${pointBuyCosts[n]} pt${pointBuyCosts[n]===1?"":"s"})</option>`).join("")}</select>`;
  }
- return `<input id="${id}" type="number" min="1" max="30" value="${state.scores[a]}" data-score="${a}">`;
+ return `<input id="${id}" type="number" min="1" max="20" value="${state.scores[a]}" data-score="${a}">`;
 }
 function scoreCards(){
  const spent=abilities.reduce((sum,a)=>sum+(pointBuyCosts[Number(state.scores[a])]??0),0);
- return `${state.method==="pointbuy"?`<p class="detail-hint">Point Buy: ${spent} / 27 points spent · ${27-spent} remaining. Scores range from 8 to 15.</p>`:""}<div class="ability-grid">${abilities.map(a=>`<div class="ability-card"><label for="score-${a}" title="${abilityDescriptions[a]}">${a} ⓘ</label>${scoreControl(a,"score-"+a)}<div class="ability-mod">Base ${state.scores[a]??"—"} · Background +${backgroundAbilityBonuses()[a]||0} · Species +${speciesAbilityBonuses()[a]||0} · Modifier <strong>${modText(effectiveAbilityScore(a))}</strong></div></div>`).join("")}</div>`;
+ return `${state.method==="pointbuy"?`<p class="detail-hint">Point Buy: ${spent} / 27 points spent · ${27-spent} remaining. Scores range from 8 to 15.</p>`:""}<div class="ability-grid">${abilities.map(a=>`<div class="ability-card"><label for="score-${a}" title="${abilityDescriptions[a]}">${a} ⓘ</label>${scoreControl(a,"score-"+a)}<div class="ability-mod">${abilityScoreSummary(a)}</div></div>`).join("")}</div>`;
 }
 function speciesSummary(name){return `<p class="section-kicker">SPECIES OVERVIEW · ${state.edition} RULES</p><h3>${speciesLabel(name,state.speciesVariant)}</h3><p>${speciesInfo[name]||"Explore this species as a starting point for your character concept."}</p><p class="detail-hint">Use these traits as prompts for your character idea, then adjust details with your DM.</p>`;}
 function combinationSummary(){if(!state.species&&!state.characterClass)return "Choose a species and class to see an interaction overview.";if(!state.species||!state.characterClass)return "Choose both a species and class to see how their features may interact. No choice is recommended automatically.";return `${speciesLabel(state.species,state.speciesVariant)} + ${state.characterClass}: compare the species traits with the class focus (${primary[state.characterClass]}). No mechanical bonus or penalty is assumed until the edition-specific rules data is connected.`;}
@@ -610,7 +654,7 @@ function renderPanel(panel){
  <div class="field"><label>RULESET</label><input disabled value="D&D ${state.edition}"></div>
  <div class="field"><label>ABILITY METHOD</label><input disabled value="${labels[state.method]}"></div>
 </div>
-<div class="panel-card"><h3>Ability Scores</h3><p>Set scores before reviewing the character's derived bonuses.</p><div class="ability-grid">${abilities.map(a=>`<div class="ability-card"><label for="overview-score-${a}" title="${abilityDescriptions[a]}">${a} ⓘ</label>${scoreControl(a,"overview-score-"+a).replace("data-score=","data-overview-score=")}<div class="ability-mod">Base ${state.scores[a]??"—"} · Background +${backgroundAbilityBonuses()[a]||0} · Species +${speciesAbilityBonuses()[a]||0} · Modifier <strong>${modText(effectiveAbilityScore(a))}</strong></div></div>`).join("")}</div></div>
+<div class="panel-card"><h3>Ability Scores</h3><p>Adventurers can normally raise a score to 20. The modifier below uses the final score after increases.</p><div class="ability-grid">${abilities.map(a=>`<div class="ability-card"><label for="overview-score-${a}" title="${abilityDescriptions[a]}">${a} ⓘ</label>${scoreControl(a,"overview-score-"+a)}<div class="ability-mod">${abilityScoreSummary(a)}</div></div>`).join("")}</div></div>
 ${armorEquipmentMarkup()}${weaponEquipmentMarkup()}
 <div class="sheet-inline-grid">
  <details class="sheet-inline-section"><summary>Species & Traits</summary><p>${state.species?speciesLabel(state.species,state.speciesVariant):"Choose your species and lineage in the sheet controls above."}</p><p>${state.species?speciesInfo[state.species]||"Sourcebook species records are loaded below.":"Your selected species traits will be collected here."}</p>${flexibleSpeciesAbilityMarkup()}${speciesSourceMarkup()}${speciesDetailMarkup()}</details>
@@ -619,7 +663,7 @@ ${armorEquipmentMarkup()}${weaponEquipmentMarkup()}
  <details class="sheet-inline-section"><summary>Background</summary><p>Choose a background for character history and any ability or feat choices it grants.</p><div class="field"><label for="backgroundChoice">BACKGROUND</label><select id="backgroundChoice"><option value="">Choose background…</option>${uniqueChoiceRecords(optionCatalog?.backgrounds||[]).map(x=>`<option value="${escapeHtml(x.name+"|"+x.source)}" ${selectedBackgroundRecord()?.name===x.name&&selectedBackgroundRecord()?.source===x.source?"selected":""}>${escapeHtml(x.name)}</option>`).join("")}</select></div><div class="background-details">${backgroundRulesMarkup()}${backgroundAbilityMarkup()}</div></details>
  <details class="sheet-inline-section"><summary>Spells to Explore</summary><p>${state.characterClass?`Only spells available to ${state.characterClass}${state.subclass?` (${state.subclass})`:""} through character level ${Number(state.characterLevel)||1} are listed. Increase the level above to explore spells that unlock later.`:"Choose a class to see its available spells."}</p>${renderSpellChoiceGroups()}<p class="spell-attribution">Spell descriptions are from the <a href="https://www.dndbeyond.com/srd" target="_blank" rel="noreferrer">System Reference Document 5.2.1</a> and <a href="https://media.wizards.com/2023/downloads/dnd/SRD_CC_v5.1.pdf" target="_blank" rel="noreferrer">System Reference Document 5.1</a> by Wizards of the Coast, licensed under CC-BY-4.0.</p><div id="selectedSpellList">${renderSelectedChoices(state.selectedSpells,"spell")}</div></details>
 </div>`,
- abilities:()=>header("Ability Scores","Enter or assign your six ability scores. You can change them at any time.")+`<div class="panel-card"><h3>${labels[state.method]}</h3><p>${state.method==="standard"?"Assign each standard array value to an ability.":state.method==="pointbuy"?"Choose each score from the dropdown. The total cannot exceed 27 points.":state.method==="rolled"?"Enter the six final totals from your physical dice rolls.": "Enter the scores permitted by your table's house rules."}</p></div>`+scoreCards()+`<div class="panel-actions"><button class="small-button" id="applyScores">Update sheet</button></div><div class="panel-card"><h3>Current modifiers</h3><div class="info-list">${abilities.map(a=>`<div class="info-row"><span>${a}</span><strong>${state.scores[a]} (${modText(state.scores[a])})</strong></div>`).join("")}</div></div>`,
+ abilities:()=>header("Ability Scores","Enter or assign your six ability scores. You can change them at any time.")+`<div class="panel-card"><h3>${labels[state.method]}</h3><p>${state.method==="standard"?"Assign each standard array value to one ability. Each number can be used once.":state.method==="pointbuy"?"Choose each score from the dropdown. The total cannot exceed 27 points.":state.method==="rolled"?"Enter the six final totals from your physical dice rolls.": "Enter the scores permitted by your table's house rules. Adventurer scores normally cap at 20."}</p></div>`+scoreCards()+`<div class="panel-actions"><button class="small-button" id="applyScores">Update sheet</button></div><div class="panel-card"><h3>Final ability modifiers</h3><div class="info-list">${abilities.map(a=>`<div class="info-row"><span>${a}</span><strong>${abilityScoreSummary(a)}</strong></div>`).join("")}</div></div>`,
  species:()=>header("Species","Choose a species from the dropdown and inspect its overview before deciding.")+`<div class="form-row"><div class="field"><label for="speciesSelect">Choose a species</label><select id="speciesSelect"><option value="">Select a species…</option>${speciesOptions.map(x=>`<option value="${x}" ${state.species===x?"selected":""}>${x}</option>`).join("")}</select></div><div class="field"><label for="speciesVariantSelect">Choose a variant / lineage</label><select id="speciesVariantSelect" ${state.species&&speciesVariantOptions(state.species).length?"":"disabled"}><option value="">${state.species&&speciesVariantOptions(state.species).length?"Select a variant…":"No variants available"}</option>${speciesVariantOptions(state.species).map(x=>`<option value="${escapeHtml(x)}" ${state.speciesVariant===x?"selected":""}>${escapeHtml(String(x).split(" · ")[0])}</option>`).join("")}</select></div></div><div class="field"><label>Ruleset</label><input disabled value="D&D ${state.edition} rules"></div><div id="speciesDetails" class="panel-card">${state.species?speciesSummary(state.species):"<h3>No species selected</h3><p>Choose an option to see its overview and traits to investigate.</p>"}</div><div class="panel-card"><h3>Species + class interaction</h3><p>${combinationSummary()}</p></div><div class="panel-actions"><button class="small-button" id="clearSpecies">Clear selection</button></div>`,
  class:()=>header("Class","Choose a class from the dropdown. Each class shows its role and primary ability focus.")+`<div class="field"><label for="classSelect">Choose a class</label><select id="classSelect"><option value="">Select a class…</option>${classes.map(c=>`<option title="${classInfo[c]}" value="${c}" ${state.characterClass===c?"selected":""}>${c} — ${primary[c]}</option>`).join("")}</select></div><div id="classDetails" class="panel-card">${state.characterClass?classSummary(state.characterClass):"<h3>No class selected</h3><p>Choose a class to see its overview and primary ability focus.</p>"}</div><div class="panel-card"><h3>Species + class interaction</h3><p>${combinationSummary()}</p></div>`,
  equipment:()=>header("Equipment","Choose a weapon to compare its attack and damage, and see proficiency guidance for armor and shields.")+armorEquipmentMarkup()+weaponEquipmentMarkup()
@@ -627,7 +671,7 @@ ${armorEquipmentMarkup()}${weaponEquipmentMarkup()}
  panelEl.innerHTML=(content[panel]||content.overview)();
  panelEl.querySelectorAll(".sheet-inline-section").forEach(section=>{if(openSections.has(section.querySelector("summary")?.textContent.trim()))section.open=true;});
 
- panelEl.querySelectorAll("[data-score]").forEach(input=>input.addEventListener("change",()=>{const n=Number(input.value);if(input.value===""&&state.method==="standard"){state.scores[input.dataset.score]=null;renderPanel("abilities");return;}if(Number.isFinite(n)&&n>=1&&n<=30&&(state.method==="rolled"||state.method==="custom"||(state.method==="standard"&&standardArray.includes(n))||(state.method==="pointbuy"&&pointBuyCosts[n]!==undefined&&pointBuySpent(input.dataset.score)+pointBuyCosts[n]<=27))){if(state.method==="standard"&&abilities.some(a=>a!==input.dataset.score&&Number(state.scores[a])===n)){toast("That Standard Array number is already assigned.");renderPanel(state.panel);return;}state.scores[input.dataset.score]=n;renderPanel(state.panel);}else{input.value=state.scores[input.dataset.score];toast("Choose a valid ability score")}}));
+ panelEl.querySelectorAll("[data-score]").forEach(input=>input.addEventListener("change",()=>{const n=Number(input.value),ability=input.dataset.score;if(input.value===""&&state.method==="standard"){state.scores[ability]=null;renderPanel(state.panel);return;}if(Number.isFinite(n)&&n>=1&&n<=20&&(state.method==="rolled"||state.method==="custom"||(state.method==="standard"&&standardArray.includes(n))||(state.method==="pointbuy"&&pointBuyCosts[n]!==undefined&&pointBuySpent(ability)+pointBuyCosts[n]<=27))){if(state.method==="standard"&&abilities.some(a=>a!==ability&&Number(state.scores[a])===n)){toast("Each Standard Array number can be assigned only once.");renderPanel(state.panel);return;}state.scores[ability]=n;renderPanel(state.panel);}else{input.value=state.scores[ability]??"";toast("Choose a valid ability score")}}));
  const apply=panelEl.querySelector("#applyScores");if(apply)apply.addEventListener("click",()=>toast("Ability scores updated"));
  const backgroundChoice=panelEl.querySelector("#backgroundChoice");if(backgroundChoice)backgroundChoice.addEventListener("change",()=>{state.background=backgroundChoice.value;state.backgroundAbilityPicks={mode:"split",abilities:[]};state.backgroundCharacterPicks={};state.backgroundEquipmentChoices={};saveDraftSilently();renderPanel(state.panel)});const backgroundAbilityMode=panelEl.querySelector("#backgroundAbilityMode");if(backgroundAbilityMode)backgroundAbilityMode.addEventListener("change",()=>{state.backgroundAbilityPicks={mode:backgroundAbilityMode.value,abilities:[]};saveDraftSilently();renderPanel(state.panel)});panelEl.querySelectorAll("[data-background-ability]").forEach(el=>el.addEventListener("change",()=>{const picks=state.backgroundAbilityPicks||{mode:backgroundAbilityMode?.value||"split",abilities:[]};picks.abilities=picks.abilities||[];picks.abilities[Number(el.dataset.backgroundAbility)]=el.value;state.backgroundAbilityPicks=picks;saveDraftSilently();renderPanel(state.panel)}));
  panelEl.querySelectorAll("[data-background-characteristic]").forEach(el=>el.addEventListener("change",()=>{state.backgroundCharacterPicks=state.backgroundCharacterPicks||{};state.backgroundCharacterPicks[el.dataset.backgroundCharacteristic]=Number(el.value)||null;saveDraftSilently();renderPanel(state.panel)}));panelEl.querySelectorAll("[data-background-roll]").forEach(button=>button.addEventListener("click",()=>{const key=button.dataset.backgroundRoll,select=panelEl.querySelector(`[data-background-characteristic="${key}"]`),rows=select?[...select.options].slice(1):[];if(rows.length){state.backgroundCharacterPicks=state.backgroundCharacterPicks||{};state.backgroundCharacterPicks[key]=Number(rows[Math.floor(Math.random()*rows.length)].value);saveDraftSilently();renderPanel(state.panel)}}));
