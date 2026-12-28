@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 40938)
-Total output lines: 1051
-
 const state = { edition: "2014", method: "rolled", panel: "overview", scores: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 }, species: "", speciesVariant: "", characterClass: "", characterName: "", background:"", feat:"", spell:"", item:"", subclass:"", subclassSource:"", skillProficiencies:[], characterLevel:1 };
 try {
   const saved = JSON.parse(localStorage.getItem("dnd-architect-saved-draft-v1") || "null");
@@ -547,7 +544,34 @@ function refreshEquipmentEligibility(){
  state.startingEquipmentChoices={};state.startingEquipmentWeaponPicks={};
 }
 function reconcileSubclassChoice(){const cl=selectedClassRecord(),choice=(cl?.subclasses||[]).find(record=>record.name===state.subclass&&record.source===state.subclassSource);if(state.subclass&&(!choice||subclassUnlockLevel(cl,choice)>(Number(state.characterLevel)||1))){state.subclass="";state.subclassSource="";}}
-fun…938 tokens truncated…=selected?Number(typeof selected.ac==="number"?selected.ac:selected.ac?.base):10,cap=selected?.type==="HA"?0:selected?.type==="MA"?2:99,dexMod=dex===null?0:modifier(dex),usedDex=Math.min(dexMod,cap),shield=selectedShield(),dexFormula=usedDex?` ${usedDex>0?"+":"−"} ${Math.abs(usedDex)} Dexterity`:"",shieldFormula=shield?` + shield ${Number(shield.ac)||2}`:"",formula=selected?`${selected.name} ${base}${dexFormula}${shieldFormula}`:`10${dexFormula}${shieldFormula}`;
+function changeCharacterClass(value){state.characterClass=value;state.subclass="";state.subclassSource="";reconcileSelectedSpells();refreshEquipmentEligibility();saveDraftSilently();renderPanel(state.panel)}
+function classArmorProficiencies(){
+ const out=new Set((selectedClassRecord()?.armor||[]).map(x=>String(typeof x==="string"?x:x?.proficiency||"").toLowerCase()).map(x=>x==="shield"?"shields":x));
+ activeClassRecords().slice(1).forEach(({record})=>{const gained=record.multiclassing?.proficienciesGained||{};(gained.armor||[]).forEach(x=>out.add(String(x).toLowerCase()));(gained.armorProficiencies||[]).forEach(o=>Object.entries(o||{}).forEach(([k,v])=>{if(v===true)out.add(k.toLowerCase());}));});
+ const speciesText=selectedSpeciesTraitText();for(const category of ["light","medium","heavy"])if(new RegExp(`proficien(?:t|cy) (?:with|in)[^.]*\\b${category}\\b[^.]*armor`).test(speciesText))out.add(category);if(/proficien(?:t|cy) (?:with|in)[^.]*shields?/.test(speciesText))out.add("shields");return [...out].map(x=>x==="shield"?"shields":x);
+}
+function armorOptions(){const trained=classArmorProficiencies(),druidMetalNames=new Set(["breastplate","chain mail","chain shirt","half plate armor","plate armor","ring mail","scale mail","splint armor"]);return (itemDetails?.item||[]).filter(x=>x.coreEquipment&&["LA","MA","HA"].includes(x.type)&&x.ac!==undefined&&trained.includes(({LA:"light",MA:"medium",HA:"heavy"})[x.type])&&!(state.edition==="2014"&&state.characterClass==="Druid"&&druidMetalNames.has(x.name.toLowerCase()))).sort((a,b)=>a.name.localeCompare(b.name))}
+function armorIsProficient(armor=selectedArmor()){if(!armor)return true;const category=({LA:"light",MA:"medium",HA:"heavy"})[armor.type];return classArmorProficiencies().includes(category)}
+function shieldOptions(){return classArmorProficiencies().includes("shields")?(itemDetails?.item||[]).filter(x=>x.coreEquipment&&x.type==="S"&&x.ac!==undefined).sort((a,b)=>a.name.localeCompare(b.name)):[]}
+function itemKey(item){return item?item.name+"|"+item.source:""}
+function findItem(key){if(!key||!itemDetails)return null;const [name,source]=String(key).split("|");return (itemDetails.item||[]).find(x=>x.name===name&&(!source||x.source===source))||null}
+function selectedArmor(){return findItem(state.equippedArmor)}
+function selectedShield(){return findItem(state.equippedShield)}
+function armorClassValue(){
+ const dex=effectiveAbilityScore("DEX");if(dex===null)return null;
+ const dexMod=modifier(dex),armor=selectedArmor(),shield=selectedShield();
+ let base=10+dexMod;
+ if(armor){const raw=typeof armor.ac==="number"?armor.ac:Number(armor.ac?.base);if(Number.isFinite(raw)){const cap=armor.type==="HA"?0:armor.type==="MA"?2:99;base=raw+Math.min(dexMod,cap)}}
+ if(shield)base+=Number(shield.ac)||2;
+ const bonus=Number.parseInt(String(armor?.bonusAc||"0").replace("+",""),10)||0;
+ return base+bonus;
+}
+function armorEquipmentMarkup(){
+ const armor=armorOptions(),shields=shieldOptions();
+ const option=(x,selected)=>`<option value="${escapeHtml(itemKey(x))}" ${selected===itemKey(x)?"selected":""}>${escapeHtml(x.name)}</option>`;
+ const armorControl=armor.length?`<label class="field">Armor<select id="equippedArmor"><option value="">Unarmored</option>${armor.map(x=>option(x,state.equippedArmor)).join("")}</select></label>`:`<p class="detail-hint">No armor options are loaded for this ruleset.</p>`;
+ const shieldControl=shields.length?`<label class="field">Shield<select id="equippedShield"><option value="">No shield</option>${shields.map(x=>option(x,state.equippedShield)).join("")}</select></label>`:`<p class="detail-hint">No shield options are loaded for this ruleset.</p>`;
+ const ac=armorClassValue(),selected=selectedArmor(),dex=effectiveAbilityScore("DEX"),base=selected?Number(typeof selected.ac==="number"?selected.ac:selected.ac?.base):10,cap=selected?.type==="HA"?0:selected?.type==="MA"?2:99,dexMod=dex===null?0:modifier(dex),usedDex=Math.min(dexMod,cap),shield=selectedShield(),dexFormula=usedDex?` ${usedDex>0?"+":"−"} ${Math.abs(usedDex)} Dexterity`:"",shieldFormula=shield?` + shield ${Number(shield.ac)||2}`:"",formula=selected?`${selected.name} ${base}${dexFormula}${shieldFormula}`:`10${dexFormula}${shieldFormula}`;
  return `<div class="panel-card"><h3>Armor & Shield Choice</h3><div class="form-row">${armorControl}${shieldControl}</div><div class="armor-class-preview"><span>Estimated Armor Class</span><strong>${ac===null?"—":ac}</strong><p>${escapeHtml(formula)}. Light armor adds Dexterity, medium armor adds up to +2, and heavy armor does not add Dexterity.</p></div></div>`;
 }
 function constitutionModifier(){const score=effectiveAbilityScore("CON");return score===null?null:modifier(score)}
