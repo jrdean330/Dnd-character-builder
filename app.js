@@ -1,11 +1,4 @@
 const state = { edition: "2014", method: "rolled", panel: "overview", scores: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 }, species: "", speciesVariant: "", characterClass: "", characterName: "", background:"", feat:"", spell:"", item:"", subclass:"", subclassSource:"", skillProficiencies:[], characterLevel:1 };
-try {
-  const saved = JSON.parse(localStorage.getItem("dnd-architect-draft") || "null");
-  if (saved && typeof saved === "object") {
-    Object.assign(state, saved);
-    state.scores = { ...state.scores, ...(saved.scores || {}) };
-  }
-} catch (_) {}
 state.selectedSpells=Array.isArray(state.selectedSpells)?state.selectedSpells:[];
 state.selectedItems=Array.isArray(state.selectedItems)?state.selectedItems:[];
 state.inventoryQuantities=state.inventoryQuantities&&typeof state.inventoryQuantities==="object"?state.inventoryQuantities:{};
@@ -595,7 +588,7 @@ function scoreCards(){
 }
 function speciesSummary(name){return `<p class="section-kicker">SPECIES OVERVIEW · ${state.edition} RULES</p><h3>${speciesLabel(name,state.speciesVariant)}</h3><p>${speciesInfo[name]||"Explore this species as a starting point for your character concept."}</p><p class="detail-hint">Use these traits as prompts for your character idea, then adjust details with your DM.</p>`;}
 function combinationSummary(){if(!state.species&&!state.characterClass)return "Choose a species and class to see an interaction overview.";if(!state.species||!state.characterClass)return "Choose both a species and class to see how their features may interact. No choice is recommended automatically.";return `${speciesLabel(state.species,state.speciesVariant)} + ${state.characterClass}: compare the species traits with the class focus (${primary[state.characterClass]}). No mechanical bonus or penalty is assumed until the edition-specific rules data is connected.`;}
-function saveDraftSilently(){try{localStorage.setItem("dnd-architect-draft",JSON.stringify(state));}catch(_){}}
+function saveDraftSilently(){/* Character changes stay in memory until Save draft is clicked. */}
 function renderPanel(panel){
  state.panel=panel;
  const panelEl=$("sheetPanel");
