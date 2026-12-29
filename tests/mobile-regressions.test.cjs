@@ -1,0 +1,142 @@
+// Run: node --test tests/mobile-regressions.test.cjs
+// Logic/markup integration tests against the real bundled data, with a minimal DOM
+// shim for the setup handlers. Actual touch behavior still requires real browsers.
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const vm=require("node:vm");
+const root=path.join(__dirname,"..");
+const elements=new Map(),events=new Map();
+let confirmations=true,stored=null;
+function el(id){
+ if(elements.has(id))return elements.get(id);
+ const obj={id,value:"",checked:false,disabled:false,dataset:{},classList:{add(){},remove(){},toggle(){}},setAttribute(){},contains(){return false},querySelector(){return null},querySelectorAll(){if(id==="methodChoices")return ["rolled","standard","pointbuy","custom"].map(v=>el("method-"+v));if(id==="editionChoices")return ["2014","2024"].map(v=>el("edition-"+v));return []},addEventListener(k,cb){events.set(id+":"+k,cb)},innerHTML:""};
+ elements.set(id,obj);return obj;
+}
+for(const k of ["rolled","standard","pointbuy","custom","2014","2024"])el((/^\d/.test(k)?"edition-":"method-")+k).dataset.value=k;
+const cx=vm.createContext({console,localStorage:{getItem(){return stored},setItem(k,v){stored=v}},document:{getElementById:el,querySelectorAll(){return []},activeElement:null,documentElement:{scrollHeight:800}},window:{scrollY:0,innerHeight:800,scrollTo(){},confirm(){return confirmations}},setTimeout,clearTimeout,fetch:async url=>{const f=path.join(root,url);return {ok:fs.existsSync(f),json:async()=>JSON.parse(fs.readFileSync(f,"utf8"))}}});
+const run=s=>vm.runInContext(s,cx),json=s=>JSON.parse(JSON.stringify(run(s)));
+run(fs.readFileSync(path.join(root,"app.js"),"utf8"));
+async function edition(value){run('state.edition='+JSON.stringify(value));assert.equal(await run("loadSpeciesCatalog()"),true);assert.equal(await run("loadOptionCatalogs()"),true)}
+function build(name,level,sub="",source=""){run('Object.assign(state,'+JSON.stringify({characterClass:name,characterLevel:level,subclass:sub,subclassSource:source,spellPlans:{},spellChoicesBySlot:{},selectedSpells:[],spellPlanMigrated:true,species:"",speciesSource:"",background:"",backgroundAbilityPicks:{},flexibleSpeciesAbilities:false,flexibleSpeciesAbilityPicks:[],scores:{STR:10,DEX:10,CON:10,INT:16,WIS:10,CHA:10}})+')')}
+test("mobile and rules regression suite",async t=>{
+ await edition("2014");
+ await t.test("source identity survives catalog loading, legacy and revised previews differ",()=>{
+  const records=json('spellCatalog.spells.filter(x=>x.name==="Ice Storm").map(x=>({source:x.source,description:x.description,damage:x.damageSummary}))');
+  assert.equal(records.length,2);const old=records.find(x=>x.source==="PHB"),modern=records.find(x=>x.source==="XPHB");
+  assert.ok(old&&modern);assert.notEqual(old.description,modern.description);assert.match(old.damage,/2d8/);assert.match(modern.damage,/2d10/);
+  assert.equal(run('exactRecord(spellCatalog.spells,"Ice Storm|XPHB").source'),"XPHB");
+ });
+ await t.test("2014 Hexblade: class and subclass access, no pre-unlock grant",()=>{
+  build("Warlock",1,"The Hexblade","XGE");
+  assert.ok(run('eligibleSpells().some(s=>s.name==="Shield")'));
+  assert.ok(run('selectedSubclassFeatures().some(s=>s.name==="Hex Warrior")'));
+  assert.ok(!run('grantedSpellRecords().some(s=>s.name==="Shield")'));
+  assert.equal(run('spellSelectionCapacity().known'),2);
+ });
+ await t.test("Warlock Mystic Arcanum separate from pact slots, unlock 11/13/15/17",()=>{
+  for(const [level,count,max] of [[10,0,5],[11,1,6],[13,2,7],[15,3,8],[17,4,9]]){
+   build("Warlock",level);assert.equal(run("spellSelectionCapacity().arcanum.length"),count);
+   assert.equal(run("maxSpellLevelForCurrentClass()"),max);
+   assert.equal(run('classSpellSlots().slice(5).some(Boolean)'),false);
+   assert.ok(run('spellSlotsForChoices().filter(x=>x.kind==="choice").every(x=>x.options.every(s=>s.level<=5))'));
+  }
+ });
+ await t.test("classic half-caster slots/known and 2014 Wizard prepared separate from spellbook",()=>{
+  build("Ranger",1);assert.equal(run("maxSpellLevelForCurrentClass()"),0);
+  run("state.characterLevel=2");assert.deepEqual(json("classSpellSlots().slice(0,2)"),[2,0]);assert.equal(run("spellSelectionCapacity().known"),2);
+  run("state.characterLevel=3");assert.deepEqual(json("classSpellSlots().slice(0,2)"),[3,0]);
+  build("Wizard",1);assert.deepEqual(json("spellSelectionCapacity()"),{cantrips:3,known:null,prepared:4,spellbook:6,arcanum:[]});
+  assert.equal(run('spellSlotsForChoices().filter(x=>x.kind==="book").length'),6);
+  run('updateSpellChoice("book:0","Magic Missile|PHB");updateSpellChoice("prepared:0","Magic Missile|PHB")');
+  assert.equal(run('state.spellChoicesBySlot["prepared:0"]'),"Magic Missile|PHB");
+  run('updateSpellChoice("book:0","")');assert.equal(run('state.spellChoicesBySlot["prepared:0"]'),undefined);
+ });
+ await t.test("2014 subclass locks and revision alias map; alternative remains available",()=>{
+  build("Wizard",1);assert.match(run("subclassSelectOptions()"),/unlock at level 2/);
+  run("state.characterLevel=3");assert.equal(run('classSubclassChoices(selectedClassRecord()).filter(x=>subclassFamily("Wizard",x.name)==="abjurer").length'),1);
+  assert.ok(run('classSubclassChoices(selectedClassRecord()).some(x=>x.name==="School of Abjuration")'));
+  assert.ok(run('allSubclassVersions(selectedClassRecord()).some(x=>x.name==="Abjurer")'));
+ });
+ await t.test("2014 ability budgets ignore modern background increases; custom origin distinct",()=>{
+  build("Wizard",1);run('Object.assign(state,{species:"Half-Orc",background:"Scribe|XPHB",backgroundAbilityPicks:{mode:"split",abilities:["INT","WIS"]}})');
+  assert.deepEqual(json("speciesAbilityBonuses()"),{STR:2,CON:1});assert.deepEqual(json("backgroundAbilityBonuses()"),{});
+  run('state.flexibleSpeciesAbilities=true;state.flexibleSpeciesAbilityPicks=["INT","INT"]');
+  assert.deepEqual(json("speciesAbilityBonuses()"),{});
+  run('state.flexibleSpeciesAbilityPicks=["INT","WIS"]');assert.deepEqual(json("speciesAbilityBonuses()"),{INT:2,WIS:1});
+ });
+ await t.test("score method reselect preserves values; confirm before actual reset",()=>{
+  run('state.method="pointbuy";state.scoreEdited=true;state.scores.STR=15');
+  events.get("method-pointbuy:click")();assert.equal(run("state.scores.STR"),15);
+  confirmations=false;events.get("method-standard:click")();assert.equal(run("state.method"),"pointbuy");assert.equal(run("state.scores.STR"),15);
+  confirmations=true;events.get("method-standard:click")();assert.equal(run("state.method"),"standard");assert.equal(run("state.scores.STR"),null);
+ });
+ await t.test("2014 Arcane Trickster grants Mage Hand separately from elective cantrips",()=>{
+  build("Rogue",3,"Arcane Trickster","PHB");
+  assert.equal(run("spellSelectionCapacity().cantrips"),2);
+  assert.ok(run('grantedSpellRecords().some(x=>x.name==="Mage Hand")'));
+  assert.ok(run('spellSlotsForChoices().filter(x=>x.kind==="cantrip").every(x=>!x.options.some(s=>s.name==="Mage Hand"))'));
+ });
+ await edition("2024");
+ await t.test("2024 half casters level 1 and prepared progression, automatic class grant",()=>{
+  for(const name of ["Paladin","Ranger"]){build(name,1);assert.equal(run("maxSpellLevelForCurrentClass()"),1);assert.equal(run("spellSelectionCapacity().prepared"),2);assert.ok(run("eligibleSpells().length>0"))}
+  assert.ok(run('grantedSpellRecords().some(x=>x.name==="Hunter\'s Mark")'));
+  assert.ok(run('spellSlotsForChoices().filter(s=>s.kind==="choice").every(s=>!s.options.some(x=>x.name==="Hunter\'s Mark"))'));
+  build("Sorcerer",3);assert.equal(run("spellSelectionCapacity().prepared"),6);
+  build("Cleric",1);assert.equal(run("spellSelectionCapacity().prepared"),4);
+ });
+ await t.test("2024 subclasses use canonical aliases, exact alternative source, legacy feature previews",()=>{
+  build("Wizard",3);assert.equal(run('classSubclassChoices(selectedClassRecord()).filter(x=>subclassFamily("Wizard",x.name)==="abjurer").length'),1);
+  assert.ok(run('classSubclassChoices(selectedClassRecord()).some(x=>x.name==="Abjurer")'));
+  build("Warlock",2,"The Hexblade","XGE");assert.equal(run("selectedSubclassFeatures().length"),0);
+  assert.ok(!run('eligibleSpells().some(x=>x.name==="Shield")'));
+  run("state.characterLevel=3");assert.ok(run('eligibleSpells().some(x=>x.name==="Shield")'));
+  assert.ok(run('selectedSubclassFeatures().some(x=>x.name==="Hex Warrior")'));
+ });
+ await t.test("2024 Life domain grants exact spell records, distinct from prepared limit",()=>{
+  build("Cleric",3,"Life Domain","XPHB");
+  assert.ok(run('grantedSpellRecords().some(x=>x.name==="Aid")'));
+  assert.ok(run('spellSlotsForChoices().filter(s=>s.kind==="choice").every(s=>!s.options.some(x=>x.name==="Aid"))'));
+ });
+ await t.test("2024 background increases take precedence and selected background source honored",()=>{
+  build("Wizard",1);run('Object.assign(state,{species:"Half-Orc",background:"Scribe|XPHB",backgroundAbilityPicks:{mode:"split",abilities:["INT","WIS"]},flexibleSpeciesAbilities:true,flexibleSpeciesAbilityPicks:["INT","CON"]})');
+  assert.deepEqual(json("speciesAbilityBonuses()"),{});assert.deepEqual(json("backgroundAbilityBonuses()"),{INT:2,WIS:1});
+  run('state.background="Acolyte|PHB"');assert.equal(run("selectedBackgroundRecord().source"),"PHB");
+  run('state.background="Acolyte|XPHB"');assert.equal(run("selectedBackgroundRecord().source"),"XPHB");
+  run('state.backgroundAbilityPicks={mode:"split",abilities:["INT","INT"]}');assert.deepEqual(json("backgroundAbilityBonuses()"),{});
+ });
+ await t.test("2024 older backgrounds give flexible bonuses and a starting Origin feat choice",()=>{
+  build("Wizard",1);run('Object.assign(state,{background:"Acolyte|PHB",species:"Human",speciesSource:"XPHB",backgroundAbilityPicks:{mode:"triple",abilities:["STR","DEX","CON"]},originFeatPicks:{}})');
+  assert.deepEqual(json("backgroundAbilityBonuses()"),{STR:1,DEX:1,CON:1});
+  assert.deepEqual(json("originFeatSlots().map(x=>x.key)"),["background","human"]);
+  assert.ok(run('originFeatOptions().some(x=>x.name==="Alert"&&x.source==="XPHB")'));
+  run('state.originFeatPicks={background:"Alert|XPHB",human:"Alert|XPHB"}');
+  assert.equal(run("originFeatRecords().length"),1);
+  run('state.background="Scribe|XPHB"');
+  assert.deepEqual(json("originFeatSlots().map(x=>x.key)"),["human"]);
+  assert.ok(run('backgroundGrantedFeats().some(x=>x.record.name==="Skilled")'));
+  assert.equal(run("advancementFeatCapacity()"),0);
+  run('state.characterLevel=4');assert.equal(run("advancementFeatCapacity()"),1);
+ });
+ await t.test("2024 Arcane Trickster grants Mage Hand separately from elective cantrips",()=>{
+  build("Rogue",3,"Arcane Trickster","XPHB");
+  assert.equal(run("spellSelectionCapacity().cantrips"),2);
+  assert.ok(run('grantedSpellRecords().some(x=>x.name==="Mage Hand")'));
+ });
+ await t.test("locked selections survive level drop and restore; future spell preview doesn't add",()=>{
+  build("Warlock",11);run('updateSpellChoice("arcanum:6","Circle of Death|XPHB")');
+  assert.equal(run('state.spellChoicesBySlot["arcanum:6"]'),"Circle of Death|XPHB");
+  run('state.characterLevel=10;reconcileSelectedSpells()');assert.equal(run('state.spellChoicesBySlot["arcanum:6"]'),undefined);
+  assert.equal(run('spellPlanForCurrentClass()["arcanum:6"]'),"Circle of Death|XPHB");
+  assert.match(run("renderSpellChoiceGroups()"),/Retained for later/);
+  run('state.characterLevel=11;reconcileSelectedSpells()');assert.equal(run('state.spellChoicesBySlot["arcanum:6"]'),"Circle of Death|XPHB");
+  run('state.characterLevel=1;state.spellPreviewByLevel={6:"Circle of Death|XPHB"};reconcileSelectedSpells()');
+  assert.match(run("renderSpellChoiceGroups()"),/Unlocks at level 11/);
+  assert.ok(!run('state.selectedSpells.includes("Circle of Death|XPHB")'));
+ });
+ await t.test("render overview for all classes and high-level spellcasters without error",()=>{
+  for(const name of json('classRecordsForCurrentRuleset().map(x=>x.name)')){build(name,1);run('renderPanel("overview")');assert.match(el("sheetPanel").innerHTML,/Source key/)}
+  build("Wizard",20);run('renderPanel("overview")');assert.match(el("sheetPanel").innerHTML,/44 spells/);
+ });
+});

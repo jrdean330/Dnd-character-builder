@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#171a1f" />
   <meta name="description" content="Plan a D&D character from creation through level 20." />
   <title>D&D Character Planner</title>
-  <link rel="stylesheet" href="styles.css?v=27" />
+  <link rel="stylesheet" href="styles.css?v=28" />
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -25,7 +25,7 @@
           </div>
           <div class="origin-rule-choice" id="originRuleChoice">
             <label><input type="checkbox" id="tashasOriginChoice"><span>Tasha’s Custom Origin Rules</span></label>
-            <small>Reassign printed species ability score increases when the species has them.</small>
+            <small>2014: reassign printed species ability increases. 2024: ability increases are chosen through your background instead.</small>
           </div>
           <div class="setup-divider"></div>
           <div class="step-heading"><span class="step-number">02</span><div><h2>How are you generating ability scores?</h2><p>Choose the method your table is using.</p></div></div>
@@ -52,12 +52,12 @@
           <div class="character-name-field"><label for="characterName">CHARACTER NAME</label><input id="characterName" placeholder="Name your character" maxlength="40"></div>
           <label class="character-level-field" for="characterLevel">CHARACTER LEVEL<select id="characterLevel"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option></select></label>
         </div>
-        <section class="sheet-panel character-sheet-surface" id="sheetPanel" aria-live="polite"></section>
+        <section class="sheet-panel character-sheet-surface" id="sheetPanel"></section>
       </div>
       <footer>PROTOTYPE · YOUR CHARACTER PLAN IS STORED LOCALLY IN THIS BROWSER</footer>
     </section>
   </main>
   <div class="toast" id="toast" role="status"></div>
-  <script src="app.js?v=37"></script>
+  <script src="app.js?v=38"></script>
 </body>
 </html>

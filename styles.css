@@ -138,3 +138,41 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
  .sheet-screen .field>label,.sheet-screen .character-level-field>label,.sheet-screen .ability-card label{font-size:12px;line-height:1.4}
  .source-legend-list{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Mobile controls and persistent section navigation. */
+.source-legend[data-section="source-key"]{margin:0 0 14px;padding:0;border:1px solid var(--line);border-radius:10px;background:#242c35}
+.source-legend[data-section="source-key"]>summary{min-height:44px;padding:10px 14px}
+.source-legend[data-section="source-key"]>p,.source-legend[data-section="source-key"]>.source-legend-list{margin:8px 14px}
+.ability-label{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px}
+.ability-help{border:0;background:transparent;color:var(--gold2);font-size:16px;min-width:44px;min-height:44px;padding:0}
+.spell-choice-field>span{display:block;font-size:12px;color:var(--muted)}
+.spell-choice-field{margin:0 0 10px}
+.selected-choice small{overflow-wrap:anywhere}
+.spell-level-group,.spell-level-accordion,.selected-spell-group,.sheet-inline-section{min-width:0}
+.sheet-panel select:focus-visible,.sheet-screen button:focus-visible,.sheet-screen summary:focus-visible,.setup-card button:focus-visible,.setup-card input:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.sheet-screen select,.sheet-panel input,.sheet-screen button,.sheet-screen summary{min-height:44px}
+.sheet-screen summary{display:flex;align-items:center;cursor:pointer}
+.feature-full-rules>summary{display:inline-flex}
+.sheet-screen .selected-choice button,.sheet-screen .small-button{min-height:44px}
+.spell-reference-table,.reference-table{max-width:100%}
+.spell-table-wrap,.table-wrap{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+.origin-rule-choice label{min-height:44px}
+.origin-rule-choice input{width:20px;height:20px}
+.primary-button:disabled{opacity:.65;cursor:wait}
+@media(max-width:600px){
+  .sheet-screen select,.sheet-screen input{font-size:16px;min-height:44px;line-height:1.25}
+  .sheet-screen .ability-card input{font-size:24px}
+  .sheet-screen .field select,.sheet-screen .species-ability-summary select{font-size:16px}
+  .setup-card{padding:18px}
+  .topbar-actions button{min-height:44px}
+  .sheet-screen .source-legend>summary,.sheet-screen .spell-level-accordion>summary,.sheet-screen .selected-spell-group>summary{min-height:44px}
+  .sheet-screen .spell-level-accordion>summary{flex-wrap:wrap;gap:6px}
+  .sheet-screen .spell-level-accordion>summary small{margin-left:auto}
+  .sheet-screen .source-legend-list{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:360px){
+  .choice-grid{grid-template-columns:1fr}
+  .character-name-strip{grid-template-columns:minmax(0,1fr) 92px;gap:8px}
+  .sheet-screen .ability-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sheet-screen .form-row{grid-template-columns:minmax(0,1fr)}
+}
