@@ -181,4 +181,30 @@ test("mobile and rules regression suite",async t=>{
   assert.match(run("speciesDetailMarkup()"),/trait-details/);
   assert.match(run("renderSpellChoiceGroups()"),/Unlocks at level/);
  });
+ await t.test("all 1,296 possible 4d6 results drop exactly one lowest die",()=>{
+  for(let i=0;i<1296;i++){
+   const row=[0,1,2,3].map(n=>1+Math.floor(i/(6**n))%6);
+   assert.equal(cx.rollTotal(row),row.sort((a,b)=>b-a).slice(0,3).reduce((a,b)=>a+b));
+  }
+  assert.ok(run("validDice(generateDice())"));
+ });
+ await t.test("ties, manual restoration, file round trip and edition-independent dice",()=>{
+  build("Fighter",1);run('state.method="rolled";startDice(generateDice(()=>0));state.scores.STR=3');
+  assert.equal(run("remainingRolls().length"),5);
+  assert.equal(run('remainingRolls("STR").length'),6);
+  assert.equal(run('diceMarkup().match(/die dropped/g).length'),6);
+  assert.equal(run('readCharacter(JSON.stringify(characterData())).scores.STR'),3);
+  run('state.scores.DEX=18');assert.throws(()=>run("readCharacter(JSON.stringify(characterData()))"));
+  run('restoreManual()');assert.equal(run("state.scores.STR"),10);
+  run('state.method="pointbuy"');assert.equal(run("diceMarkup()"),"");
+ });
+ await t.test("Tasha's checkbox remembers the 2014 preference without applying it in 2024",()=>{
+  const box=el("tashasOriginChoice");
+  run('state.flexibleSpeciesAbilities=true;state.edition="2014";updateOriginRuleChoice()');
+  assert.equal(box.checked,true);assert.equal(box.disabled,false);
+  run('state.edition="2024";updateOriginRuleChoice()');
+  assert.equal(box.checked,false);assert.equal(box.disabled,true);
+  assert.equal(el("originRuleChoice").hidden,false);
+  run('state.edition="2014";updateOriginRuleChoice()');assert.equal(box.checked,true);
+ });
 });

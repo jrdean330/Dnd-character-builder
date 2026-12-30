@@ -1027,7 +1027,9 @@ function skillBonus(skill){const record=(skillCatalog?.skills||[]).find(x=>x.nam
 function signed(value){return (value>=0?"+":"")+value}
 function modText(score){if(score===null||score===undefined||score==="")return "—";const m=modifier(score);return (m>=0?"+":"")+m}
 function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2300)}
-function updateOriginRuleChoice(){const section=$("originRuleChoice"),control=$("tashasOriginChoice");if(!section||!control)return;section.hidden=state.edition==="2024";control.checked=Boolean(state.flexibleSpeciesAbilities)}
+function updateOriginRuleChoice(){const section=$("originRuleChoice"),control=$("tashasOriginChoice");if(!section||!control)return;const modern=state.edition==="2024";
+ section.hidden=false;section.classList.toggle("modern",modern);
+ control.disabled=modern;control.checked=!modern&&Boolean(state.flexibleSpeciesAbilities)}
 function updateSetupButtons(){
  for(const [id,key] of [["editionChoices","edition"],["methodChoices","method"]])$(id).querySelectorAll("[data-value]").forEach(btn=>{const selected=btn.dataset.value===state[key];btn.classList.toggle("selected",selected);btn.setAttribute("aria-pressed",String(selected))});
  updateOriginRuleChoice();
@@ -1037,10 +1039,10 @@ function selectGroup(container,selector,key){
   if(setupLoading)return;const next=btn.dataset.value;if(state[key]===next)return;
   if(key==="method"){
    const assigned=abilities.some(a=>state.scores[a]!==null&&state.scores[a]!==undefined);
-   const hasEdited=state.scoreEdited||state.method==="standard"||state.method==="pointbuy"||abilities.some(a=>Number(state.scores[a])!==10);
-   if(assigned&&hasEdited&&!window.confirm("Changing ability score generation methods resets the assigned scores. Continue?"))return;
+   const hasEdited=state.dicePool||state.scoreEdited||state.method==="standard"||state.method==="pointbuy"||abilities.some(a=>Number(state.scores[a])!==10);
+   if((assigned||state.dicePool)&&hasEdited&&!window.confirm("Changing ability score generation methods resets the assigned scores. Continue?"))return;
    state.scores=Object.fromEntries(abilities.map(a=>[a,next==="rolled"||next==="custom"?10:null]));
-   state.scoreEdited=false;
+   state.scoreEdited=false;delete state.dicePool;delete state.manualScores;
   }
   state[key]=next;updateSetupButtons();
  }));
@@ -1078,6 +1080,10 @@ function pointBuySpent(except){
  return abilities.filter(a=>a!==except).reduce((sum,a)=>sum+(pointBuyCosts[Number(state.scores[a])]??0),0);
 }
 function scoreControl(a,id){
+ if(usingDice()){
+  const left=remainingRolls(a);
+  return '<select id="'+id+'" data-score="'+a+'"><option value="">Assign…</option>'+[...new Set(left)].map(n=>'<option value="'+n+'" '+(state.scores[a]===n?"selected":"")+'>'+n+'</option>').join("")+'</select>';
+ }
  if(state.method==="standard"||state.method==="pointbuy"){
   if(state.method==="standard"){
    const used=abilities.filter(x=>x!==a&&state.scores[x]!==null&&state.scores[x]!==undefined&&state.scores[x]!=="").map(x=>Number(state.scores[x]));
@@ -1109,7 +1115,7 @@ function renderPanel(panel){
 
  const content={
  overview:()=>`
- ${sourceLegendMarkup()}<div class="panel-card score-panel"><div class="score-title"><h3>Ability Scores</h3><span id="budget">${budgetText()}</span></div><div class="ability-grid">${abilities.map(a=>`<div class="ability-card"><div class="ability-label"><label for="overview-score-${a}">${a}</label><button type="button" class="ability-help" data-ability-help="${a}" aria-label="About ${a}">ⓘ</button></div>${scoreControl(a,"overview-score-"+a)}<div class="ability-mod" aria-label="Modifier">${abilityScoreSummary(a)}</div></div>`).join("")}</div></div>
+ ${sourceLegendMarkup()}<div class="panel-card score-panel"><div class="score-title"><h3>Ability Scores</h3><span id="budget">${budgetText()}</span></div>${diceMarkup()}<div class="ability-grid">${abilities.map(a=>`<div class="ability-card"><div class="ability-label"><label for="overview-score-${a}">${a}</label><button type="button" class="ability-help" data-ability-help="${a}" aria-label="About ${a}">ⓘ</button></div>${scoreControl(a,"overview-score-"+a)}<div class="ability-mod" aria-label="Modifier">${abilityScoreSummary(a)}</div></div>`).join("")}</div></div>
 ${statMarkup()}<div class="sheet-inline-grid">
 ${sectionHead('species')}<div class="planner-choice-section species-choice-section">
 
@@ -1141,6 +1147,7 @@ ${isPotentialSpellcaster()?sectionHead("spells")+(textReady?renderSpellChoiceGro
  };
  if(isPotentialSpellcaster())reconcileSelectedSpells();
  panelEl.innerHTML=(content[panel]||content.overview)();
+ bindDice(panelEl);
  panelEl.querySelectorAll("[data-fetch]").forEach(el=>{
   const section=el.closest("details");
   section.addEventListener("toggle",()=>{if(section.open)loadSection(el)});
@@ -1153,7 +1160,8 @@ ${isPotentialSpellcaster()?sectionHead("spells")+(textReady?renderSpellChoiceGro
 
 
  panelEl.querySelectorAll('input[data-score]').forEach(input=>input.addEventListener("input",()=>{const n=Number(input.value),ability=input.dataset.score;if(input.value!==""&&Number.isInteger(n)&&n>=1&&n<=20){state.scores[ability]=n;state.scoreEdited=true;const summary=input.parentElement?.querySelector(".ability-mod");if(summary)summary.textContent=abilityScoreSummary(ability);refreshStats();}}));
- panelEl.querySelectorAll("[data-score]").forEach(input=>input.addEventListener("change",()=>{const n=Number(input.value),ability=input.dataset.score;if(input.value===""&&(state.method==="standard"||state.method==="pointbuy")){state.scores[ability]=null;state.scoreEdited=true;refreshScores();return;}if(Number.isInteger(n)&&n>=1&&n<=20&&(state.method==="rolled"||state.method==="custom"||(state.method==="standard"&&standardArray.includes(n))||(state.method==="pointbuy"&&pointBuyCosts[n]!==undefined&&pointBuySpent(ability)+pointBuyCosts[n]<=27))){if(state.method==="standard"&&abilities.some(a=>a!==ability&&Number(state.scores[a])===n)){toast("Each Standard Array number can be assigned only once.");renderPanel(state.panel);return;}state.scores[ability]=n;state.scoreEdited=true;refreshScores();}else{input.value=state.scores[ability]??"";toast("Choose a valid ability score")}}));
+ panelEl.querySelectorAll("[data-score]").forEach(input=>input.addEventListener("change",()=>{const n=Number(input.value),ability=input.dataset.score;if(usingDice()&&input.value!==""&&!remainingRolls(ability).includes(n)){renderPanel(state.panel);return}
+ if(input.value===""&&(usingDice()||state.method==="standard"||state.method==="pointbuy")){state.scores[ability]=null;state.scoreEdited=true;refreshScores();return;}if(Number.isInteger(n)&&n>=1&&n<=20&&(state.method==="rolled"||state.method==="custom"||(state.method==="standard"&&standardArray.includes(n))||(state.method==="pointbuy"&&pointBuyCosts[n]!==undefined&&pointBuySpent(ability)+pointBuyCosts[n]<=27))){if(state.method==="standard"&&abilities.some(a=>a!==ability&&Number(state.scores[a])===n)){toast("Each Standard Array number can be assigned only once.");renderPanel(state.panel);return;}state.scores[ability]=n;state.scoreEdited=true;refreshScores();}else{input.value=state.scores[ability]??"";toast("Choose a valid ability score")}}));
  const apply=panelEl.querySelector("#applyScores");if(apply)apply.addEventListener("click",()=>toast("Ability scores updated"));
  const backgroundChoice=panelEl.querySelector("#backgroundChoice");if(backgroundChoice)backgroundChoice.addEventListener("change",()=>{state.background=backgroundChoice.value;state.backgroundToolPicks={};state.backgroundLanguagePicks={};state.backgroundAbilityPicks={mode:"split",abilities:[]};state.backgroundCharacterPicks={};state.backgroundEquipmentChoices={};saveDraftSilently();renderPanel(state.panel)});const backgroundAbilityMode=panelEl.querySelector("#backgroundAbilityMode");if(backgroundAbilityMode)backgroundAbilityMode.addEventListener("change",()=>{state.backgroundAbilityPicks={mode:backgroundAbilityMode.value,abilities:[]};saveDraftSilently();renderPanel(state.panel)});panelEl.querySelectorAll("[data-background-ability]").forEach(el=>el.addEventListener("change",()=>{const picks=state.backgroundAbilityPicks||{mode:backgroundAbilityMode?.value||"split",abilities:[]};picks.abilities=picks.abilities||[];const index=Number(el.dataset.backgroundAbility);if(el.value&&picks.abilities.some((v,i)=>i!==index&&v===el.value)){toast("Choose a different ability.");renderPanel(state.panel);return}picks.abilities[index]=el.value;state.backgroundAbilityPicks=picks;saveDraftSilently();renderPanel(state.panel)}));
  panelEl.querySelectorAll("[data-background-characteristic]").forEach(el=>el.addEventListener("change",()=>{state.backgroundCharacterPicks=state.backgroundCharacterPicks||{};state.backgroundCharacterPicks[el.dataset.backgroundCharacteristic]=Number(el.value)||null;saveDraftSilently();renderPanel(state.panel)}));panelEl.querySelectorAll("[data-background-roll]").forEach(button=>button.addEventListener("click",()=>{const key=button.dataset.backgroundRoll,select=panelEl.querySelector(`[data-background-characteristic="${key}"]`),rows=select?[...select.options].slice(1):[];if(rows.length){state.backgroundCharacterPicks=state.backgroundCharacterPicks||{};state.backgroundCharacterPicks[key]=Number(rows[Math.floor(Math.random()*rows.length)].value);saveDraftSilently();renderPanel(state.panel)}}));
@@ -1213,6 +1221,7 @@ function skillList(){return [...new Set((skillCatalog?.skills||[]).map(x=>x.name
 function skillName(name){return skillList().find(x=>x.toLowerCase()===name.toLowerCase())||name}
 function fmt(n){return n==null?"—":signed(n)}
 function budgetText(){
+ if(usingDice())return (6-remainingRolls().length)+" / 6 assigned";
  if(state.method==="pointbuy")return (27-pointBuySpent())+" / 27 points left";
  if(state.method==="standard")return standardArray.filter(n=>!Object.values(state.scores).includes(n)).join(" · ")||"All assigned";
  return labels[state.method];
@@ -1344,6 +1353,7 @@ const fileFields={
 function characterData(){
  const result={};
  for(const fields of Object.values(fileFields))for(const key of fields.split(" "))if(state[key]!==undefined)result[key]=state[key];
+ if(usingDice()){result.dicePool=state.dicePool;result.manualScores=state.manualScores}
  return {format:"dnd-sheet",version:1,character:result};
 }
 function readCharacter(raw){
@@ -1371,6 +1381,13 @@ function readCharacter(raw){
  check(["2014","2024"].includes(out.edition)&&Object.hasOwn(labels,out.method)&&Number.isInteger(out.characterLevel)&&out.characterLevel>=1&&out.characterLevel<=20);
  check(map(out.scores)&&abilities.every(a=>Object.hasOwn(out.scores,a)&&(out.scores[a]===null||out.scores[a]>=1&&out.scores[a]<=20)));
  const scores=abilities.map(a=>out.scores[a]).filter(x=>x!==null);
+ if(data.dicePool!==undefined){
+  check(out.method==="rolled"&&validDice(data.dicePool));
+  const totals=data.dicePool.map(rollTotal);
+  for(const n of scores){const i=totals.indexOf(n);check(i!==-1);totals.splice(i,1)}
+  check(map(data.manualScores)&&abilities.every(k=>Object.hasOwn(data.manualScores,k)&&(data.manualScores[k]===null||Number.isInteger(data.manualScores[k])&&data.manualScores[k]>=1&&data.manualScores[k]<=20)));
+  out.dicePool=data.dicePool;out.manualScores=Object.fromEntries(abilities.map(k=>[k,data.manualScores[k]]));
+ }
  if(out.method==="standard")check(new Set(scores).size===scores.length&&scores.every(n=>standardArray.includes(n)));
  if(out.method==="pointbuy")check(scores.reduce((total,n)=>total+(pointBuyCosts[n]??100),0)<=27);
  for(const key of ["skillProficiencies","selectedItems","selectedSpells","selectedFeats","flexibleSpeciesAbilityPicks"])out[key]??=[];
@@ -1441,3 +1458,63 @@ $("printSheet").addEventListener("click",()=>{$("files").open=false;updatePaper(
 window.addEventListener?.("beforeprint",()=>{if(!$("sheetScreen").classList.contains("hidden"))updatePaper()});
 document.addEventListener?.("click",e=>{if(!$("files").contains(e.target))$("files").open=false});
 document.addEventListener?.("keydown",e=>{if(e.key==="Escape")$("files").open=false});
+
+// Keep the original dice in the file so a restored roll never needs to be generated again.
+function validDice(pool){
+ return Array.isArray(pool)&&pool.length===6&&pool.every(row=>Array.isArray(row)&&row.length===4&&row.every(n=>Number.isInteger(n)&&n>=1&&n<=6));
+}
+function usingDice(){return state.method==="rolled"&&validDice(state.dicePool)}
+function rollTotal(row){return row.reduce((sum,n)=>sum+n,0)-Math.min(...row)}
+function generateDice(random=Math.random){
+ return Array.from({length:6},()=>Array.from({length:4},()=>1+Math.floor(random()*6)));
+}
+function remainingRolls(except){
+ const totals=state.dicePool.map(rollTotal);
+ for(const a of abilities){
+  if(a===except)continue;
+  const index=totals.indexOf(state.scores[a]);
+  if(index!==-1)totals.splice(index,1);
+ }
+ return totals.sort((a,b)=>b-a);
+}
+function startDice(pool){
+ if(!usingDice())state.manualScores={...state.scores};
+ state.dicePool=pool;
+ state.scores=Object.fromEntries(abilities.map(a=>[a,null]));
+ state.scoreEdited=true;
+}
+function restoreManual(){
+ state.scores={...state.manualScores};
+ delete state.dicePool;delete state.manualScores;
+}
+function dieFace(n,dropped,index){
+ const pips=[[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]][n];
+ return '<span aria-hidden="true" class="die'+(dropped?' dropped':'')+'" style="--i:'+index+'">'+pips.map(i=>'<i style="grid-area:'+Math.ceil(i/3)+' / '+((i-1)%3+1)+'"></i>').join("")+'</span>';
+}
+function diceMarkup(){
+ if(state.method!=="rolled")return "";
+ const active=usingDice();
+ const rollButton='<button type="button" class="dice-button" id="rollDice">'+(active?"Reroll all":"Roll six scores")+'</button>';
+ const rows=active?state.dicePool.map((row,j)=>{
+  const low=row.indexOf(Math.min(...row)),total=rollTotal(row);
+  return '<div class="dice-row" style="--row:'+j+'" role="img" aria-label="Rolled '+row.join(", ")+'. Dropped one '+row[low]+'. Total '+total+'.">'+row.map((n,i)=>dieFace(n,i===low,i)).join("")+'<b>'+total+'</b></div>';
+ }).join(""):"";
+ return '<div class="dice-tray"><div class="dice-actions">'+rollButton+(active?'<button type="button" class="quiet-button" id="manualDice">Manual entry</button>':'')+'<span>4d6 · Drop lowest</span></div>'+(active?'<div class="dice-results">'+rows+'</div><span class="roll-instruction">Assign each total below.</span>':'')+'</div>';
+}
+function bindDice(panel){
+ const roll=panel.querySelector("#rollDice"),manual=panel.querySelector("#manualDice");
+ if(roll)roll.onclick=()=>{
+  if(usingDice()&&!window.confirm("Reroll all six scores and clear their assignments?"))return;
+  startDice(generateDice());renderPanel("overview");
+  const tray=panel.querySelector(".dice-tray"),button=panel.querySelector("#rollDice");
+  if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+   tray.classList.add("rolling");button.disabled=true;
+   setTimeout(()=>{tray.classList.remove("rolling");button.disabled=false},1300);
+  }
+  toast("Rolled "+state.dicePool.map(rollTotal).join(", "));
+ };
+ if(manual)manual.onclick=()=>{
+  if(!window.confirm("Discard these rolls and restore your manual scores?"))return;
+  restoreManual();renderPanel("overview");
+ };
+}

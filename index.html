@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#171a1f" />
   <meta name="description" content="Plan a D&D character from creation through level 20." />
   <title>D&D Character Planner</title>
-  <link rel="stylesheet" href="styles.css?v=31" />
+  <link rel="stylesheet" href="styles.css?v=32" />
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -24,13 +24,16 @@
             <button class="choice-card" data-value="2024" type="button"><span class="choice-title">D&amp;D 5.5e</span><span class="choice-subtitle">2024 rules</span><span class="choice-check">✓</span></button>
           </div>
           <div class="origin-rule-choice" id="originRuleChoice">
-            <label><input type="checkbox" id="tashasOriginChoice"><span>Tasha’s Custom Origin Rules</span></label>
-            <small>Reassign species bonuses.</small>
+            <label><input type="checkbox" id="tashasOriginChoice" aria-describedby="originNotes"><span>Tasha’s Custom Origin</span></label>
+            <div id="originNotes">
+              <p id="origin2014"><strong>2014</strong><span>Reassign your species’ ability bonuses.</span></p>
+              <p id="origin2024"><strong>2024</strong><span>Your background sets ability bonuses. This option doesn’t apply.</span></p>
+            </div>
           </div>
           <div class="setup-divider"></div>
           <div class="step-heading"><span class="step-number">02</span><div><h2>Ability scores</h2></div></div>
           <div class="method-list" id="methodChoices">
-            <button class="method-choice selected" data-value="rolled" type="button"><span class="method-icon">🎲</span><span><strong>Rolled Stats</strong><small>Enter six rolls.</small></span><span class="radio-dot"></span></button>
+            <button class="method-choice selected" data-value="rolled" type="button"><span class="method-icon">🎲</span><span><strong>Rolled Stats</strong><small>Roll 4d6, keep the best 3, or enter scores.</small></span><span class="radio-dot"></span></button>
             <button class="method-choice" data-value="standard" type="button"><span class="method-icon">▦</span><span><strong>Standard Array</strong><small>15, 14, 13, 12, 10, 8</small></span><span class="radio-dot"></span></button>
             <button class="method-choice" data-value="pointbuy" type="button"><span class="method-icon">⚖</span><span><strong>Point Buy</strong><small>27 points</small></span><span class="radio-dot"></span></button>
             <button class="method-choice" data-value="custom" type="button"><span class="method-icon">✎</span><span><strong>Custom / House Rules</strong><small>Enter scores manually.</small></span><span class="radio-dot"></span></button>
@@ -65,6 +68,6 @@
   <input id="characterFile" type="file" accept=".json,application/json" hidden>
   <article id="paper"></article>
   <div class="toast" id="toast" role="status"></div>
-  <script src="app.js?v=40"></script>
+  <script src="app.js?v=41"></script>
 </body>
 </html>
