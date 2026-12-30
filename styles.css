@@ -300,3 +300,11 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
 #originRuleChoice:not(.modern) #origin2014 strong,#originRuleChoice.modern #origin2024 strong{color:var(--gold2)}
 #originRuleChoice.modern label{color:#c0c5cc;cursor:default}
 @media(max-width:480px){#originNotes{margin-left:0}}
+
+/* Keep primary choices directly under their section headings. */
+.sheet-inline-section>.planner-choice-section,.sheet-inline-section[data-section="background"]>.field,.sheet-inline-section>.background-details:not(:empty){margin:0 16px 14px;min-width:0}
+.species-choice-section>.form-row{margin-top:0;align-items:end}
+.species-choice-section>.form-row>.field:only-child,.species-choice-section>.form-row>.field:first-child:has(+ [hidden]){grid-column:1/-1}
+@media(max-width:600px){
+ .sheet-inline-section>.planner-choice-section,.sheet-inline-section[data-section="background"]>.field,.sheet-inline-section>.background-details:not(:empty){margin-inline:10px}
+}
