@@ -359,7 +359,7 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
   background-size:var(--arrow-size) auto,100% 100%;
   background-repeat:no-repeat;
   box-shadow:inset 0 2px 5px #0008,0 1px #f0d58f14;
-  color:var(--text);
+  color:#f5ecda;
   font:500 16px/1.25 system-ui,sans-serif;
   text-align:center;
   text-align-last:center;
@@ -370,7 +370,7 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
  }
  .sheet-screen select:has(option[value=""]:checked){color:#c7b9a6;font-weight:400}
  .sheet-screen select:enabled:where(:has(option:checked:not([value=""]))){
-  color:var(--text);
+  color:#f5ecda;
   border-color:#b59560;
   --well:#211913;
  }
@@ -420,7 +420,7 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
     overscroll-behavior:contain;
    }
    .sheet-screen select option{
-    color:var(--text);
+    color:#f5ecda;
     font:400 15px/1.4 system-ui,sans-serif;
     padding:10px 28px;
     position:relative;
@@ -431,10 +431,10 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
     border-radius:5px;
    }
    .sheet-screen select option::checkmark{position:absolute;left:9px;color:var(--gold2)}
-   .sheet-screen select option:checked{background:#542123;color:var(--text)}
+   .sheet-screen select option:checked{background:#542123;color:#f5ecda}
    .sheet-screen select option[value=""]{color:#c7b9a6}
    .sheet-screen select option:enabled:is(:hover,:focus-visible){background:#743033;outline:1px solid var(--gold);outline-offset:-1px}
-   .sheet-screen select option:disabled{color:var(--muted);cursor:not-allowed}
+   .sheet-screen select option:disabled{color:#bdb2a2;cursor:not-allowed}
   }
  }
 }
