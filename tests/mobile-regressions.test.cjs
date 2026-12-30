@@ -139,4 +139,38 @@ test("mobile and rules regression suite",async t=>{
   for(const name of json('classRecordsForCurrentRuleset().map(x=>x.name)')){build(name,1);run('renderPanel("overview")');assert.match(el("sheetPanel").innerHTML,/Source key/)}
   build("Wizard",20);run('renderPanel("overview")');assert.match(el("sheetPanel").innerHTML,/44 spells/);
  });
+ await t.test("Point Buy, saving throws, background and class skills update the live summary",()=>{
+  build("Fighter",5);run('Object.assign(state,{method:"pointbuy",species:"Human",background:"",skillProficiencies:["Perception"],scores:{STR:15,DEX:14,CON:14,INT:8,WIS:12,CHA:8}})');
+  assert.equal(run("budgetText()"),"0 / 27 points left");
+  assert.deepEqual(json("statRows().map(x=>x[1])"),[12,44,"+2","30 ft","+3",14]);
+  assert.equal(run('savingThrowBonus("CON")'),5);
+  run('state.background="Scribe|XPHB";renderPanel("overview")');
+  assert.equal(run("state.skillProficiencies.length"),0);
+  assert.equal(run('skillBonus("Perception")'),4);
+  assert.equal(run('sectionInfo("skills")[2]'),"Incomplete");
+  assert.match(run("skillMarkup()"),/Background/);
+  build("Bard",1);assert.equal(run("classSkillChoiceRules().from.length"),18);
+ });
+ await t.test("portable sheet validates scores, restores choices and escapes printable text",()=>{
+  build("Wizard",3,"Abjurer","XPHB");
+  run('Object.assign(state,{method:"rolled",characterName:"A <B> & C",selectedItems:["Rope|XPHB"],inventoryQuantities:{"Rope|XPHB":2},skillProficiencies:["Arcana"],background:"Scribe|XPHB"});updateSpellChoice("book:0","Magic Missile|XPHB")');
+  const original=json('characterData()');
+  assert.deepEqual(json('readCharacter(JSON.stringify(characterData()))'),{...original.character,panel:"overview",...Object.fromEntries(run('fileFields.text.split(" ")').map(k=>[k,original.character[k]??""]))});
+  assert.match(run('paperMarkup()'),/A &lt;B&gt; &amp; C/);
+  assert.match(run('paperMarkup()'),/Magic Missile/);
+  assert.throws(()=>run('readCharacter(JSON.stringify({...characterData(),version:2}))'));
+  assert.throws(()=>run('readCharacter(JSON.stringify({...characterData(),character:{...characterData().character,characterLevel:23}}))'));
+  assert.throws(()=>run('readCharacter(JSON.stringify({...characterData(),character:{...characterData().character,method:"pointbuy"}}))'));
+ });
+ await t.test("deferred spell and gear loading keeps earlier choices and source-specific descriptions",async()=>{
+  build("Wizard",3);run('state.selectedItems=[];state.equippedArmor="";state.equippedWeapon="";state.equippedShield=""');
+  assert.ok(await run("loadOptionCatalogs(false)"));assert.equal(run("gearReady||textReady"),false);
+  for(const key of ["spells","gear"]){
+   run('loadSection({isConnected:true,dataset:{fetch:"'+key+'"}})');await run("sectionQueue");
+  }
+  assert.ok(run("gearReady&&textReady"));
+  assert.ok(run('exactRecord(spellCatalog.spells,"Ice Storm|XPHB").description.length>50'));
+  assert.match(run("gearMarkup()"),/Add to inventory/);
+  assert.match(run("paperMarkup()"),/Spell slots/);
+ });
 });
