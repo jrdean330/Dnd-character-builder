@@ -1343,6 +1343,7 @@ function refreshScores(){
   if(el.tagName==="SELECT"){
    const template=document.createElement("template");template.innerHTML=scoreControl(el.dataset.score,el.id);
    el.replaceChildren(...template.content.firstElementChild.children);
+   el.value=String(state.scores[el.dataset.score]??"");
   }
   el.parentElement.querySelector(".ability-mod").textContent=abilityScoreSummary(el.dataset.score);
  });
