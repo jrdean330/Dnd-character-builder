@@ -421,3 +421,24 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
   }
  }
 }
+
+/* Center each control within its section or grid cell. */
+@media screen {
+ .sheet-screen .sheet-panel select:not([multiple]){
+  margin-inline:auto;
+  justify-self:center;
+  text-align:center;
+  text-align-last:center;
+ }
+ .sheet-panel .field:has(>select)>label,
+ .sheet-panel .field:has(>select)>span,
+ .sheet-panel label.field:has(>select){text-align:center}
+ .sheet-panel .species-ability-summary .field{width:100%;justify-self:center}
+ .sheet-panel .form-row>.field:only-child:has(>select){grid-column:1/-1}
+}
+@media screen and (hover:hover) and (pointer:fine) and (min-width:769px) and (forced-colors:none){
+ @supports (appearance:base-select) and selector(select::picker(select)){
+  .sheet-screen select option{position:relative;padding-inline:28px}
+  .sheet-screen select option::checkmark{position:absolute;left:9px;color:var(--gold2)}
+ }
+}
