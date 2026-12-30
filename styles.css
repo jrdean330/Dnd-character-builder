@@ -96,10 +96,6 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
 /* Keep dropdowns consistent and compact across the character planner. */
 .sheet-panel select{width:100%;max-width:520px}
 .background-details>p{font-size:12px!important;line-height:1.5}
-.origin-rule-choice{margin:-7px 0 17px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#1c2128}
-.origin-rule-choice label{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--text);cursor:pointer}
-.origin-rule-choice input{width:15px;height:15px;margin:0;accent-color:var(--gold);flex:none}
-.origin-rule-choice small{display:block;margin:4px 0 0 24px;color:var(--muted);font-size:10px;line-height:1.4}
 .spell-level-groups{grid-template-columns:minmax(0,1fr);gap:8px}
 .spell-level-accordion{min-width:0;border:1px solid var(--line);border-radius:8px;background:#252b32;overflow:hidden}
 .spell-level-accordion>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;padding:10px 12px;color:var(--gold2);font-size:12px;cursor:pointer;list-style:none}
@@ -156,8 +152,6 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
 .sheet-screen .selected-choice button,.sheet-screen .small-button{min-height:44px}
 .spell-reference-table,.reference-table{max-width:100%}
 .spell-table-wrap,.table-wrap{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
-.origin-rule-choice label{min-height:44px}
-.origin-rule-choice input{width:20px;height:20px}
 .primary-button:disabled{opacity:.65;cursor:wait}
 @media(max-width:600px){
   .sheet-screen select,.sheet-screen input{font-size:16px;min-height:44px;line-height:1.25}
@@ -178,7 +172,7 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
 }
 
 /* Character sheet, compact controls and print layout */
-#originRuleChoice[hidden],#paper{display:none}
+#paper{display:none}
 #files{position:relative}
 #files>summary{list-style:none;white-space:nowrap}
 #files>summary::-webkit-details-marker{display:none}
@@ -293,13 +287,6 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
  }
  @keyframes reveal-total{from{opacity:0}to{opacity:1}}
 }
-#originNotes{margin:0 0 6px 29px}
-#originNotes p{display:grid;grid-template-columns:auto 1fr;gap:10px;font:13px/1.45 system-ui;margin:0;color:#bbc2cd}
-#originNotes p+p{margin-top:10px}
-#originNotes strong{font-variant-numeric:tabular-nums}
-#originRuleChoice:not(.modern) #origin2014 strong,#originRuleChoice.modern #origin2024 strong{color:var(--gold2)}
-#originRuleChoice.modern label{color:#c0c5cc;cursor:default}
-@media(max-width:480px){#originNotes{margin-left:0}}
 
 /* Keep primary choices directly under their section headings. */
 .sheet-inline-section>.planner-choice-section,.sheet-inline-section[data-section="background"]>.field,.sheet-inline-section>.background-details:not(:empty){margin:0 16px 14px;min-width:0}
@@ -308,3 +295,6 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
 @media(max-width:600px){
  .sheet-inline-section>.planner-choice-section,.sheet-inline-section[data-section="background"]>.field,.sheet-inline-section>.background-details:not(:empty){margin-inline:10px}
 }
+
+.species-ability-summary>.field{margin:0 auto 8px;text-align:center}
+.species-ability-summary>p{text-align:center;color:var(--gold2)}

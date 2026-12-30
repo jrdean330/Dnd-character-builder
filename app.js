@@ -921,8 +921,16 @@ function flexibleSpeciesAbilityMarkup(){
  if(!state.species||state.edition==="2024")return "";
  const picks=state.flexibleSpeciesAbilityPicks||[],enabled=Boolean(state.flexibleSpeciesAbilities),increases=speciesAbilityIncreases();
  const control=(index,amount)=>`<label class="field"><span>+${amount} increase</span><select data-flexible-species-ability="${index}"><option value="">Choose…</option>${abilities.filter(a=>picks[index]===a||!picks.includes(a)).map(a=>`<option value="${a}" ${picks[index]===a?"selected":""}>${a}</option>`).join("")}</select></label>`;
- const description=enabled?(increases.length?"":"No bonuses to reassign."):escapeHtml(speciesAbilityIncreaseText());
- return `<div class="panel-card species-ability-summary"><h3>Ability bonuses</h3>${description?`<p>${description}</p>`:""}${enabled&&increases.length?`<div class="form-row">${increases.map((amount,index)=>control(index,amount)).join("")}</div>`:""}</div>`;
+ if(!increases.length)return '<div class="panel-card species-ability-summary"><p>No fixed bonuses to reassign.</p></div>';
+ const description=enabled?Object.entries(speciesAbilityBonuses()).map(([ability,n])=>`+${n} ${ability}`).join(", ")||"Choose a different ability for each bonus.":speciesAbilityIncreaseText();
+ return `<div class="panel-card species-ability-summary">
+  <label class="field"><span>Ability Score Bonuses</span><select id="originMode">
+   <option value="standard" ${enabled?"":"selected"}>Standard</option>
+   <option value="custom" ${enabled?"selected":""}>Custom Origin (Tasha’s)</option>
+  </select></label>
+  <p aria-live="polite">${escapeHtml(description)}</p>
+  ${enabled?`<div class="form-row">${increases.map((amount,index)=>control(index,amount)).join("")}</div>`:""}
+ </div>`;
 }
 const coreOriginFeats=new Set(["alert","crafter","healer","lucky","magic initiate","musician","savage attacker","skilled","tavern brawler","tough"]);
 function backgroundFeatRefs(bg=selectedBackgroundRecord()){
@@ -1110,12 +1118,8 @@ function skillBonus(skill){const record=(skillCatalog?.skills||[]).find(x=>x.nam
 function signed(value){return (value>=0?"+":"")+value}
 function modText(score){if(score===null||score===undefined||score==="")return "—";const m=modifier(score);return (m>=0?"+":"")+m}
 function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2300)}
-function updateOriginRuleChoice(){const section=$("originRuleChoice"),control=$("tashasOriginChoice");if(!section||!control)return;const modern=state.edition==="2024";
- section.hidden=false;section.classList.toggle("modern",modern);
- control.disabled=modern;control.checked=!modern&&Boolean(state.flexibleSpeciesAbilities)}
 function updateSetupButtons(){
  for(const [id,key] of [["editionChoices","edition"],["methodChoices","method"]])$(id).querySelectorAll("[data-value]").forEach(btn=>{const selected=btn.dataset.value===state[key];btn.classList.toggle("selected",selected);btn.setAttribute("aria-pressed",String(selected))});
- updateOriginRuleChoice();
 }
 function selectGroup(container,selector,key){
  $(container).querySelectorAll(selector).forEach(btn=>btn.addEventListener("click",()=>{
@@ -1133,7 +1137,6 @@ function selectGroup(container,selector,key){
 selectGroup("editionChoices",".choice-card","edition");
 selectGroup("methodChoices",".method-choice","method");
 updateSetupButtons();
-$("tashasOriginChoice").addEventListener("change",e=>{state.flexibleSpeciesAbilities=e.target.checked;if(!e.target.checked)state.flexibleSpeciesAbilityPicks=[]});
 let setupLoading=false;
 $("continueButton").addEventListener("click",async()=>{
  if(setupLoading)return;setupLoading=true;const button=$("continueButton"),label=button.innerHTML;button.disabled=true;button.textContent="Loading character options…";
@@ -1252,6 +1255,12 @@ ${isPotentialSpellcaster()?sectionHead("spells")+(textReady?renderSpellChoiceGro
  const apply=panelEl.querySelector("#applyScores");if(apply)apply.addEventListener("click",()=>toast("Ability scores updated"));
  const backgroundChoice=panelEl.querySelector("#backgroundChoice");if(backgroundChoice)backgroundChoice.addEventListener("change",()=>{state.background=backgroundChoice.value;state.backgroundToolPicks={};state.backgroundLanguagePicks={};state.backgroundAbilityPicks={mode:"split",abilities:[]};state.backgroundCharacterPicks={};state.backgroundEquipmentChoices={};saveDraftSilently();renderPanel(state.panel)});const backgroundAbilityMode=panelEl.querySelector("#backgroundAbilityMode");if(backgroundAbilityMode)backgroundAbilityMode.addEventListener("change",()=>{state.backgroundAbilityPicks={mode:backgroundAbilityMode.value,abilities:[]};saveDraftSilently();renderPanel(state.panel)});panelEl.querySelectorAll("[data-background-ability]").forEach(el=>el.addEventListener("change",()=>{const picks=state.backgroundAbilityPicks||{mode:backgroundAbilityMode?.value||"split",abilities:[]};picks.abilities=picks.abilities||[];const index=Number(el.dataset.backgroundAbility);if(el.value&&picks.abilities.some((v,i)=>i!==index&&v===el.value)){toast("Choose a different ability.");renderPanel(state.panel);return}picks.abilities[index]=el.value;state.backgroundAbilityPicks=picks;saveDraftSilently();renderPanel(state.panel)}));
  panelEl.querySelectorAll("[data-background-characteristic]").forEach(el=>el.addEventListener("change",()=>{state.backgroundCharacterPicks=state.backgroundCharacterPicks||{};state.backgroundCharacterPicks[el.dataset.backgroundCharacteristic]=Number(el.value)||null;saveDraftSilently();renderPanel(state.panel)}));panelEl.querySelectorAll("[data-background-roll]").forEach(button=>button.addEventListener("click",()=>{const key=button.dataset.backgroundRoll,select=panelEl.querySelector(`[data-background-characteristic="${key}"]`),rows=select?[...select.options].slice(1):[];if(rows.length){state.backgroundCharacterPicks=state.backgroundCharacterPicks||{};state.backgroundCharacterPicks[key]=Number(rows[Math.floor(Math.random()*rows.length)].value);saveDraftSilently();renderPanel(state.panel)}}));
+const originMode=panelEl.querySelector("#originMode");
+if(originMode)originMode.addEventListener("change",()=>{
+ state.flexibleSpeciesAbilities=originMode.value==="custom";
+ saveDraftSilently();
+ renderPanel(state.panel);
+});
 panelEl.querySelectorAll("[data-flexible-species-ability]").forEach(el=>el.addEventListener("change",()=>{state.flexibleSpeciesAbilityPicks=state.flexibleSpeciesAbilityPicks||[];const index=Number(el.dataset.flexibleSpeciesAbility);if(el.value&&state.flexibleSpeciesAbilityPicks.some((v,i)=>i!==index&&v===el.value)){toast("Choose a different ability.");renderPanel(state.panel);return}state.flexibleSpeciesAbilityPicks[index]=el.value;saveDraftSilently();renderPanel(state.panel)}));
  panelEl.querySelectorAll("[data-spell-choice]").forEach(el=>el.addEventListener("change",()=>{updateSpellChoice(el.dataset.spellChoice,el.value);saveDraftSilently();renderPanel(state.panel)}));
  panelEl.querySelectorAll("[data-spell-preview]").forEach(el=>el.addEventListener("change",()=>{state.spellPreviewByLevel=state.spellPreviewByLevel||{};state.spellPreviewByLevel[el.dataset.spellPreview]=el.value;renderPanel(state.panel)}));

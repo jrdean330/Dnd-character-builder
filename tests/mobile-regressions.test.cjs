@@ -198,14 +198,30 @@ test("mobile and rules regression suite",async t=>{
   run('restoreManual()');assert.equal(run("state.scores.STR"),10);
   run('state.method="pointbuy"');assert.equal(run("diceMarkup()"),"");
  });
- await t.test("Tasha's checkbox remembers the 2014 preference without applying it in 2024",()=>{
-  const box=el("tashasOriginChoice");
-  run('state.flexibleSpeciesAbilities=true;state.edition="2014";updateOriginRuleChoice()');
-  assert.equal(box.checked,true);assert.equal(box.disabled,false);
-  run('state.edition="2024";updateOriginRuleChoice()');
-  assert.equal(box.checked,false);assert.equal(box.disabled,true);
-  assert.equal(el("originRuleChoice").hidden,false);
-  run('state.edition="2014";updateOriginRuleChoice()');assert.equal(box.checked,true);
+ await t.test("Custom Origin is a reversible 2014 species choice",async()=>{
+  assert.doesNotMatch(fs.readFileSync(path.join(root,"index.html"),"utf8"),/tashasOriginChoice|Custom Origin/);
+  await edition("2014");build("Wizard",1);
+  assert.equal(run("flexibleSpeciesAbilityMarkup()"),"");
+  run('state.species="Half-Orc";state.speciesVariant="";state.panel="overview"');
+  const panel=el("sheetPanel"),original=panel.querySelector,mode=el("originMode");
+  panel.querySelector=q=>q==="#originMode"?mode:null;
+  try{
+   run('renderPanel("overview")');
+   assert.match(panel.innerHTML,/value="standard" selected>Standard/);
+   assert.match(panel.innerHTML,/\+2 STR, \+1 CON/);
+   mode.value="custom";events.get("originMode:change")();
+   assert.match(panel.innerHTML,/data-flexible-species-ability/);
+   run('state.flexibleSpeciesAbilityPicks=["INT","WIS"]');
+   mode.value="standard";events.get("originMode:change")();
+   assert.deepEqual(json("speciesAbilityBonuses()"),{STR:2,CON:1});
+   mode.value="custom";events.get("originMode:change")();
+   assert.match(panel.innerHTML,/\+2 INT, \+1 WIS/);
+   await edition("2024");
+   assert.equal(run("flexibleSpeciesAbilityMarkup()"),"");
+   assert.deepEqual(json("speciesAbilityBonuses()"),{});
+   await edition("2014");
+   assert.deepEqual(json("speciesAbilityBonuses()"),{INT:2,WIS:1});
+  }finally{panel.querySelector=original}
  });
  await t.test("Class audit: both editions, every source variant and levels 1–20",async()=>{
   const base={Artificer:[8,"CON INT"],Barbarian:[12,"STR CON"],Bard:[8,"DEX CHA"],Cleric:[8,"WIS CHA"],Druid:[8,"INT WIS"],Fighter:[10,"STR CON"],Monk:[8,"STR DEX"],Paladin:[10,"WIS CHA"],Ranger:[10,"STR DEX"],Rogue:[8,"DEX INT"],Sorcerer:[6,"CON CHA"],Warlock:[8,"WIS CHA"],Wizard:[6,"INT WIS"]};
