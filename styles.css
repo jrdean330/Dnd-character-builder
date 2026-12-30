@@ -339,3 +339,85 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
  .choice-card{flex-direction:row;justify-content:center;align-items:center;gap:9px;min-height:48px}
  .choice-check{top:50%;transform:translateY(-50%)}
 }
+
+/* Sheet dropdowns. Leave the operating system picker intact on touch screens. */
+@media screen and (forced-colors:none){
+ .sheet-screen select:not([multiple]){
+  --arrow-size:14px;
+  --arrow-gap:12px;
+  --well:#191411;
+  appearance:none;
+  -webkit-appearance:none;
+  min-width:0;
+  min-height:44px;
+  padding:6px calc(var(--arrow-gap) * 2 + var(--arrow-size));
+  border:1px solid #987d55;
+  border-radius:8px;
+  background-color:var(--well);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M2 2l6 6 6-6' fill='none' stroke='%23d4af67' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),linear-gradient(180deg,transparent,#d4af670d);
+  background-position:right var(--arrow-gap) center,center;
+  background-size:var(--arrow-size) auto,100% 100%;
+  background-repeat:no-repeat;
+  box-shadow:inset 0 2px 5px #0008,0 1px #f0d58f14;
+  color:var(--text);
+  font:500 16px/1.25 system-ui,sans-serif;
+  text-align:center;
+  text-align-last:center;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  overflow:hidden;
+  cursor:pointer;
+ }
+ .sheet-screen select:has(option[value=""]:checked){color:#c7b9a6}
+ .sheet-screen select:disabled{cursor:not-allowed;opacity:.62}
+ .sheet-screen select:enabled:focus{
+  --well:#341b19;
+  border-color:var(--gold);
+  box-shadow:inset 0 2px 5px #0007,0 0 0 2px var(--crimson);
+ }
+ .sheet-screen select:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+ .sheet-screen .ability-card select:not([multiple]),.sheet-screen #characterLevel{
+  --arrow-size:11px;
+  --arrow-gap:6px;
+  padding-inline:18px;
+  font-weight:600;
+ }
+ @media (prefers-reduced-motion:no-preference){
+  .sheet-screen select{transition:border-color .15s,background-color .15s,box-shadow .15s}
+ }
+ @media (hover:hover) and (pointer:fine) and (min-width:769px){
+  .sheet-screen select:enabled:hover{border-color:var(--gold2)}
+  .sheet-panel select:not([multiple]){font-size:14px}
+  @supports (appearance:base-select) and selector(select::picker(select)){
+   .sheet-screen select:not([multiple]),.sheet-screen select:not([multiple])::picker(select){appearance:base-select}
+   .sheet-screen select:not([multiple]):not([hidden]){display:block;line-height:30px}
+   .sheet-screen select::picker-icon{display:none}
+   .sheet-screen select::picker(select){
+    background:#211b18;
+    border:1px solid var(--gold);
+    border-radius:9px;
+    box-shadow:0 12px 28px #0009;
+    padding:5px;
+    max-height:min(45dvh,420px);
+    min-width: min(220px,90vw);
+    max-width:min(560px,90vw);
+    overflow:auto;
+    scrollbar-color:#987d55 #211b18;
+    overscroll-behavior:contain;
+   }
+   .sheet-screen select option{
+    color:var(--text);
+    font:400 15px/1.4 system-ui,sans-serif;
+    padding:9px 14px;
+    justify-content:center;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    text-align:center;
+    border-radius:5px;
+   }
+   .sheet-screen select option:checked{background:#542123;color:var(--gold2)}
+   .sheet-screen select option:enabled:is(:hover,:focus-visible){background:#743033;outline:1px solid var(--gold);outline-offset:-1px}
+   .sheet-screen select option:disabled{color:var(--muted);cursor:not-allowed}
+  }
+ }
+}
