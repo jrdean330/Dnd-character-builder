@@ -454,3 +454,7 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
  .sheet-panel .species-ability-summary .field{width:100%;justify-self:center}
  .sheet-panel .form-row>.field:only-child:has(>select){grid-column:1/-1}
 }
+
+.skill-override{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:14px;color:var(--gold2);cursor:pointer}
+.skill-override input[type=checkbox]{width:18px;height:18px;min-height:18px;accent-color:var(--gold2)}
+.skill-grid label span{min-width:0;overflow-wrap:anywhere}

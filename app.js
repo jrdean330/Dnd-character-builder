@@ -1034,6 +1034,7 @@ function reconcileSubclassChoice(){
 }
 function changeCharacterClass(value){
  if(value===state.characterClass)return;
+ state.showAllSkills=false;
  reconcileSelectedSpells();state.subclassPlans=state.subclassPlans||{};
  if(state.characterClass)state.subclassPlans[state.characterClass]={name:state.subclass,source:state.subclassSource};
  state.skillPlans=state.skillPlans||{};if(state.characterClass)state.skillPlans[state.characterClass]=state.skillProficiencies;state.skillProficiencies=state.skillPlans[value]||[];state.characterClass=value;state.subclass=state.subclassPlans[value]?.name||"";state.subclassSource=state.subclassPlans[value]?.source||"";
@@ -1101,12 +1102,36 @@ function backgroundSkillNames(){
  (bg?.skillProficiencies||[]).forEach(option=>Object.entries(option||{}).forEach(([name,value])=>{if(value===true)names.add(skillName(name));}));
  return [...names];
 }
-function classSkillChoiceRules(){const raw=selectedClassRecord()?.skills||[];const any=raw.find(x=>x?.any);if(any)return {count:Number(any.any),from:skillList()};const rule=raw.find(x=>x?.choose?.from);return rule?{count:Number(rule.choose.count)||0,from:rule.choose.from.map(skillName)}:{count:0,from:[]}}
+function speciesSkillNames(){
+ const race=selectedSpeciesRecord(),lineage=selectedLineageRecord();
+ const records=lineage?.skillProficiencies===null?[lineage]:[race,lineage];
+ const names=records.flatMap(r=>(r?.skillProficiencies||[]).flatMap(group=>
+  Object.entries(group||{}).filter(([,v])=>v===true).map(([key])=>skillName(key))));
+ return [...new Set(names)].filter(name=>skillList().includes(name));
+}
+function classSkillChoiceRules(){
+ const cl=selectedClassRecord(),raw=cl?.skills||[],any=raw.find(x=>x?.any);
+ const rule=raw.find(x=>x?.choose?.from)?.choose;
+ const primal=state.edition==="2024"&&cl?.name==="Barbarian"&&Number(state.characterLevel)>=3;
+ return {count:(Number(any?.any||rule?.count)||0)+(primal?1:0),from:any?skillList():(rule?.from||[]).map(skillName)};
+}
+function validSkillPicks(picks){
+ const fixed=new Set([...speciesSkillNames(),...backgroundSkillNames()]),skills=skillList();
+ return [...new Set(picks)].filter(name=>skills.includes(name)&&!fixed.has(name)).slice(0,classSkillChoiceRules().count);
+}
+function skillChoiceStatus(){
+ const rules=classSkillChoiceRules(),chosen=state.skillProficiencies;
+ if(!rules.count)return "Choose a class to unlock skills.";
+ const custom=chosen.filter(name=>!rules.from.includes(name));
+ return chosen.length+" of "+rules.count+" chosen. "+
+  (chosen.length>=rules.count?"Uncheck a skill to swap. ":"")+
+  (custom.length?"Outside the class list: "+custom.join(", ")+". Check with your DM.":"");
+}
 function multiclassSkillNames(){return Array.isArray(state.multiclassSkillPicks)?state.multiclassSkillPicks:[]}
 function effectiveSkillProficiencies(){
  const active=activeClassRecords(),multiclass=[];
  active.slice(1).forEach(({record})=>{const rules=record.multiclassing?.proficienciesGained?.skills||[];rules.forEach(rule=>{if(rule?.choose?.from&&record.name===state.multiclassTarget)multiclass.push(...(state.multiclassSkillPicks||[]));else Object.entries(rule||{}).forEach(([name,v])=>{if(v===true)multiclass.push(name.replace(/\b\w/g,c=>c.toUpperCase()));});});});
- return [...new Set([...(state.skillProficiencies||[]),...backgroundSkillNames(),...multiclass])];
+ return [...new Set([...(state.skillProficiencies||[]),...backgroundSkillNames(),...speciesSkillNames(),...multiclass])];
 }
 function jackBonus(){return state.characterClass==="Bard"&&classLevelNumber()>=2?Math.floor(proficiencyBonus()/2):0}
 function orderBonus(skill){
@@ -1190,8 +1215,7 @@ function saveDraftSilently(){/* Character changes stay in memory until Save draf
 function renderPanel(panel){
  state.panel=panel;
  const panelEl=$("sheetPanel");
- const skillRule=classSkillChoiceRules();
- state.skillProficiencies=[...new Set(state.skillProficiencies||[])].filter(x=>skillRule.from.includes(x)&&!backgroundSkillNames().includes(x)).slice(0,skillRule.count);
+ state.skillProficiencies=validSkillPicks(state.skillProficiencies||[]);
  const levelControl=$("characterLevel");
  if(levelControl){levelControl.value=String(state.characterLevel||1);if(levelControl.dataset.levelBound!=="true"){const updateLevel=()=>{const level=Number(levelControl.value);if(!Number.isInteger(level)||level<1||level>20)return;state.characterLevel=level;reconcileSubclassChoice();refreshEquipmentEligibility();reconcileSelectedSpells();saveDraftSilently();renderPanel(state.panel)};levelControl.addEventListener("change",updateLevel);levelControl.dataset.levelBound="true";}}
  const detailsKeys=()=>{const keys=new Map(),seen=new Map();for(const section of panelEl.querySelectorAll("details")){const parent=section.parentElement?.closest("details"),prefix=parent?keys.get(parent)+"/":"",summary=section.querySelector("summary"),base=prefix+(section.dataset.section||summary?.firstElementChild?.textContent.trim()||summary?.textContent.trim()||"details");const count=seen.get(base)||0;seen.set(base,count+1);keys.set(section,base+"#"+count)}return keys};
@@ -1288,14 +1312,12 @@ panelEl.querySelectorAll("[data-flexible-species-ability]").forEach(el=>el.addEv
  panelEl.querySelectorAll("[data-origin-feat]").forEach(el=>el.addEventListener("change",()=>{state.originFeatPicks=state.originFeatPicks||{};state.originFeatPicks[el.dataset.originFeat]=el.value;renderPanel(state.panel)}));
  panelEl.querySelectorAll("[data-remove-feat]").forEach(el=>el.addEventListener("click",()=>{state.selectedFeats=state.selectedFeats.filter(x=>x!==el.dataset.removeFeat);saveDraftSilently();renderPanel(state.panel)}));
  for(const id of ["subclassChoice","subclassVersion"]){const control=panelEl.querySelector("#"+id);if(control)control.addEventListener("change",()=>{const [name,source]=control.value.split("|");state.subclass=name||"";state.subclassSource=source||"";refreshEquipmentEligibility();reconcileSelectedSpells();saveDraftSilently();renderPanel(state.panel)})}
- panelEl.querySelectorAll("[data-skill-choice]").forEach(el=>el.addEventListener("change",()=>{const granted=backgroundSkillNames(),rules=classSkillChoiceRules();let chosen=Array.from(panelEl.querySelectorAll("[data-skill-choice]:checked")).map(x=>x.value).filter(x=>!granted.includes(x));if(rules.count&&chosen.length>rules.count){chosen=chosen.slice(0,rules.count);toast("Your class allows "+rules.count+" skill proficiency choice(s).");}state.skillProficiencies=chosen;saveDraftSilently();refreshStats();
-  panelEl.querySelectorAll("[data-skill-choice]").forEach(box=>{
-   box.checked=chosen.includes(box.value);box.disabled=!box.checked&&chosen.length>=rules.count;
-   box.parentElement.querySelector("b").textContent=fmt(skillBonus(box.value));
-  });
-  const skills=panelEl.querySelector('details[data-section="skills"]');
-  skills.querySelector(".skill-count").textContent=chosen.length+" of "+rules.count+" class skills chosen.";
-  skills.querySelector("summary").outerHTML=sectionSummary("skills")}));
+ const showAll=panelEl.querySelector("#showAllSkills");
+ if(showAll)showAll.addEventListener("change",()=>{state.showAllSkills=showAll.checked;renderPanel(state.panel)});
+ panelEl.querySelectorAll("[data-skill-choice]").forEach(el=>el.addEventListener("change",()=>{
+  state.skillProficiencies=validSkillPicks(el.checked?[...state.skillProficiencies,el.value]:state.skillProficiencies.filter(name=>name!==el.value));
+  saveDraftSilently();renderPanel(state.panel);
+ }));
  const levelChoice=panelEl.querySelector("#characterLevel");if(levelChoice)levelChoice.addEventListener("change",()=>{state.characterLevel=Number(levelChoice.value);reconcileSubclassChoice();reconcileSelectedSpells();saveDraftSilently();renderPanel(state.panel)});
  const commitClassPlan=panelEl.querySelector("#commitClassPlan");if(commitClassPlan)commitClassPlan.addEventListener("click",()=>{const plan=classLevelPlan(),total=plan.reduce((sum,x)=>sum+x.level,0);if(total!==Number(state.characterLevel||1)){toast("Class levels must add up to your character level.");return;}if(!plan.length){toast("Add at least one class.");return;}state.activeClassLevels=plan.map(x=>({...x}));saveDraftSilently();toast("Class allocation committed.");renderPanel(state.panel);});
  const addClassPlan=panelEl.querySelector("#addClassPlan");if(addClassPlan)addClassPlan.addEventListener("click",()=>{const plan=classLevelPlan(),available=[...new Map((classCatalog?.classes||[]).filter(x=>x.edition===(state.edition==="2024"?"one":"classic")).map(x=>[x.name+"|"+x.source,x])).values()].find(x=>!plan.some(p=>p.key===x.name+"|"+x.source));if(available){plan.push({key:available.name+"|"+available.source,level:1});state.classLevelPlan=plan;saveDraftSilently();renderPanel(state.panel);}});
@@ -1350,12 +1372,18 @@ function refreshScores(){
  $("budget").textContent=budgetText();refreshStats();
 }
 function skillMarkup(){
- const rules=classSkillChoiceRules(),fixed=backgroundSkillNames(),chosen=state.skillProficiencies;
- const rows=skillList().map(name=>{
-  const grant=fixed.includes(name),pick=chosen.includes(name),canChoose=rules.from.includes(name)&&!grant;
-  return '<label><input type="checkbox" value="'+escapeHtml(name)+'" '+(canChoose?'data-skill-choice ':'')+(grant||pick?'checked ':'')+(!canChoose||(!pick&&chosen.length>=rules.count)?'disabled':'')+'><span>'+escapeHtml(name)+(grant?' <small>Background</small>':'')+'</span><b>'+fmt(skillBonus(name))+'</b></label>';
+ const rules=classSkillChoiceRules(),background=backgroundSkillNames(),species=speciesSkillNames(),chosen=state.skillProficiencies;
+ const available=skillList().filter(name=>!background.includes(name)&&!species.includes(name));
+ const canAdd=chosen.length<rules.count;
+ const toggle=canAdd&&available.some(name=>!rules.from.includes(name))?
+  '<label class="skill-override"><input type="checkbox" id="showAllSkills" '+(state.showAllSkills?'checked':'')+'>Show all skills (DM approval)</label>':'';
+ const grants=[["Species",species],["Background",background]].map(([source,names])=>names.length?
+  '<p>'+source+' · '+names.map(name=>escapeHtml(name)+' '+fmt(skillBonus(name))).join(', ')+'</p>':'').join("");
+ const rows=available.filter(name=>chosen.includes(name)||(canAdd&&(rules.from.includes(name)||state.showAllSkills))).map(name=>{
+  const pick=chosen.includes(name);
+  return '<label><input type="checkbox" id="skill-'+skillList().indexOf(name)+'" value="'+escapeHtml(name)+'" data-skill-choice '+(pick?'checked':'')+'><span>'+escapeHtml(name)+'</span><b>'+fmt(skillBonus(name))+'</b></label>';
  }).join("");
- return '<div class="panel-card"><h3>Saving throws</h3><div class="save-grid">'+abilities.map(a=>'<span>'+a+' <b>'+fmt(savingThrowBonus(a))+'</b></span>').join("")+'</div><p class="skill-count">'+(rules.count?chosen.length+' of '+rules.count+' class skills chosen.':'Choose a class to unlock its skills.')+'</p><div class="skill-grid">'+rows+'</div></div>'+backgroundProficiencyMarkup();
+ return '<div class="panel-card"><h3>Saving throws</h3><div class="save-grid">'+abilities.map(a=>'<span>'+a+' <b>'+fmt(savingThrowBonus(a))+'</b></span>').join("")+'</div>'+grants+'<p class="skill-count" aria-live="polite">'+escapeHtml(skillChoiceStatus())+'</p>'+toggle+'<div class="skill-grid">'+rows+'</div></div>'+backgroundProficiencyMarkup();
 }
 function gearMarkup(){
  return armorEquipmentMarkup()+weaponEquipmentMarkup()+'<div class="panel-card"><label class="field"><select id="itemChoice" aria-label="Add to inventory"><option value="">Add to inventory…</option>'+sourceChoices(optionCatalog.items).filter(x=>!state.selectedItems.includes(itemKey(x))).map(x=>'<option value="'+escapeHtml(itemKey(x))+'">'+escapeHtml(sourceOptionLabel(x))+'</option>').join("")+'</select></label></div>'+inventoryMarkup();

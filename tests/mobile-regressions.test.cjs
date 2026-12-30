@@ -139,6 +139,33 @@ test("mobile and rules regression suite",async t=>{
   for(const name of json('classRecordsForCurrentRuleset().map(x=>x.name)')){build(name,1);run('renderPanel("overview")');assert.match(el("sheetPanel").innerHTML,/Source key/)}
   build("Wizard",20);run('renderPanel("overview")');assert.match(el("sheetPanel").innerHTML,/44 spells/);
  });
+ await t.test("World Tree Half-Orc accepts any skill and keeps fixed grants separate",()=>{
+  build("Barbarian",3,"Path of the World Tree","XPHB");
+  run('Object.assign(state,{method:"custom",species:"Half-Orc",speciesVariant:"",skillProficiencies:[],showAllSkills:false})');
+  assert.equal(run('classSkillChoiceRules().count'),3);
+  assert.equal(run('classSkillChoiceRules().from.includes("Acrobatics")'),false);
+  assert.equal(run('classSkillChoiceRules().from.includes("Animal Handling")'),true);
+  assert.deepEqual(json("speciesSkillNames()"),["Intimidation"]);
+  assert.doesNotMatch(run("skillMarkup()"),/value="(Acrobatics|Intimidation)"/);
+  assert.match(run("skillMarkup()"),/value="Animal Handling" data-skill-choice/);
+  run("state.showAllSkills=true");
+  assert.match(run("skillMarkup()"),/value="Acrobatics" data-skill-choice/);
+  assert.doesNotMatch(run("skillMarkup()"),/value="Intimidation"/);
+  for(const skill of json("skillList()"))assert.ok(run('effectiveSkillProficiencies().includes('+JSON.stringify(skill)+') || validSkillPicks(['+JSON.stringify(skill)+']).length===1'));
+  run('state.skillProficiencies=["Acrobatics","Animal Handling","Intimidation","Perception","Arcana"];renderPanel("overview")');
+  assert.deepEqual(json("state.skillProficiencies"),["Acrobatics","Animal Handling","Perception"]);
+  assert.equal(run('skillBonus("Acrobatics")'),2);
+  assert.match(run("skillChoiceStatus()"),/Acrobatics/);
+  assert.match(run("skillMarkup()"),/Uncheck a skill to swap/);
+  assert.equal(run("skillMarkup()").match(/data-skill-choice/g).length,3);
+  run("state.showAllSkills=false");
+  assert.deepEqual(json("readCharacter(JSON.stringify(characterData())).skillProficiencies"),json("state.skillProficiencies"));
+  run('state.characterLevel=2;renderPanel("overview")');
+  assert.deepEqual(json("state.skillProficiencies"),["Acrobatics","Animal Handling"]);
+  run('state.edition="2014";state.characterLevel=3');
+  assert.equal(run("classSkillChoiceRules().count"),2);
+  run('state.edition="2024"');
+ });
  await t.test("Point Buy, saving throws, background and class skills update the live summary",()=>{
   build("Fighter",5);run('Object.assign(state,{method:"pointbuy",species:"Human",background:"",skillProficiencies:["Perception"],scores:{STR:15,DEX:14,CON:14,INT:8,WIS:12,CHA:8}})');
   assert.equal(run("budgetText()"),"0 / 27 points left");
@@ -149,6 +176,7 @@ test("mobile and rules regression suite",async t=>{
   assert.equal(run('skillBonus("Perception")'),4);
   assert.equal(run('sectionInfo("skills")[2]'),"Incomplete");
   assert.match(run("skillMarkup()"),/Background/);
+  assert.doesNotMatch(run("skillMarkup()"),/value="Perception"/);
   build("Bard",1);assert.equal(run("classSkillChoiceRules().from.length"),18);
  });
  await t.test("portable sheet validates scores, restores choices and escapes printable text",()=>{
