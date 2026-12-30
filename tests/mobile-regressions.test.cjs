@@ -207,4 +207,89 @@ test("mobile and rules regression suite",async t=>{
   assert.equal(el("originRuleChoice").hidden,false);
   run('state.edition="2014";updateOriginRuleChoice()');assert.equal(box.checked,true);
  });
+ await t.test("Class audit: both editions, every source variant and levels 1–20",async()=>{
+  const base={Artificer:[8,"CON INT"],Barbarian:[12,"STR CON"],Bard:[8,"DEX CHA"],Cleric:[8,"WIS CHA"],Druid:[8,"INT WIS"],Fighter:[10,"STR CON"],Monk:[8,"STR DEX"],Paladin:[10,"WIS CHA"],Ranger:[10,"STR DEX"],Rogue:[8,"DEX INT"],Sorcerer:[6,"CON CHA"],Warlock:[8,"WIS CHA"],Wizard:[6,"INT WIS"]};
+  for(const ed of ["2024","2014"]){
+   await edition(ed);
+   const checks=run(`(()=>{
+    const counts={},issues=[];
+    for(const cl of classRecordsForCurrentRuleset()){
+     Object.assign(state,{characterClass:cl.name,classRoles:{},circleLand:"",subclass:"",subclassSource:"",activeClassLevels:[],species:"",background:"",skillProficiencies:[],scores:Object.fromEntries(abilities.map(k=>[k,10]))});
+     const variants=allSubclassVersions(cl);
+     counts[cl.name]=[cl.hitDie,classSavingThrows().join(" "),variants.length];
+     for(let l=1;l<=20;l++){
+      state.characterLevel=l;
+      if(proficiencyBonus()!==Math.ceil(l/4)+1||estimatedHitPoints()!==cl.hitDie+(l-1)*(cl.hitDie/2+1))issues.push([cl.name,l,"baseline"]);
+      if(!selectedClassFeatures().length||selectedClassFeatures().some(f=>f.level>l||f.classSource!==cl.source))issues.push([cl.name,l,"features"]);
+     }
+     for(const sub of variants){
+      state.subclass=sub.name;state.subclassSource=sub.source;
+      const unlock=subclassUnlockLevel(cl,sub),id=cl.name+" "+recordKey(sub);
+      if(state.edition==="2024"&&unlock!==3)issues.push([id,"unlock"]);
+      for(let l=1;l<=20;l++){
+       state.characterLevel=l;
+       const features=selectedSubclassFeatures();
+       if((l>=unlock)!==!!features.length||features.some(f=>f.level>l||f.className!==cl.name||!f.entries?.length))issues.push([id,l,"features"]);
+       const slots=classSpellSlots(),cap=spellSelectionCapacity();
+       if(slots.some((v,i)=>!Number.isInteger(v)||v<0||v>4||(v&&i+1>maxSpellLevelForCurrentClass()))||cap.cantrips<0)issues.push([id,l,"slots"]);
+       if(["Barbarian","Monk"].includes(cl.name)&&slots.some(Boolean))issues.push([id,l,"core casting"]);
+       if(l===unlock||l===20){
+        const grants=grantedSpellRecords();
+        if(grants.some(x=>!x.name||!x.source)||new Set(grants.map(x=>x.name)).size!==grants.length)issues.push([id,l,"grants"]);
+       }
+      }
+     }
+    }
+    return {issues,counts};
+   })()`);
+   const {issues,counts}=JSON.parse(JSON.stringify(checks));
+   assert.deepEqual(issues.slice(0,10),[]);
+   assert.deepEqual(Object.keys(counts).sort(),Object.keys(base).sort());
+   for(const [name,[die,saves,n]] of Object.entries(counts)){assert.deepEqual([die,saves],base[name],ed+" "+name);assert.ok(n>0)}
+   console.log(ed, Object.values(counts).reduce((n,x)=>n+x[2]*20,0),"subclass-level combinations checked");
+  }
+ });
+ await t.test("2014 oaths, domains, terrain restrictions, Magical Secrets and Jack of All Trades",()=>{
+  const grants=()=>json("grantedSpellRecords().map(x=>x.name)");
+  build("Paladin",3,"Oath of Devotion","PHB");assert.equal(grants().length,2);assert.ok(grants().includes("Sanctuary"));
+  run("state.characterLevel=2");assert.deepEqual(grants(),[]);
+  for(const [name,source] of [["Peace Domain","TCE"],["Twilight Domain","TCE"],["Knowledge Domain (PSA)","PSA"],["Grave Domain","XGE"]]){
+   build("Cleric",9,name,source);assert.equal(grants().length,name==="Grave Domain"?11:10,name)
+  }
+  build("Druid",9,"Circle of the Land","PHB");assert.deepEqual(grants(),[]);
+  run('state.circleLand="Arctic"');assert.equal(grants().length,8);assert.ok(grants().includes("Hold Person"));
+  run('state.circleLand="Coast"');assert.ok(!grants().includes("Hold Person"));
+  build("Bard",6,"College of Lore","PHB");assert.equal(run("spellSlotsForChoices().filter(x=>x.kind==='secrets').length"),2);
+  assert.equal(run('skillBonus("Perception")'),1);assert.equal(run("statRows()[2][1]"),"+1");
+  run("state.characterLevel=10");assert.equal(run("spellSlotsForChoices().filter(x=>x.kind==='choice').length"),12);
+ });
+ await edition("2024");
+ await t.test("2024 orders, land, defense, class speed and magical secrets",()=>{
+  build("Druid",3,"Circle of the Land","XPHB");run('state.circleLand="Arid Land";state.classRoles={"Primal Order":"Magician"}');
+  assert.equal(run("spellSelectionCapacity().cantrips"),3);assert.equal(run('grantedSpellRecords().length'),4);
+  assert.equal(run('grantedSpellRecords().some(x=>x.name==="Fire Bolt")'),true);
+  run('state.classRoles["Primal Order"]="Warden"');assert.ok(run('classArmorProficiencies().includes("medium")'));assert.equal(run("spellSelectionCapacity().cantrips"),2);
+  build("Cleric",7);run('state.classRoles={"Divine Order":"Protector","Blessed Strikes":"Divine Strike"}');
+  assert.ok(run('classArmorProficiencies().includes("heavy")'));assert.ok(!run('selectedClassFeatures().some(x=>["Potent Spellcasting","Thaumaturge"].includes(x.name))'));
+  for(const [name,speed] of [["Monk","60 ft"],["Barbarian","40 ft"]]){
+   build(name,20);run('state.species="Human";Object.assign(state.scores,{DEX:16,CON:14,WIS:14})');
+   assert.equal(run("armorClassValue()"),15);assert.equal(run("statRows()[3][1]"),speed);
+  }
+  build("Bard",9);assert.ok(!run('eligibleSpells().some(x=>x.name==="Shield")'));run("state.characterLevel=10");
+  assert.ok(run('eligibleSpells().some(x=>x.name==="Shield")'));
+ });
+ await t.test("subclass training follows the active version and level",()=>{
+  build("Warlock",3,"The Hexblade","XGE");
+  assert.ok(run('classArmorProficiencies().includes("shields")&&classWeaponProficiencyRules().includes("martial")'));
+  run("state.characterLevel=2");assert.ok(!run('classArmorProficiencies().includes("shields")'));
+  build("Bard",3,"College of Swords","XGE");
+  assert.ok(run('classArmorProficiencies().includes("medium")&&!classArmorProficiencies().includes("shields")'));
+ });
+ await t.test("every class-list spell key resolves to its source record",()=>{
+  const keys=new Set(json('spellCatalog.spells.map(x=>recordKey(x).toLowerCase())'));
+  for(const edition of ["2014","2024"]){
+   const spells=JSON.parse(fs.readFileSync(path.join(root,"data/spells/class-lists-"+edition+".json"),"utf8")).spells;
+   assert.deepEqual(Object.keys(spells).filter(k=>!keys.has(k.toLowerCase())),[]);
+  }
+ });
 });
