@@ -259,3 +259,8 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
  #paper .print-grid div{border:1px solid #888;border-radius:4pt;font-size:9pt;padding:4pt}
  #paper strong{display:block;font-size:13pt}
 }
+.welcome-content>h1{margin-bottom:22px}
+.sheet-screen [hidden],.section-copy small:empty,.sheet-inline-section[open]>summary .section-copy small,.detail-hint:empty{display:none}
+.sheet-inline-section .trait-details>summary{padding:8px 0;font:600 14px system-ui}
+.sheet-inline-section .trait-details:not([open])>summary::after{content:"+"}
+.trait-details .species-feature-copy{padding:0 0 10px}

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#171a1f" />
   <meta name="description" content="Plan a D&D character from creation through level 20." />
   <title>D&D Character Planner</title>
-  <link rel="stylesheet" href="styles.css?v=30" />
+  <link rel="stylesheet" href="styles.css?v=31" />
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -16,24 +16,24 @@
         <div class="brand-mark">✦</div>
         <p class="eyebrow">YOUR ADVENTURE STARTS HERE</p>
         <h1>D&amp;D Character<br><span>Planner</span></h1>
-        <p class="intro">Choose your rules and ability score method. Build the rest on your character sheet.</p>
+        
         <div class="setup-card">
-          <div class="step-heading"><span class="step-number">01</span><div><h2>Choose your ruleset</h2><p>This chooses the core rules. Options from all supported books remain available either way.</p></div></div>
+          <div class="step-heading"><span class="step-number">01</span><div><h2>Ruleset</h2><p>All supported books are available in both editions.</p></div></div>
           <div class="choice-grid" id="editionChoices">
             <button class="choice-card selected" data-value="2014" type="button"><span class="choice-title">D&amp;D 5e</span><span class="choice-subtitle">2014 rules</span><span class="choice-check">✓</span></button>
             <button class="choice-card" data-value="2024" type="button"><span class="choice-title">D&amp;D 5.5e</span><span class="choice-subtitle">2024 rules</span><span class="choice-check">✓</span></button>
           </div>
           <div class="origin-rule-choice" id="originRuleChoice">
             <label><input type="checkbox" id="tashasOriginChoice"><span>Tasha’s Custom Origin Rules</span></label>
-            <small>2014: reassign printed species ability increases. 2024: ability increases are chosen through your background instead.</small>
+            <small>Reassign species bonuses.</small>
           </div>
           <div class="setup-divider"></div>
-          <div class="step-heading"><span class="step-number">02</span><div><h2>How are you generating ability scores?</h2><p>Choose the method your table is using.</p></div></div>
+          <div class="step-heading"><span class="step-number">02</span><div><h2>Ability scores</h2></div></div>
           <div class="method-list" id="methodChoices">
-            <button class="method-choice selected" data-value="rolled" type="button"><span class="method-icon">🎲</span><span><strong>Rolled Stats</strong><small>Roll physical dice and enter your six totals.</small></span><span class="radio-dot"></span></button>
-            <button class="method-choice" data-value="standard" type="button"><span class="method-icon">▦</span><span><strong>Standard Array</strong><small>Assign 15, 14, 13, 12, 10, and 8.</small></span><span class="radio-dot"></span></button>
-            <button class="method-choice" data-value="pointbuy" type="button"><span class="method-icon">⚖</span><span><strong>Point Buy</strong><small>Distribute the standard 27 points.</small></span><span class="radio-dot"></span></button>
-            <button class="method-choice" data-value="custom" type="button"><span class="method-icon">✎</span><span><strong>Custom / House Rules</strong><small>Enter scores using your table's method.</small></span><span class="radio-dot"></span></button>
+            <button class="method-choice selected" data-value="rolled" type="button"><span class="method-icon">🎲</span><span><strong>Rolled Stats</strong><small>Enter six rolls.</small></span><span class="radio-dot"></span></button>
+            <button class="method-choice" data-value="standard" type="button"><span class="method-icon">▦</span><span><strong>Standard Array</strong><small>15, 14, 13, 12, 10, 8</small></span><span class="radio-dot"></span></button>
+            <button class="method-choice" data-value="pointbuy" type="button"><span class="method-icon">⚖</span><span><strong>Point Buy</strong><small>27 points</small></span><span class="radio-dot"></span></button>
+            <button class="method-choice" data-value="custom" type="button"><span class="method-icon">✎</span><span><strong>Custom / House Rules</strong><small>Enter scores manually.</small></span><span class="radio-dot"></span></button>
           </div>
           <button class="primary-button" id="continueButton" type="button">Open character sheet <span>→</span></button>
           <p class="privacy-note"><button type="button" class="quiet-button" id="openFile">Import character file</button></p>
@@ -59,12 +59,12 @@
         </div>
         <section class="sheet-panel character-sheet-surface" id="sheetPanel"></section>
       </div>
-      <footer>SAVE DRAFT KEEPS ONE COPY IN THIS BROWSER · DOWNLOAD A FILE TO KEEP ANOTHER COPY</footer>
+      <footer>Save draft stores one character in this browser.</footer>
     </section>
   </main>
   <input id="characterFile" type="file" accept=".json,application/json" hidden>
   <article id="paper"></article>
   <div class="toast" id="toast" role="status"></div>
-  <script src="app.js?v=39"></script>
+  <script src="app.js?v=40"></script>
 </body>
 </html>

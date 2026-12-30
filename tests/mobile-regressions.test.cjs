@@ -173,4 +173,12 @@ test("mobile and rules regression suite",async t=>{
   assert.match(run("gearMarkup()"),/Add to inventory/);
   assert.match(run("paperMarkup()"),/Spell slots/);
  });
+ await t.test("empty selections stay quiet and species rules remain expandable",()=>{
+  build("Paladin",1);run('renderPanel("overview")');
+  assert.equal(run("backgroundAbilityMarkup()"),"");
+  assert.doesNotMatch(el("sheetPanel").innerHTML,/This background has no printed|Choose a class to see its subclass|Enter a score to see/);
+  run('state.species="Human";state.speciesSource="XPHB"');
+  assert.match(run("speciesDetailMarkup()"),/trait-details/);
+  assert.match(run("renderSpellChoiceGroups()"),/Unlocks at level/);
+ });
 });
