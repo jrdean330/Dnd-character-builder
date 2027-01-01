@@ -304,7 +304,7 @@ test("mobile and rules regression suite",async t=>{
    })()`);
    const {issues,counts}=JSON.parse(JSON.stringify(checks));
    assert.deepEqual(issues.slice(0,10),[]);
-   assert.deepEqual(Object.keys(counts).sort(),Object.keys(base).filter(name=>ed==="2014"||name!=="Artificer").sort());
+   assert.deepEqual(Object.keys(counts).sort(),Object.keys(base).sort());
    for(const [name,[die,saves,n]] of Object.entries(counts)){assert.deepEqual([die,saves],base[name],ed+" "+name);assert.ok(n>0)}
    console.log(ed, Object.values(counts).reduce((n,x)=>n+x[2]*20,0),"subclass-level combinations checked");
   }
@@ -348,7 +348,7 @@ test("mobile and rules regression suite",async t=>{
   for(const school of ["Conjurer","Enchanter","Necromancer","Transmuter"]){
    assert.equal(run('classSubclassChoices(selectedClassRecord()).find(x=>x.name==='+JSON.stringify(school)+').source'),"AU");
   }
-  assert.equal(run('classRecordsForCurrentRuleset().some(x=>x.name==="Artificer")'),false);
+  assert.equal(run('classRecordsForCurrentRuleset().find(x=>x.name==="Artificer").source'),"EFA");
   assert.equal(run('backgroundOptions().some(x=>x.name==="Anthropologist"&&x.source==="ToA")'),true);
   run('state.species="Warforged";state.speciesSource="ERLW"');
   assert.equal(run('selectedSpeciesRecord().source'),"EFA");
@@ -406,6 +406,52 @@ test("mobile and rules regression suite",async t=>{
    const spells=JSON.parse(fs.readFileSync(path.join(root,"data/spells/class-lists-"+edition+".json"),"utf8")).spells;
    assert.deepEqual(Object.keys(spells).filter(k=>!keys.has(k.toLowerCase())),[]);
   }
+ });
+ await t.test("revised Artificer and all five subclasses match progression at levels 1–20",()=>{
+  const prepared=[2,3,4,5,6,6,7,7,9,9,10,10,11,11,12,12,14,14,15,15];
+  const plans=[0,4,4,4,4,5,5,5,5,6,6,6,6,7,7,7,7,8,8,8];
+  const spellsByLevel=[[2],[2],[3],[3],[4,2],[4,2],[4,3],[4,3],[4,3,2],[4,3,2],[4,3,3],[4,3,3],[4,3,3,1],[4,3,3,1],[4,3,3,2],[4,3,3,2],[4,3,3,3,1],[4,3,3,3,1],[4,3,3,3,2],[4,3,3,3,2]];
+  const tracks={
+   Alchemist:["Experimental Elixir","Alchemical Savant","Restorative Reagents","Chemical Mastery"],
+   Armorer:["Armor Model","Extra Attack","Improved Armorer","Perfected Armor"],
+   Artillerist:["Eldritch Cannon","Arcane Firearm","Explosive Cannon","Fortified Position"],
+   "Battle Smith":["Steel Defender","Extra Attack","Arcane Jolt","Improved Defender"],
+   Cartographer:["Mapping Magic","Guided Precision","Ingenious Movement","Superior Atlas"]
+  };
+  build("Artificer",1);
+  assert.equal(run("selectedClassRecord().source"),"EFA");
+  assert.deepEqual(json("classSubclassChoices(selectedClassRecord()).map(x=>x.name)"),Object.keys(tracks));
+  assert.ok(run("classSubclassChoices(selectedClassRecord()).every(x=>x.source==='EFA')"));
+  const unresolved=json('selectedClassRecord().spellNames.filter(name=>!visibleSpells().some(s=>s.name.toLowerCase()===name.toLowerCase()))');
+  assert.deepEqual(unresolved,[]);
+  for(const [sub,features] of Object.entries(tracks)){
+   build("Artificer",1,sub,"EFA");
+   for(let level=1;level<=20;level++){
+    run("state.characterLevel="+level);
+    const label=sub+" at level "+level;
+    assert.equal(run("spellSelectionCapacity().prepared"),prepared[level-1],label);
+    assert.equal(run("spellSelectionCapacity().cantrips"),level>=14?4:level>=10?3:2,label);
+    assert.equal(run("selectedClassRecord().planLimits[classLevelNumber()-1]"),plans[level-1],label);
+    assert.deepEqual(json("classSpellSlots().filter(Boolean)"),spellsByLevel[level-1],label);
+    const verified=json('selectedSubclassFeatures().map(x=>x.name)');
+    for(const [index,milestone] of [3,5,9,15].entries())assert.equal(verified.includes(features[index]),level>=milestone,label);
+    const grants=json("grantedSpellRecords().map(x=>x.name)");
+    const reached=[3,5,9,13,17].filter(n=>level>=n).length;
+    assert.equal(grants.length,1+reached*2+(sub==="Cartographer"&&level>=3?1:0),label);
+    assert.ok(grants.includes("Mending"),label);
+    assert.equal(run('spellSlotsForChoices().some(slot=>slot.options.some(s=>s.name==="Mending"))'),false,label);
+   }
+  }
+  build("Artificer",3,"Artillerist","EFA");
+  assert.ok(run('weaponOptions().some(w=>w.name==="Longbow")'));
+  assert.ok(run('weaponOptions().every(w=>w.name!=="Longsword")'));
+  build("Artificer",3,"Armorer","EFA");
+  assert.ok(run('classArmorProficiencies().includes("heavy")'));
+  build("Artificer",3,"Battle Smith","EFA");
+  assert.ok(run('weaponOptions().some(w=>w.name==="Longsword")'));
+  run('state.subclassSource="TCE";reconcileSubclassChoice()');
+  assert.equal(run("state.subclassSource"),"EFA");
+  assert.equal(run('readCharacter(JSON.stringify(characterData())).subclassSource'),"EFA");
  });
  await t.test("class progression interleaves class and subclass gains at their level",()=>{
   build("Wizard",5,"Abjurer","XPHB");

@@ -1,0 +1,962 @@
+{
+  "classes": [
+    {
+      "name": "Artificer",
+      "source": "EFA",
+      "edition": "one",
+      "hitDie": 8,
+      "savingThrows": [
+        "con",
+        "int"
+      ],
+      "primaryAbility": [
+        "int"
+      ],
+      "skills": [
+        {
+          "choose": {
+            "from": [
+              "arcana",
+              "history",
+              "investigation",
+              "medicine",
+              "nature",
+              "perception",
+              "sleight of hand"
+            ],
+            "count": 2
+          }
+        }
+      ],
+      "armor": [
+        "light",
+        "medium",
+        "shield"
+      ],
+      "weapons": [
+        "simple"
+      ],
+      "fixedTools": [
+        "Thieves' Tools",
+        "Tinker's Tools"
+      ],
+      "subclassTitle": "Artificer Subclass",
+      "subclasses": [
+        {
+          "name": "Alchemist",
+          "source": "EFA",
+          "features": [
+            "Tools of the Trade|Artificer|EFA|Alchemist|EFA|3",
+            "Alchemist Spells|Artificer|EFA|Alchemist|EFA|3",
+            "Experimental Elixir|Artificer|EFA|Alchemist|EFA|3",
+            "Alchemical Savant|Artificer|EFA|Alchemist|EFA|5",
+            "Restorative Reagents|Artificer|EFA|Alchemist|EFA|9",
+            "Chemical Mastery|Artificer|EFA|Alchemist|EFA|15"
+          ],
+          "grantedSpells": {
+            "3": [
+              "Healing Word",
+              "Ray of Sickness"
+            ],
+            "5": [
+              "Flaming Sphere",
+              "Melf's Acid Arrow"
+            ],
+            "9": [
+              "Gaseous Form",
+              "Mass Healing Word"
+            ],
+            "13": [
+              "Death Ward",
+              "Vitriolic Sphere"
+            ],
+            "17": [
+              "Cloudkill",
+              "Raise Dead"
+            ]
+          },
+          "fixedTools": [
+            "Alchemist's Supplies",
+            "Herbalism Kit"
+          ],
+          "training": []
+        },
+        {
+          "name": "Armorer",
+          "source": "EFA",
+          "features": [
+            "Tools of the Trade|Artificer|EFA|Armorer|EFA|3",
+            "Armorer Spells|Artificer|EFA|Armorer|EFA|3",
+            "Arcane Armor|Artificer|EFA|Armorer|EFA|3",
+            "Armor Model|Artificer|EFA|Armorer|EFA|3",
+            "Extra Attack|Artificer|EFA|Armorer|EFA|5",
+            "Improved Armorer|Artificer|EFA|Armorer|EFA|9",
+            "Perfected Armor|Artificer|EFA|Armorer|EFA|15"
+          ],
+          "grantedSpells": {
+            "3": [
+              "Magic Missile",
+              "Thunderwave"
+            ],
+            "5": [
+              "Mirror Image",
+              "Shatter"
+            ],
+            "9": [
+              "Hypnotic Pattern",
+              "Lightning Bolt"
+            ],
+            "13": [
+              "Fire Shield",
+              "Greater Invisibility"
+            ],
+            "17": [
+              "Passwall",
+              "Wall of Force"
+            ]
+          },
+          "fixedTools": [
+            "Smith's Tools"
+          ],
+          "training": [
+            "heavy"
+          ]
+        },
+        {
+          "name": "Artillerist",
+          "source": "EFA",
+          "features": [
+            "Tools of the Trade|Artificer|EFA|Artillerist|EFA|3",
+            "Artillerist Spells|Artificer|EFA|Artillerist|EFA|3",
+            "Eldritch Cannon|Artificer|EFA|Artillerist|EFA|3",
+            "Arcane Firearm|Artificer|EFA|Artillerist|EFA|5",
+            "Explosive Cannon|Artificer|EFA|Artillerist|EFA|9",
+            "Fortified Position|Artificer|EFA|Artillerist|EFA|15"
+          ],
+          "grantedSpells": {
+            "3": [
+              "Shield",
+              "Thunderwave"
+            ],
+            "5": [
+              "Scorching Ray",
+              "Shatter"
+            ],
+            "9": [
+              "Fireball",
+              "Wind Wall"
+            ],
+            "13": [
+              "Ice Storm",
+              "Wall of Fire"
+            ],
+            "17": [
+              "Cone of Cold",
+              "Wall of Force"
+            ]
+          },
+          "fixedTools": [
+            "Woodcarver's Tools"
+          ],
+          "training": [
+            "martial ranged"
+          ]
+        },
+        {
+          "name": "Battle Smith",
+          "source": "EFA",
+          "features": [
+            "Tools of the Trade|Artificer|EFA|Battle Smith|EFA|3",
+            "Battle Smith Spells|Artificer|EFA|Battle Smith|EFA|3",
+            "Battle Ready|Artificer|EFA|Battle Smith|EFA|3",
+            "Steel Defender|Artificer|EFA|Battle Smith|EFA|3",
+            "Extra Attack|Artificer|EFA|Battle Smith|EFA|5",
+            "Arcane Jolt|Artificer|EFA|Battle Smith|EFA|9",
+            "Improved Defender|Artificer|EFA|Battle Smith|EFA|15"
+          ],
+          "grantedSpells": {
+            "3": [
+              "Heroism",
+              "Shield"
+            ],
+            "5": [
+              "Shining Smite",
+              "Warding Bond"
+            ],
+            "9": [
+              "Aura of Vitality",
+              "Conjure Barrage"
+            ],
+            "13": [
+              "Aura of Purity",
+              "Fire Shield"
+            ],
+            "17": [
+              "Banishing Smite",
+              "Mass Cure Wounds"
+            ]
+          },
+          "fixedTools": [
+            "Smith's Tools"
+          ],
+          "training": [
+            "martial"
+          ]
+        },
+        {
+          "name": "Cartographer",
+          "source": "EFA",
+          "features": [
+            "Tools of the Trade|Artificer|EFA|Cartographer|EFA|3",
+            "Cartographer Spells|Artificer|EFA|Cartographer|EFA|3",
+            "Adventurer's Atlas|Artificer|EFA|Cartographer|EFA|3",
+            "Mapping Magic|Artificer|EFA|Cartographer|EFA|3",
+            "Guided Precision|Artificer|EFA|Cartographer|EFA|5",
+            "Ingenious Movement|Artificer|EFA|Cartographer|EFA|9",
+            "Superior Atlas|Artificer|EFA|Cartographer|EFA|15"
+          ],
+          "grantedSpells": {
+            "3": [
+              "Faerie Fire",
+              "Guiding Bolt",
+              "Healing Word"
+            ],
+            "5": [
+              "Locate Object",
+              "Mind Spike"
+            ],
+            "9": [
+              "Call Lightning",
+              "Clairvoyance"
+            ],
+            "13": [
+              "Banishment",
+              "Locate Creature"
+            ],
+            "17": [
+              "Scrying",
+              "Teleportation Circle"
+            ]
+          },
+          "fixedTools": [
+            "Calligrapher's Supplies",
+            "Cartographer's Tools"
+          ],
+          "training": []
+        }
+      ],
+      "spellNames": [
+        "Acid Splash",
+        "Dancing Lights",
+        "Elementalism",
+        "Fire Bolt",
+        "Guidance",
+        "Light",
+        "Mage Hand",
+        "Message",
+        "Poison Spray",
+        "Prestidigitation",
+        "Ray of Frost",
+        "Resistance",
+        "Shocking Grasp",
+        "Spare the Dying",
+        "Thorn Whip",
+        "Thunderclap",
+        "True Strike",
+        "Alarm",
+        "Cure Wounds",
+        "Detect Magic",
+        "Disguise Self",
+        "Expeditious Retreat",
+        "Faerie Fire",
+        "False Life",
+        "Feather Fall",
+        "Grease",
+        "Identify",
+        "Jump",
+        "Longstrider",
+        "Purify Food and Drink",
+        "Sanctuary",
+        "Aid",
+        "Alter Self",
+        "Arcane Lock",
+        "Arcane Vigor",
+        "Blur",
+        "Continual Flame",
+        "Darkvision",
+        "Dragon's Breath",
+        "Enhance Ability",
+        "Enlarge/Reduce",
+        "Heat Metal",
+        "Homunculus Servant",
+        "Invisibility",
+        "Lesser Restoration",
+        "Levitate",
+        "Magic Mouth",
+        "Magic Weapon",
+        "Protection from Poison",
+        "Rope Trick",
+        "See Invisibility",
+        "Spider Climb",
+        "Web",
+        "Blink",
+        "Create Food and Water",
+        "Dispel Magic",
+        "Elemental Weapon",
+        "Fly",
+        "Glyph of Warding",
+        "Haste",
+        "Protection from Energy",
+        "Revivify",
+        "Water Breathing",
+        "Water Walk",
+        "Arcane Eye",
+        "Fabricate",
+        "Freedom of Movement",
+        "Leomund's Secret Chest",
+        "Mordenkainen's Faithful Hound",
+        "Mordenkainen's Private Sanctum",
+        "Otiluke's Resilient Sphere",
+        "Stone Shape",
+        "Stoneskin",
+        "Summon Construct",
+        "Animate Objects",
+        "Bigby's Hand",
+        "Circle of Power",
+        "Creation",
+        "Greater Restoration",
+        "Wall of Stone"
+      ],
+      "preparedSpells": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        6,
+        7,
+        7,
+        9,
+        9,
+        10,
+        10,
+        11,
+        11,
+        12,
+        12,
+        14,
+        14,
+        15,
+        15
+      ],
+      "planLimits": [
+        0,
+        4,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        7,
+        8,
+        8,
+        8
+      ],
+      "itemLimits": [
+        0,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        5,
+        6,
+        6,
+        6
+      ]
+    }
+  ],
+  "featureFiles": [
+    {
+      "classFeature": [
+        {
+          "name": "Spellcasting",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 1,
+          "entries": [
+            "Prepare Artificer spells using Intelligence. An appropriate tool serves as your focus."
+          ]
+        },
+        {
+          "name": "Tinker's Magic",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 1,
+          "entries": [
+            "Learn Mending. Use Tinker's Tools to make temporary mundane gear, with uses based on Intelligence."
+          ]
+        },
+        {
+          "name": "Replicate Magic Item",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 2,
+          "entries": [
+            "Learn plans for magical gear and use Tinker's Tools to make distinct items after a long rest. More plans, item slots and higher plan tiers unlock as you advance."
+          ]
+        },
+        {
+          "name": "Artificer Subclass",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 3,
+          "entries": [
+            "Choose Alchemist, Armorer, Artillerist, Battle Smith or Cartographer."
+          ]
+        },
+        {
+          "name": "Ability Score Improvement",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 4,
+          "entries": [
+            "Choose an advancement feat for which you qualify."
+          ]
+        },
+        {
+          "name": "Magic Item Tinker",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 6,
+          "entries": [
+            "Trade spell energy for charges in a replicated item, recover a slot by dismantling a replica, or swap a replica for another known plan."
+          ]
+        },
+        {
+          "name": "Flash of Genius",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 7,
+          "entries": [
+            "Use a reaction to add an Intelligence-based bonus to a nearby failed ability check or saving throw. Uses refresh after a long rest."
+          ]
+        },
+        {
+          "name": "Ability Score Improvement",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 8,
+          "entries": [
+            "Choose an advancement feat for which you qualify."
+          ]
+        },
+        {
+          "name": "Magic Item Adept",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 10,
+          "entries": [
+            "Attune to as many as four magic items."
+          ]
+        },
+        {
+          "name": "Spell-Storing Item",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 11,
+          "entries": [
+            "Put a qualifying Artificer spell of level 1–3 into an object. A holder can activate it repeatedly, with the number of uses based on your Intelligence."
+          ]
+        },
+        {
+          "name": "Ability Score Improvement",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 12,
+          "entries": [
+            "Choose an advancement feat for which you qualify."
+          ]
+        },
+        {
+          "name": "Advanced Artifice",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 14,
+          "entries": [
+            "Attune to five magic items and recover one use of Flash of Genius after a short rest."
+          ]
+        },
+        {
+          "name": "Ability Score Improvement",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 16,
+          "entries": [
+            "Choose an advancement feat for which you qualify."
+          ]
+        },
+        {
+          "name": "Magic Item Master",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 18,
+          "entries": [
+            "Attune to as many as six magic items."
+          ]
+        },
+        {
+          "name": "Epic Boon",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 19,
+          "entries": [
+            "Choose an Epic Boon or another feat for which you qualify."
+          ]
+        },
+        {
+          "name": "Soul of Artifice",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 20,
+          "entries": [
+            "Sacrifice suitable replicated items to survive a drop to zero hit points. Being attuned to an item also restores all Flash of Genius uses after a short rest."
+          ]
+        }
+      ],
+      "subclassFeature": [
+        {
+          "name": "Tools of the Trade",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 3,
+          "entries": [
+            "Gain Alchemist's Supplies and Herbalism Kit proficiency and a specialty crafting benefit."
+          ],
+          "subclassShortName": "Alchemist",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Alchemist Spells",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 3,
+          "entries": [
+            "Always prepared at Artificer level 3: Healing Word, Ray of Sickness; level 5: Flaming Sphere, Melf's Acid Arrow; level 9: Gaseous Form, Mass Healing Word; level 13: Death Ward, Vitriolic Sphere; level 17: Cloudkill, Raise Dead."
+          ],
+          "subclassShortName": "Alchemist",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Experimental Elixir",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 3,
+          "entries": [
+            "Brew random elixirs after resting, or trade spell slots for specific effects. Your free batch grows at later levels."
+          ],
+          "subclassShortName": "Alchemist",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Alchemical Savant",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 5,
+          "entries": [
+            "Add an Intelligence-based bonus to one qualifying spell damage or healing roll when using your alchemy tools."
+          ],
+          "subclassShortName": "Alchemist",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Restorative Reagents",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 9,
+          "entries": [
+            "Use your alchemical supplies for limited free castings of Lesser Restoration."
+          ],
+          "subclassShortName": "Alchemist",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Chemical Mastery",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 15,
+          "entries": [
+            "Gain defenses against acid and poison, deal extra Force damage with qualifying spells and cast Tasha's Bubbling Cauldron once per long rest without a slot."
+          ],
+          "subclassShortName": "Alchemist",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Tools of the Trade",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 3,
+          "entries": [
+            "Gain Smith's Tools proficiency and a specialty crafting benefit."
+          ],
+          "subclassShortName": "Armorer",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Armorer Spells",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 3,
+          "entries": [
+            "Always prepared at Artificer level 3: Magic Missile, Thunderwave; level 5: Mirror Image, Shatter; level 9: Hypnotic Pattern, Lightning Bolt; level 13: Fire Shield, Greater Invisibility; level 17: Passwall, Wall of Force."
+          ],
+          "subclassShortName": "Armorer",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Arcane Armor",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 3,
+          "entries": [
+            "Turn an equipped suit into a spellcasting focus that fits without its normal Strength requirement."
+          ],
+          "subclassShortName": "Armorer",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Armor Model",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 3,
+          "entries": [
+            "Choose Dreadnaught for reach and control, Guardian for defense, or Infiltrator for ranged attacks and mobility. The armor weapon can use Intelligence."
+          ],
+          "subclassShortName": "Armorer",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Extra Attack",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 5,
+          "entries": [
+            "Attack twice when you take the Attack action."
+          ],
+          "subclassShortName": "Armorer",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Improved Armorer",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 9,
+          "entries": [
+            "Improve your armor model's weapon and access additional options for replicating armor."
+          ],
+          "subclassShortName": "Armorer",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Perfected Armor",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 15,
+          "entries": [
+            "Gain an advanced benefit for your chosen armor model."
+          ],
+          "subclassShortName": "Armorer",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Tools of the Trade",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 3,
+          "entries": [
+            "Gain Woodcarver's Tools proficiency and a specialty crafting benefit."
+          ],
+          "subclassShortName": "Artillerist",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Artillerist Spells",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 3,
+          "entries": [
+            "Always prepared at Artificer level 3: Shield, Thunderwave; level 5: Scorching Ray, Shatter; level 9: Fireball, Wind Wall; level 13: Ice Storm, Wall of Fire; level 17: Cone of Cold, Wall of Force."
+          ],
+          "subclassShortName": "Artillerist",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Eldritch Cannon",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 3,
+          "entries": [
+            "Build a small or tiny magical cannon that can blast enemies or protect allies with temporary hit points."
+          ],
+          "subclassShortName": "Artillerist",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Arcane Firearm",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 5,
+          "entries": [
+            "Turn a suitable implement or martial ranged weapon into a focus that boosts one spell damage roll."
+          ],
+          "subclassShortName": "Artillerist",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Explosive Cannon",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 9,
+          "entries": [
+            "Increase your cannon's damage and gain the option to detonate it when damaged."
+          ],
+          "subclassShortName": "Artillerist",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Fortified Position",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 15,
+          "entries": [
+            "Operate two cannons and use their positions to give allies cover."
+          ],
+          "subclassShortName": "Artillerist",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Tools of the Trade",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 3,
+          "entries": [
+            "Gain Smith's Tools proficiency and a specialty crafting benefit."
+          ],
+          "subclassShortName": "Battle Smith",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Battle Smith Spells",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 3,
+          "entries": [
+            "Always prepared at Artificer level 3: Heroism, Shield; level 5: Shining Smite, Warding Bond; level 9: Aura of Vitality, Conjure Barrage; level 13: Aura of Purity, Fire Shield; level 17: Banishing Smite, Mass Cure Wounds."
+          ],
+          "subclassShortName": "Battle Smith",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Battle Ready",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 3,
+          "entries": [
+            "Use Intelligence with magic weapon attacks and use proficient weapons as Artificer spellcasting focuses."
+          ],
+          "subclassShortName": "Battle Smith",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Steel Defender",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 3,
+          "entries": [
+            "Build a construct companion that can attack on command and interfere with attacks against allies."
+          ],
+          "subclassShortName": "Battle Smith",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Extra Attack",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 5,
+          "entries": [
+            "Attack twice, or use one of those attacks to command your Steel Defender to strike."
+          ],
+          "subclassShortName": "Battle Smith",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Arcane Jolt",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 9,
+          "entries": [
+            "Turn a qualifying hit into additional Force damage or healing."
+          ],
+          "subclassShortName": "Battle Smith",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Improved Defender",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 15,
+          "entries": [
+            "Increase Arcane Jolt's effect and add a counterattack to the defender's protective reaction."
+          ],
+          "subclassShortName": "Battle Smith",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Tools of the Trade",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 3,
+          "entries": [
+            "Gain Calligrapher's Supplies and Cartographer's Tools proficiency and a specialty crafting benefit."
+          ],
+          "subclassShortName": "Cartographer",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Cartographer Spells",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 3,
+          "entries": [
+            "Always prepared at Artificer level 3: Faerie Fire, Guiding Bolt, Healing Word; level 5: Locate Object, Mind Spike; level 9: Call Lightning, Clairvoyance; level 13: Banishment, Locate Creature; level 17: Scrying, Teleportation Circle."
+          ],
+          "subclassShortName": "Cartographer",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Adventurer's Atlas",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 3,
+          "entries": [
+            "Link allies with magical maps that aid initiative and let holders locate and target one another under the feature's conditions."
+          ],
+          "subclassShortName": "Cartographer",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Mapping Magic",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 3,
+          "entries": [
+            "Get limited free uses of Faerie Fire and use part of your movement to teleport."
+          ],
+          "subclassShortName": "Cartographer",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Guided Precision",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 5,
+          "entries": [
+            "Maintain Faerie Fire more reliably and add Intelligence to qualifying spell or attack damage."
+          ],
+          "subclassShortName": "Cartographer",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Ingenious Movement",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 9,
+          "entries": [
+            "Add a teleport to your Flash of Genius reaction."
+          ],
+          "subclassShortName": "Cartographer",
+          "subclassSource": "EFA"
+        },
+        {
+          "name": "Superior Atlas",
+          "source": "EFA",
+          "className": "Artificer",
+          "classSource": "EFA",
+          "level": 15,
+          "entries": [
+            "Give map holders emergency travel options, including conditional access to Find the Path."
+          ],
+          "subclassShortName": "Cartographer",
+          "subclassSource": "EFA"
+        }
+      ]
+    }
+  ]
+}

@@ -123,7 +123,7 @@ async function loadOptionCatalogs(full=true,includeGear=full){
  const gear=includeGear||!!(state.selectedItems.length||state.equippedWeapon||state.equippedArmor||state.equippedShield);
  const empty={ok:true,json:async()=>({})};
  try{
-  const [options,featDescriptionData,base,part1,part2,classes,spellClasses,alternateSpellClasses,speciesData,backgroundData,itemData,coreItemData,startingItemData,spellDescriptionData,alternateSpellDescriptionData,extraSpellDescriptionData,castingDetailsData,damageDetailsData,skillData]=await Promise.all([
+  const [options,featDescriptionData,base,part1,part2,classes,spellClasses,alternateSpellClasses,speciesData,backgroundData,itemData,coreItemData,startingItemData,spellDescriptionData,alternateSpellDescriptionData,extraSpellDescriptionData,castingDetailsData,damageDetailsData,skillData,revisedArtificerData]=await Promise.all([
    catalogFile("data/catalog/2024.json"),
    catalogFile("data/feats/details.json"),
    catalogFile("data/spells/2024.json"),
@@ -141,7 +141,8 @@ async function loadOptionCatalogs(full=true,includeGear=full){
    full?catalogFile(`data/spells/descriptions-${state.edition==="2024"?"2014":"2024"}.json`):empty,
    full?catalogFile("data/spells/descriptions-extra.json"):empty,
    full?catalogFile("data/spells/casting-details-2024.json"):empty,
-   full?catalogFile("data/spells/damage-details.json"):empty,catalogFile(`data/skills/${state.edition}.json`)
+   full?catalogFile("data/spells/damage-details.json"):empty,catalogFile(`data/skills/${state.edition}.json`),
+   state.edition==="2024"?catalogFile("data/classes/artificer-efa.json"):empty
   ]);
   if(!options.ok||!featDescriptionData.ok||!base.ok||!part1.ok||!part2.ok||!classes.ok||!spellClasses.ok||!alternateSpellClasses.ok||!speciesData.ok||!backgroundData.ok||!itemData.ok||!coreItemData.ok||!startingItemData.ok||!spellDescriptionData.ok||!alternateSpellDescriptionData.ok||!extraSpellDescriptionData.ok||!castingDetailsData.ok||!damageDetailsData.ok) throw new Error("Option data unavailable");
   skillCatalog=await skillData.json();optionCatalog=await options.json();optionCatalog.counts={...optionCatalog.counts};
@@ -149,6 +150,9 @@ async function loadOptionCatalogs(full=true,includeGear=full){
   optionCatalog.feats=(optionCatalog.feats||[]).map(feat=>({...feat,entries:featDescriptions.get(feat.name.toLowerCase()+"|"+feat.source.toLowerCase())||[]}));
   const [baseData,one,two]=await Promise.all([base.json(),part1.json(),part2.json()]);
   classCatalog=await classes.json();
+  const additions=await revisedArtificerData.json();
+  classCatalog.classes=[...classCatalog.classes,...(additions.classes||[])];
+  classCatalog.featureFiles=[...classCatalog.featureFiles,...(additions.featureFiles||[])];
   const primarySpellClasses=(await spellClasses.json()).spells||{},secondarySpellClasses=(await alternateSpellClasses.json()).spells||{};
   spellClassLookup={...secondarySpellClasses,...primarySpellClasses};
   speciesDetails=await speciesData.json(); backgroundDetails=await backgroundData.json();
@@ -402,8 +406,7 @@ function selectedClassRecord(){
 function builderClasses(){
  const records=classCatalog?.classes||[];
  if(state.edition!=="2024")return records;
- // The bundled Artificer is from Tasha’s. Its published revision is absent from this catalog.
- return currentRecords(records).filter(record=>record.name!=="Artificer"||revisedSources.has(record.source));
+ return currentRecords(records);
 }
 function classRecordsForCurrentRuleset(){
  const preferred=state.edition==="2024"?"one":"classic",byName=new Map();
@@ -445,9 +448,11 @@ function backgroundLanguageChoices(groups){
 function backgroundProficiencyMarkup(){const bg=selectedBackgroundRecord();if(!bg)return "";state.backgroundToolPicks=state.backgroundToolPicks||{};state.backgroundLanguagePicks=state.backgroundLanguagePicks||{};const tools=bg?.toolProficiencies||[],langs=bg?.languageProficiencies||[];const fixedTools=[],toolChoices=[];const {fixed:fixedLangs,choices:langChoices}=backgroundLanguageChoices(langs);tools.forEach((o,oi)=>Object.entries(o||{}).forEach(([k,v])=>{if(v===true)fixedTools.push(k);else if(k==="anyArtisansTool"||k==="anyMusicalInstrument"||k==="anyGamingSet"||k==="anyTool")toolChoices.push({key:k,count:Number(v)||1});else if(typeof v==="number")toolChoices.push({key:k,count:v});}));const toolCatalog=(itemDetails?.item||[]).filter(x=>x.type==="T").map(x=>x.name).filter((x,i,a)=>a.indexOf(x)===i);const toolOptions=toolCatalog.length?toolCatalog:["Alchemist's Supplies","Brewer's Supplies","Calligrapher's Supplies","Carpenter's Tools","Cartographer's Tools","Cobbler's Tools","Cook's Utensils","Glassblower's Tools","Jeweler's Tools","Leatherworker's Tools","Mason's Tools","Painter's Supplies","Potter's Tools","Smith's Tools","Tinker's Tools","Weaver's Tools","Woodcarver's Tools","Disguise Kit","Forgery Kit","Herbalism Kit","Navigator's Tools","Poisoner's Kit","Thieves' Tools"];const selectSlots=(choices,kind,options)=>choices.map((choice,ci)=>Array.from({length:choice.count},(_,n)=>{const id=ci+"-"+n,key=state[kind][id]||"",available=choice.options||options;return `<label class="field">${kind==="backgroundToolPicks"?"Choose tool proficiency":"Choose language"}<select data-bg-prof-kind="${kind}" data-bg-prof-id="${id}"><option value="">Choose…</option>${available.map(v=>`<option value="${escapeHtml(v)}" ${key===v?"selected":""}>${escapeHtml(v)}</option>`).join("")}</select></label>`}).join("")).join("");return `<div class="panel-card"><h3>Background Proficiencies</h3><p><strong>Tools granted:</strong> ${escapeHtml(fixedTools.join(", ")||"None listed")}</p><p><strong>Languages granted:</strong> ${escapeHtml(fixedLangs.join(", ")||"None listed")}</p>${toolChoices.length?selectSlots(toolChoices,"backgroundToolPicks",toolOptions):""}${langChoices.length?selectSlots(langChoices,"backgroundLanguagePicks"):""}</div>`}
 function classToolProficiencyNames(){const cl=selectedClassRecord();if(!cl)return [];const raw=state.classEntryMode==="multiclass"?(cl.multiclassing?.proficienciesGained?.tools||[]):(cl.tools||[]);const names=[];raw.forEach(entry=>{const text=String(entry);if(/choice|choose|any one|one type|three /i.test(text))return;for(const match of text.matchAll(/\\{@item ([^}|]+)(?:\\|[^}|]+)?(?:\\|[^}]*)?\\}/gi))names.push(match[1]);});return names;}
 function effectiveToolProficiencies(){
+ const cls=selectedClassRecord(),sub=selectedSubclassRecord(cls);
+ const fixed=[...(cls?.fixedTools||[]),...(sub&&classLevelNumber()>=subclassUnlockLevel(cls,sub)?sub.fixedTools||[]:[])];
  const background=Object.values(state.backgroundToolPicks||{}).filter(Boolean),chosen=Object.values(state.classToolPicks||{}).filter(Boolean),multiclass=[];
  activeClassRecords().slice(1).forEach(({record})=>{if(record.name!==state.multiclassTarget)return;const gained=record.multiclassing?.proficienciesGained||{};if((gained.tools||[]).some(x=>/choice|choose|any one|musical instrument|artisan/i.test(String(x))))multiclass.push(...Object.values(state.multiclassToolPicks||{}).filter(Boolean));(gained.tools||[]).forEach(x=>{for(const m of String(x).matchAll(/\\{@item ([^}|]+)(?:\\|[^}|]+)?(?:\\|[^}]*)?\\}/gi))multiclass.push(m[1]);});});
- return [...new Set([...classToolProficiencyNames(),...background,...chosen,...multiclass])];
+ return [...new Set([...classToolProficiencyNames(),...fixed,...background,...chosen,...multiclass])];
 }
 function backgroundAbilityMarkup(){
  const options=backgroundAbilityOptions();if(!options.length)return "";
@@ -520,9 +525,13 @@ function classRulesMarkup(){
    ${fullRules.trim()?`<details class="feature-full-rules" data-section="${escapeHtml(kind+"-"+name)}"><summary>Full rules</summary>${fullRules}</details>`:""}
   </li>`;
  };
- return `<h4>Level progression</h4><div class="class-levels">${rows.map((features,index)=>{
+ const tools=cl.fixedTools?.length?effectiveToolProficiencies():[];
+ return `${tools.length?`<p class="detail-hint">Tool proficiencies: ${escapeHtml(tools.join(", "))}</p>`:""}<h4>Level progression</h4><div class="class-levels">${rows.map((features,index)=>{
   const level=index+1,badge=level===current?' <span class="class-level-current">Current</span>':"";
   const milestones=[];
+  for(const [label,values] of [["Prepared spells",cl.preparedSpells],["Magic item plans known",cl.planLimits],["Replicated item limit",cl.itemLimits]]){
+   if(values?.[index]&&values[index]!==values[index-1])milestones.push(label+": "+values[index]);
+  }
   if(level===1||proficiencyBonus(level)>proficiencyBonus(level-1))milestones.push(`Proficiency bonus +${proficiencyBonus(level)}`);
   const slots=classSpellSlots(level),previous=level===1?[]:classSpellSlots(level-1);
   if(slots.some((count,i)=>count!==(previous[i]||0))){
@@ -732,7 +741,7 @@ function subclassFeatureRecords(cl,choice){
   candidates.push(...shared);
  }
  const best=new Map();
- for(const x of candidates){if(state.edition==="2024"&&cl.name==="Cleric"&&x.classSource==="PHB"&&x.level===8&&["Potent Spellcasting","Divine Strike"].includes(x.name))continue;const level=Math.max(state.edition==="2024"?3:1,Number(x.level)||1);const id=x.name+"|"+level;if(!best.has(id))best.set(id,{...x,level,legacyPreview:state.edition==="2024"&&x.classSource!=="XPHB"})}
+ for(const x of candidates){if(state.edition==="2024"&&cl.name==="Cleric"&&x.classSource==="PHB"&&x.level===8&&["Potent Spellcasting","Divine Strike"].includes(x.name))continue;const level=Math.max(state.edition==="2024"?3:1,Number(x.level)||1);const id=x.name+"|"+level;if(!best.has(id))best.set(id,{...x,level,legacyPreview:state.edition==="2024"&&x.classSource!==cl.source&&x.classSource!=="XPHB"})}
  return [...best.values()].sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name));
 }
 function selectedSubclassFeatures(){const cl=selectedClassRecord(),choice=selectedSubclassRecord(cl),level=Number(state.characterLevel)||1;if(!choice||subclassUnlockLevel(cl,choice)>level)return [];return subclassFeatureRecords(cl,choice).filter(x=>x.level<=level)}
@@ -768,7 +777,7 @@ function thirdCaster(level=state.characterLevel){
  const cl=selectedClassRecord(),sub=selectedSubclassRecord(cl);
  return !!(sub&&subclassUnlockLevel(cl,sub)<=classLevelNumber(level)&&((cl.name==="Fighter"&&/eldritch knight/i.test(sub.name))||(cl.name==="Rogue"&&/arcane trickster/i.test(sub.name))));
 }
-function isPotentialSpellcaster(){return (state.edition!=="2024"||state.characterClass!=="Artificer"||!!selectedClassRecord())&&(fullCasterNames.includes(state.characterClass)||["Artificer","Paladin","Ranger","Warlock"].includes(state.characterClass)||thirdCaster(20))}
+function isPotentialSpellcaster(){return fullCasterNames.includes(state.characterClass)||["Artificer","Paladin","Ranger","Warlock"].includes(state.characterClass)||thirdCaster(20)}
 function classSpellSlots(characterLevel=state.characterLevel){
  const name=selectedClassRecord()?.name,level=classLevelNumber(characterLevel);let slots=[];
  if(name==="Warlock"){const slotLevel=Math.min(5,Math.ceil(level/2)),count=level===1?1:level<11?2:level<17?3:4;slots=Array.from({length:5},(_,i)=>i+1===slotLevel?count:0)}
@@ -797,6 +806,7 @@ function subclassSpellMatches(spell,cl,choice){
 function spellAccessAtLevel(spell,characterLevel=state.characterLevel){
  const cl=selectedClassRecord(),choice=selectedSubclassRecord(cl);if(!cl)return false;
  const level=classLevelNumber(characterLevel),subActive=choice&&subclassUnlockLevel(cl,choice)<=level;
+ if(cl.spellNames)return cl.spellNames.some(name=>name.toLowerCase()===spell.name.toLowerCase());
  if((spell.classes||[]).includes(cl.name))return true;
  if(thirdCaster(level)&&(spell.classes||[]).includes("Wizard"))return true;
  if(cl.name==="Bard")return state.edition==="2024"&&level>=10&&Number(spell.level)>0&&(spell.classes||[]).some(name=>["Cleric","Druid","Wizard"].includes(name));
@@ -829,7 +839,11 @@ function spellSelectionCapacity(){
  capacity.cantrips=start+(start&&level>=4?1:0)+(start&&level>=10?1:0);
  if(["Thaumaturge","Magician"].includes(chosenRole()))capacity.cantrips++;
  if(name==="Druid"&&state.subclass==="Circle of the Land"&&selectedSubclassRecord()?.source==="PHB"&&level>=subclassUnlockLevel(selectedClassRecord(),selectedSubclassRecord()))capacity.cantrips++;
- if(name==="Artificer")capacity.cantrips=level>=14?4:level>=10?3:2;
+ if(name==="Artificer"){
+  capacity.cantrips=level>=14?4:level>=10?3:2;
+  const prepared=selectedClassRecord()?.preparedSpells;
+  if(prepared){capacity.prepared=prepared[i];return capacity}
+ }
  if(thirdCaster()){capacity.cantrips=2+(level>=10?1:0);capacity[modern?"prepared":"known"]=thirdCount[i];return capacity}
  if(name==="Warlock")capacity.arcanum=[6,7,8,9].filter(n=>level>=arcanumUnlock(n));
  if(name==="Wizard"){capacity.spellbook=6+2*(level-1);capacity.prepared=modern?modernPrepared.Wizard[i]:Math.max(1,modifier(effectiveAbilityScore("INT")||10)+level);return capacity}
@@ -858,10 +872,12 @@ function grantedSpellRecords(){
   const record=matches.find(spell=>spell.source.toLowerCase()===String(source||"").toLowerCase())||preferredSpellRecord(matches,matches[0]?.name);
   if(record)out.set(record.name.toLowerCase(),record);
  };
+ if(cl?.source==="EFA"&&cl.name==="Artificer")add("Mending","XPHB");
  if(state.edition==="2024"&&cl?.name==="Druid")add("Speak with Animals","XPHB");
  if(state.edition==="2024"&&cl?.name==="Ranger")add("Hunter's Mark","XPHB");
  if(state.edition==="2024"&&cl?.name==="Paladin"){if(level>=2)add("Divine Smite","XPHB");if(level>=5)add("Find Steed","XPHB")}
  if(!choice||subclassUnlockLevel(cl,choice)>level)return [...out.values()];
+ for(const [required,spells] of Object.entries(choice.grantedSpells||{}))if(Number(required)<=level)spells.forEach(name=>add(name));
  if(cl.name==="Rogue"&&thirdCaster())add("Mage Hand",state.edition==="2024"?"XPHB":"PHB");
  if(cl.name==="Cleric"&&choice.source==="XGE"&&choice.name==="Grave Domain")add("Spare the Dying");
  if(cl.name==="Cleric"&&choice.source==="PHB"&&choice.name==="Light Domain")add("Light");
@@ -1029,7 +1045,7 @@ function speciesDetailMarkup(){
  }).join("");
 }
 const speciesInfo = {Aasimar:"Celestial heritage with lineage traits to explore.",Dragonborn:"Draconic heritage with ancestry, resistance, and breath-weapon options.",Dwarf:"Dwarven heritage with resilience and sensory traits.",Elf:"Elven heritage with keen senses and lineage traits.",Gnome:"Gnomish heritage with magical or mental resilience.",Goliath:"Giant ancestry with physical and giant-related traits.",Halfling:"Small folk heritage with luck and nimble traits.",Human:"Versatile humanoid heritage with edition-specific options.",Orc:"Orcish heritage with endurance and mobility traits.",Tiefling:"Fiendish heritage with legacy and innate-magic options.","Custom Lineage":"A flexible origin choice with a selected ability boost, feat, and a defining trait."};
-const classInfo = {Artificer:"A magical inventor who uses tools, infusions, and Intelligence.",Barbarian:"A durable martial combatant whose Rage shapes their fighting style.",Bard:"A Charisma-based performer and spellcaster with broad skills.",Cleric:"A divine spellcaster whose domain shapes their abilities.",Druid:"A nature-focused spellcaster with primal magic and transformation.",Fighter:"A weapon specialist with strong combat foundations.",Monk:"A mobile martial artist commonly focused on Dexterity and Wisdom.",Paladin:"A martial champion combining weapons, resilience, and divine magic.",Ranger:"A martial explorer combining weapon skill and nature magic.",Rogue:"A skill specialist built around precision and Sneak Attack.",Sorcerer:"A Charisma-based spellcaster with innate magic.",Warlock:"A Charisma-based spellcaster whose power comes through a pact.",Wizard:"An Intelligence-based spellcaster who studies arcane magic."};
+const classInfo = {Artificer:"A magical inventor who casts with tools and creates equipment from magic item plans.",Barbarian:"A durable martial combatant whose Rage shapes their fighting style.",Bard:"A Charisma-based performer and spellcaster with broad skills.",Cleric:"A divine spellcaster whose domain shapes their abilities.",Druid:"A nature-focused spellcaster with primal magic and transformation.",Fighter:"A weapon specialist with strong combat foundations.",Monk:"A mobile martial artist commonly focused on Dexterity and Wisdom.",Paladin:"A martial champion combining weapons, resilience, and divine magic.",Ranger:"A martial explorer combining weapon skill and nature magic.",Rogue:"A skill specialist built around precision and Sneak Attack.",Sorcerer:"A Charisma-based spellcaster with innate magic.",Warlock:"A Charisma-based spellcaster whose power comes through a pact.",Wizard:"An Intelligence-based spellcaster who studies arcane magic."};
 const classes = ["Artificer","Barbarian","Bard","Cleric","Druid","Fighter","Monk","Paladin","Ranger","Rogue","Sorcerer","Warlock","Wizard"];
 const abilities = ["STR","DEX","CON","INT","WIS","CHA"];
 const abilityDescriptions={STR:"Strength measures physical power. It commonly affects melee attacks, carrying, and athletic tasks.",DEX:"Dexterity measures agility and reflexes. It commonly affects initiative, finesse and ranged attacks, and Armor Class.",CON:"Constitution measures endurance. It commonly affects hit points and concentration checks.",INT:"Intelligence measures reasoning and memory. It commonly powers wizard magic and knowledge skills.",WIS:"Wisdom measures awareness and intuition. It commonly powers cleric and druid magic, perception, and insight.",CHA:"Charisma measures force of personality. It commonly powers bard, paladin, sorcerer, and warlock magic, plus social skills."};
@@ -1097,6 +1113,7 @@ function subclassTraining(){
  if(cl.name==="Bard"&&sub.name==="College of Valor")return ["medium","shields","martial"];
  if(cl.name==="Bard"&&sub.name==="College of Swords")return ["medium","scimitar"];
  if(cl.name==="Warlock"&&sub.name==="The Hexblade")return ["medium","shields","martial"];
+ if(sub.training)return sub.training;
  if(cl.name==="Artificer")return sub.name==="Armorer"?["heavy"]:sub.name==="Battle Smith"?["martial"]:[];
  if(cl.name==="Wizard"&&sub.name==="Bladesinging")return ["light"];
  if(cl.name==="Cleric"&&sub.source!=="XPHB"){
@@ -1109,7 +1126,7 @@ function subclassTraining(){
 function classWeaponProficiencyRules(){
  const rules=[...(selectedClassRecord()?.weapons||[])];
  if(["Protector","Warden"].includes(chosenRole()))rules.push("martial");
- rules.push(...subclassTraining().filter(x=>["martial","scimitar"].includes(x)));
+ rules.push(...subclassTraining().filter(x=>["martial","martial ranged","scimitar"].includes(x)));
  activeClassRecords().slice(1).forEach(({record})=>{const gained=record.multiclassing?.proficienciesGained||{};rules.push(...(gained.weapons||[]));(gained.weaponProficiencies||[]).forEach(o=>Object.entries(o||{}).forEach(([k,v])=>{if(v===true)rules.push(k);}));});
  return rules;
 }
@@ -1269,6 +1286,7 @@ function weaponAllowedByClass(w){
   const raw=typeof rule==="string"?rule:rule?.proficiency||"";
   const clean=String(raw).replace(/\{@[^}]+\}/g," ").toLowerCase().trim();
   if(clean==="simple"||clean==="martial")return cat===clean;
+  if(clean==="martial ranged")return cat==="martial"&&w.type==="R";
   if(clean.includes("martial weapons that have")){
    const filter=String(raw).match(/property=([^|}]+)/i)?.[1]?.toLowerCase()||"";
    const required=filter.split(/[;,]/).map(x=>x.trim()).filter(Boolean);
@@ -1588,7 +1606,6 @@ ${sectionHead('background')}<div class="field"><select id="backgroundChoice" ari
 
 ${sectionHead('class')}<div class="planner-choice-section class-choice-section">
 
- ${state.characterClass==="Artificer"&&!selectedClassRecord()?'<p>The revised Artificer is unavailable in this catalog. Your existing class choices are stored in your draft.</p>':""}
  <div class="field"><select id="overviewClass" aria-label="Class"><option value="">Choose…</option>${(classRecordsForCurrentRuleset().map(x=>x.name).sort()).map(x=>`<option value="${x}" ${state.characterClass===x?"selected":""}>${x}</option>`).join("")}</select></div>
  ${state.characterClass?`<p class="class-preview-intro">${escapeHtml(sourceDisplayName(selectedClassRecord()?.source))} · ${escapeHtml(classInfo[state.characterClass]||"")}</p>`:""}
  <div class="field" ${state.characterClass?"":"hidden"}><label for="subclassChoice">${escapeHtml(selectedClassRecord()?.subclassTitle||"Subclass")}</label><select id="subclassChoice" ${state.characterClass?"":"disabled"}>${subclassSelectOptions()}</select></div>${subclassVersionMarkup()}${selectedSubclassRecord()&&subclassUnlockLevel(selectedClassRecord(),selectedSubclassRecord())>classLevelNumber()?`<p class="detail-hint">Retained for later: ${escapeHtml(state.subclass)} unlocks at level ${subclassUnlockLevel(selectedClassRecord(),selectedSubclassRecord())}.</p>`:""}
@@ -1921,7 +1938,7 @@ async function importFile(file){
  try{
   replaceState(next);
   if(!(await Promise.all([loadSpeciesCatalog(),loadOptionCatalogs(false)])).every(Boolean))throw Error();
-  if((state.characterClass&&state.characterClass!=="Artificer"&&!selectedClassRecord())||(state.species&&!selectedSpeciesRecord())||(state.background&&!selectedBackgroundRecord()))throw Error();
+  if((state.characterClass&&!selectedClassRecord())||(state.species&&!selectedSpeciesRecord())||(state.background&&!selectedBackgroundRecord()))throw Error();
   migrateAdvancementChoices();
   reconcileOrigins();reconcileSubclassChoice();reconcileSelectedSpells();
   updateSetupButtons();$("characterName").value=state.characterName||"";

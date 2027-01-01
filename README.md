@@ -1,6 +1,6 @@
 # D&D Character Planner
 
-An independent, single-class planner for D&D 5.5e using the 2024 rules. Build from level 1 through 20 and preview how your choices change as you level up. The builder offers revised options when they exist in the bundled catalogs. An older published option can be available if no revised counterpart is bundled. Use campaign-specific and legacy options with your DM’s approval. The revised Artificer is unavailable because the bundled class data only includes the Tasha’s version.
+An independent, single-class planner for D&D 5.5e using the 2024 rules. Build from level 1 through 20 and preview how your choices change as you level up. The builder offers revised options when they exist in the bundled catalogs. An older published option can be available if no revised counterpart is bundled. Use campaign-specific and legacy options with your DM’s approval. The revised Artificer and all five Forge of the Artificer subclasses are available. The planner tracks spell preparation and magic item limits and summarizes class features. It does not simulate crafting, temporary effects, or subclass companions. [Wizards’ Artificer overview](https://www.dndbeyond.com/posts/2106-whats-new-with-the-artificer-in-eberron-forge-of)
 
 - Assign scores with animated 4d6 rolls, Standard Array, Point Buy, or manual entry.
 - Choose a species, background, class and subclass. Review class features, ability increases, feats, and skills.
