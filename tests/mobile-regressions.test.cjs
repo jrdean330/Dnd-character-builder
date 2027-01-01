@@ -119,6 +119,20 @@ test("mobile and rules regression suite",async t=>{
   assert.equal(run("advancementFeatCapacity()"),0);
   run('state.characterLevel=4');assert.equal(run("advancementFeatCapacity()"),1);
  });
+ await t.test("every available background renders its proficiency controls",()=>{
+  build("Wizard",5);
+  for(const key of json("backgroundOptions().map(recordKey)")){
+   run("state.background="+JSON.stringify(key));
+   assert.doesNotThrow(()=>run("backgroundProficiencyMarkup()"),key);
+  }
+  run('state.background="Anthropologist|ToA";renderPanel("overview")');
+  const markup=run("backgroundProficiencyMarkup()");
+  assert.equal((markup.match(/Choose language/g)||[]).length,2);
+  assert.match(markup,/Common Sign Language/);
+  assert.doesNotMatch(markup,/Abyssal/);
+  run('state.background="Feylost|WBtW"');
+  assert.match(run("backgroundProficiencyMarkup()"),/Sylvan/);
+ });
  await t.test("2024 Arcane Trickster grants Mage Hand separately from elective cantrips",()=>{
   build("Rogue",3,"Arcane Trickster","XPHB");
   assert.equal(run("spellSelectionCapacity().cantrips"),2);
