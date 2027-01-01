@@ -407,16 +407,27 @@ test("mobile and rules regression suite",async t=>{
    assert.deepEqual(Object.keys(spells).filter(k=>!keys.has(k.toLowerCase())),[]);
   }
  });
+ await t.test("the 2024 source key only exposes eligible older core options",()=>{
+  build("Wizard",3,"Abjurer","XPHB");
+  assert.ok(run('backgroundOptions().every(x=>x.source!=="PHB")'));
+  assert.ok(run('sourceLegendRecords().some(x=>x.name==="Half-Elf"&&x.source==="PHB")'));
+  assert.ok(run('sourceLegendRecords().some(x=>x.name==="Nature Domain"&&x.source==="PHB")'));
+  assert.ok(run('sourceLegendRecords().every(x=>!x.traitTags?.includes("NPC Race"))'));
+  assert.ok(run('sourceLegendRecords().every(x=>x.name!=="Mobile"||x.source!=="PHB")'));
+  assert.match(run("sourceLegendMarkup()"),/<dt>PHB<\/dt>[\s\S]*Unrevised option:/);
+  assert.doesNotMatch(run("sourceLegendMarkup()"),/<dt>MM<\/dt>/);
+ });
  await t.test("accordion titles replace redundant captions without losing accessible names",()=>{
   build("Wizard",3,"Abjurer","XPHB");run('renderPanel("overview")');
   const html=el("sheetPanel").innerHTML;
-  for(const [id,name] of [["overviewSpecies","Species"],["backgroundChoice","Background"],["overviewClass","Class"],["featPreview","Preview feat"]]){
+  for(const [id,name] of [["backgroundChoice","Background"],["overviewClass","Class"],["featPreview","Preview feat"]]){
    assert.ok(html.includes('id="'+id+'" aria-label="'+name+'"'));
    assert.ok(!html.includes('<label for="'+id+'">'));
   }
   assert.match(html,/aria-label="Cantrip"/);
   assert.doesNotMatch(html,/<span>(Cantrip|Prepared spell|Spellbook spell|Known spell)[^<]*<\/span><select/);
   assert.match(html,/for="subclassChoice"/);
+  assert.match(html,/<label for="overviewSpecies">Species<\/label>/);
   assert.match(html,/for="overviewVariant"/);
   assert.doesNotMatch(html,/<h3>(Skills|Inventory)<\/h3>/);
  });

@@ -278,6 +278,17 @@ function exactRecord(items,value){
 const revisedSources=new Set(["XPHB","XDMG","XMM","FRHoF","EFA","RHW","LFL","ABH","AU","WoW"]);
 const excludedSources=new Set(["PSA","PSD","PSI","PSK","PSX","PSZ","CoA"]);
 const renamedSpells={feeblemind:"befuddlement","branding smite":"shining smite"};
+// Wizards' 2024 compatibility notes list the PHB options that carry forward.
+const compatible2014HandbookOptions=new Set([
+ "knowledge domain","nature domain","tempest domain",
+ "school of conjuration","school of enchantment","school of necromancy","school of transmutation",
+ "half elf","half orc","dungeon delver","linguist","martial adept"
+]);
+function publishedRecord(record){
+ return publishedSource(record.source)&&
+  (record.source!=="PHB"||compatible2014HandbookOptions.has(catalogIdentity(record.name)))&&
+  !record.traitTags?.includes("NPC Race");
+}
 function publishedSource(source){
  return !!source&&!excludedSources.has(source)&&!/^UA(?:[A-Z0-9]|$)/i.test(source);
 }
@@ -288,7 +299,7 @@ const currentCatalogCache=new WeakMap();
 function currentRecords(records,aliases=null){
  if(state.edition!=="2024")return records;
  if(!aliases&&currentCatalogCache.has(records))return currentCatalogCache.get(records);
- const published=records.filter(record=>publishedSource(record.source));
+ const published=records.filter(publishedRecord);
  const revised=new Set(published.filter(record=>revisedSources.has(record.source)).map(record=>catalogIdentity(record.name)));
  const result=published.filter(record=>{
   const name=catalogIdentity(record.name);
@@ -320,11 +331,43 @@ function sourceDisplayName(source){
 }
 const sourceFullNames={AAG:"Astral Adventurer’s Guide",ABH:"Astarion’s Book of Hungers",AI:"Acquisitions Incorporated",AWM:"Adventure with Muk",AU:"Arcana Unleashed",BGDIA:"Baldur’s Gate: Descent into Avernus",BGG:"Bigby Presents: Glory of the Giants",BMT:"The Book of Many Things",CoS:"Curse of Strahd",DMG:"Dungeon Master’s Guide (2014)",DSotDQ:"Dragonlance: Shadow of the Dragon Queen",EEPC:"Elemental Evil Player’s Companion",EFA:"Eberron: Forge of the Artificer",EGW:"Explorer’s Guide to Wildemount",ERLW:"Eberron: Rising from the Last War",FTD:"Fizban’s Treasury of Dragons",FRHoF:"Forgotten Realms: Heroes of Faerûn",GGR:"Guildmasters’ Guide to Ravnica",GoS:"Ghosts of Saltmarsh",IDRotF:"Icewind Dale: Rime of the Frostmaiden",LFL:"Lorwyn: First Light",LR:"Locathah Rising",MOT:"Mythic Odysseys of Theros",MPMM:"Mordenkainen Presents: Monsters of the Multiverse",MTF:"Mordenkainen’s Tome of Foes",OGA:"One Grung Above",PHB:"Player’s Handbook (2014)",PL:"Project Lamordia",PSA:"Plane Shift: Amonkhet",PSD:"Plane Shift: Dominaria",PSI:"Plane Shift: Innistrad",PSK:"Plane Shift: Kaladesh",PSX:"Plane Shift: Ixalan",PSZ:"Plane Shift: Zendikar",RHW:"Ravenloft: The Horrors Within",SCAG:"Sword Coast Adventurer’s Guide",SCC:"Strixhaven: A Curriculum of Chaos",SatO:"Sigil and the Outlands",TCE:"Tasha’s Cauldron of Everything",ToA:"Tomb of Annihilation",TTP:"The Tortle Package",VGM:"Volo’s Guide to Monsters",VRGR:"Van Richten’s Guide to Ravenloft",WBtW:"The Wild Beyond the Witchlight",WoW:"D&D: World of Warcraft",XGE:"Xanathar’s Guide to Everything",XPHB:"Player’s Handbook (2024)"};
 Object.assign(sourceFullNames,{"AitFR-AVT":"Adventures in the Forgotten Realms: A Verdant Tomb",LLK:"Lost Laboratory of Kwalish"});
+function sourceLegendRecords(){
+ const species=playerSpeciesRecords();
+ const speciesKeys=new Set(species.map(recordKey));
+ const lineages=currentRecords((speciesDetails?.lineages||[]).filter(
+  record=>speciesKeys.has(record.raceName+"|"+record.raceSource)
+ ));
+ const classes=classRecordsForCurrentRuleset();
+ const spells=visibleSpells().filter(spell=>spell.classes?.length||
+  Object.values(spell.subclasses||{}).some(names=>names.length));
+ return [
+  ...backgroundOptions(),...currentRecords(optionCatalog?.feats||[]),
+  ...currentRecords(optionCatalog?.items||[]),
+  ...classes.flatMap(record=>[record,...classSubclassChoices(record)]),
+  ...species,...lineages,...spells,...grantedSpellRecords(),
+  ...weaponOptions(),...armorOptions(),...shieldOptions()
+ ];
+}
 function sourceLegendMarkup(){
- const equipment=[...weaponOptions(),...armorOptions(),...shieldOptions()];
- const sources=new Set([...backgroundOptions(),...currentRecords(optionCatalog?.feats||[]),...currentRecords(optionCatalog?.items||[]),...classRecordsForCurrentRuleset().flatMap(x=>[x,...classSubclassChoices(x)]),...currentRecords(speciesDetails?.races||[]),...visibleSpells(),...equipment].map(x=>x?.source).filter(source=>source&&source!=="5etools"));
- const entries=[...sources].sort((a,b)=>sourceDisplayName(a).localeCompare(sourceDisplayName(b)));
- return `<details class="source-legend" data-section="source-key"><summary>Source key</summary><dl class="source-legend-list">${entries.map(source=>{const fullName=sourceFullNames[source]||"Source title not listed",shortLabel=sourceDisplayName(source),showLabel=shortLabel!==source&&!fullName.toLowerCase().includes(shortLabel.toLowerCase());return `<div><dt>${escapeHtml(source)}</dt><dd>${escapeHtml(fullName)}${showLabel?` <small>(shown as ${escapeHtml(shortLabel)})</small>`:""}</dd></div>`}).join("")}</dl></details>`;
+ const bySource=new Map();
+ for(const record of sourceLegendRecords()){
+  if(!record?.source||record.source==="5etools")continue;
+  if(!bySource.has(record.source))bySource.set(record.source,new Set());
+  bySource.get(record.source).add(record.name);
+ }
+ const entries=[...bySource.keys()].sort((a,b)=>
+  Number(revisedSources.has(b))-Number(revisedSources.has(a))||
+  sourceDisplayName(a).localeCompare(sourceDisplayName(b))
+ );
+ return `<details class="source-legend" data-section="source-key"><summary>Source key</summary><dl class="source-legend-list">${entries.map(source=>{
+  const fullName=sourceFullNames[source]||sourceDisplayName(source);
+  const label=sourceDisplayName(source);
+  const olderCore=state.edition==="2024"&&["PHB","DMG","MM"].includes(source);
+  const example=olderCore?[...bySource.get(source)].sort()[0]:"";
+  return `<div><dt>${escapeHtml(source)}</dt><dd>${escapeHtml(fullName)}
+   ${olderCore?` <small>Unrevised option: ${escapeHtml(example)}</small>`:label!==source&&!fullName.toLowerCase().includes(label.toLowerCase())?` <small>(shown as ${escapeHtml(label)})</small>`:""}
+  </dd></div>`;
+ }).join("")}</dl></details>`;
 }
 function preferredSpellRecord(items,name){
  const matches=(items||[]).filter(item=>item.name===name);if(matches.length<2)return matches[0]||null;
@@ -605,7 +648,7 @@ function subclassVersionRank(cl,choice){
 }
 function classSubclassChoices(cl){
  const best=new Map();
- for(const option of allSubclassVersions(cl).filter(record=>state.edition!=="2024"||publishedSource(record.source))){
+ for(const option of allSubclassVersions(cl).filter(record=>state.edition!=="2024"||publishedRecord(record))){
   const key=subclassFamily(cl.name,option.name),current=best.get(key);
   if(!current||subclassVersionRank(cl,option)<subclassVersionRank(cl,current))best.set(key,option);
  }
@@ -990,7 +1033,12 @@ function effectiveAbilityScore(ability){
 function abilityScoreSummary(ability){const total=effectiveAbilityScore(ability);return total===null?"—":(total!==Number(state.scores[ability])?total+" · ":"")+modText(total)}
 function proficiencyBonus(level=state.characterLevel){return 2+Math.floor((Math.max(1,Number(level)||1)-1)/4)}
 function abilityKey(value){return ({strength:"STR",dexterity:"DEX",constitution:"CON",intelligence:"INT",wisdom:"WIS",charisma:"CHA"})[String(value||"").toLowerCase()]||String(value||"").toUpperCase()}
-function speciesVersions(){return sourceChoices(currentRecords((speciesDetails?.races||[]).filter(x=>x.name===state.species)))}
+function playerSpeciesRecords(){return currentRecords(speciesDetails?.races||[])}
+function builderSpeciesOptions(){
+ if(!speciesDetails)return speciesOptions;
+ return [...new Set(playerSpeciesRecords().map(record=>record.name))].sort((a,b)=>a.localeCompare(b));
+}
+function speciesVersions(){return sourceChoices(playerSpeciesRecords().filter(x=>x.name===state.species))}
 function selectedSpeciesRecord(){
  const records=speciesVersions(),preferred=state.edition==="2024"?"XPHB":"PHB";
  return records.find(x=>x.source===state.speciesSource)||records.find(x=>x.source===preferred)||(state.edition==="2014"?records.find(x=>x.ability?.length):records.find(x=>x.source==="MPMM"))||records[0]||null;
@@ -1497,7 +1545,7 @@ ${statMarkup()}<div class="sheet-inline-grid">
 ${sectionHead('species')}<div class="planner-choice-section species-choice-section">
 
  <div class="species-controls">
-  <div class="field"><label for="overviewSpecies">Species</label><select id="overviewSpecies" aria-label="Species"><option value="">Choose…</option>${speciesOptions.map(x=>`<option value="${x}" ${state.species===x?"selected":""}>${x}</option>`).join("")}</select></div>
+  <div class="field"><label for="overviewSpecies">Species</label><select id="overviewSpecies"><option value="">Choose…</option>${builderSpeciesOptions().map(x=>`<option value="${x}" ${state.species===x?"selected":""}>${x}</option>`).join("")}</select></div>
   <div class="field" ${speciesVariantOptions(state.species).length?"":"hidden"}><label for="overviewVariant">Lineage</label><select id="overviewVariant" ${state.species&&speciesVariantOptions(state.species).length?"":"disabled"}><option value="">${state.species&&speciesVariantOptions(state.species).length?"Choose…":"No variants available"}</option>${speciesVariantOptions(state.species).map(x=>`<option value="${escapeHtml(x)}" ${state.speciesVariant===x?"selected":""}>${escapeHtml(String(x).split(" · ")[0]+(String(x).includes(" · ")?" · "+sourceDisplayName(String(x).split(" · ")[1]):""))}</option>`).join("")}</select></div>
   ${state.species?speciesSourceMarkup():""}
  </div>
@@ -1520,7 +1568,7 @@ ${sectionHead("gear")}${gearReady?gearMarkup():deferredMessage("gear")}</details
 ${isPotentialSpellcaster()?sectionHead("spells")+(textReady?renderSpellChoiceGroups()+'<div id="selectedSpellList">'+renderSelectedSpellGroups(state.selectedSpells)+'</div>':deferredMessage("spells"))+"</details>":""}
 </div>`,
  abilities:()=>header("Ability Scores","Enter or assign your six ability scores. You can change them at any time.")+`<div class="panel-card"><h3>${labels[state.method]}</h3><p>${state.method==="standard"?"Assign each standard array value to one ability. Each number can be used once.":state.method==="pointbuy"?"Choose each score from the dropdown. The total cannot exceed 27 points.":state.method==="rolled"?"Enter the six final totals from your physical dice rolls.": "Enter the scores permitted by your table's house rules. Adventurer scores normally cap at 20."}</p></div>`+scoreCards()+`<div class="panel-actions"><button class="small-button" id="applyScores">Update sheet</button></div><div class="panel-card"><h3>Final ability modifiers</h3><div class="info-list">${abilities.map(a=>`<div class="info-row"><span>${a}</span><strong>${abilityScoreSummary(a)}</strong></div>`).join("")}</div></div>`,
- species:()=>header("Species","Choose a species from the dropdown and inspect its overview before deciding.")+`<div class="form-row"><div class="field"><label for="speciesSelect">Choose a species</label><select id="speciesSelect"><option value="">Select a species…</option>${speciesOptions.map(x=>`<option value="${x}" ${state.species===x?"selected":""}>${x}</option>`).join("")}</select></div><div class="field"><label for="speciesVariantSelect">Choose a variant / lineage</label><select id="speciesVariantSelect" ${state.species&&speciesVariantOptions(state.species).length?"":"disabled"}><option value="">${state.species&&speciesVariantOptions(state.species).length?"Select a variant…":"No variants available"}</option>${speciesVariantOptions(state.species).map(x=>`<option value="${escapeHtml(x)}" ${state.speciesVariant===x?"selected":""}>${escapeHtml(String(x).split(" · ")[0])}</option>`).join("")}</select></div></div><div class="field"><label>Ruleset</label><input disabled value="D&D ${state.edition} rules"></div><div id="speciesDetails" class="panel-card">${state.species?speciesSummary(state.species):"<h3>No species selected</h3><p>Choose an option to see its overview and traits to investigate.</p>"}</div><div class="panel-card"><h3>Species + class interaction</h3><p>${combinationSummary()}</p></div><div class="panel-actions"><button class="small-button" id="clearSpecies">Clear selection</button></div>`,
+ species:()=>header("Species","Choose a species from the dropdown and inspect its overview before deciding.")+`<div class="form-row"><div class="field"><label for="speciesSelect">Choose a species</label><select id="speciesSelect"><option value="">Select a species…</option>${builderSpeciesOptions().map(x=>`<option value="${x}" ${state.species===x?"selected":""}>${x}</option>`).join("")}</select></div><div class="field"><label for="speciesVariantSelect">Choose a variant / lineage</label><select id="speciesVariantSelect" ${state.species&&speciesVariantOptions(state.species).length?"":"disabled"}><option value="">${state.species&&speciesVariantOptions(state.species).length?"Select a variant…":"No variants available"}</option>${speciesVariantOptions(state.species).map(x=>`<option value="${escapeHtml(x)}" ${state.speciesVariant===x?"selected":""}>${escapeHtml(String(x).split(" · ")[0])}</option>`).join("")}</select></div></div><div class="field"><label>Ruleset</label><input disabled value="D&D ${state.edition} rules"></div><div id="speciesDetails" class="panel-card">${state.species?speciesSummary(state.species):"<h3>No species selected</h3><p>Choose an option to see its overview and traits to investigate.</p>"}</div><div class="panel-card"><h3>Species + class interaction</h3><p>${combinationSummary()}</p></div><div class="panel-actions"><button class="small-button" id="clearSpecies">Clear selection</button></div>`,
  class:()=>header("Class","Choose a class from the dropdown. Each class shows its role and primary ability focus.")+`<div class="field"><label for="classSelect">Choose a class</label><select id="classSelect"><option value="">Select a class…</option>${classes.map(c=>`<option title="${classInfo[c]}" value="${c}" ${state.characterClass===c?"selected":""}>${c} — ${primary[c]}</option>`).join("")}</select></div><div id="classDetails" class="panel-card">${state.characterClass?classSummary(state.characterClass):"<h3>No class selected</h3><p>Choose a class to see its overview and primary ability focus.</p>"}</div><div class="panel-card"><h3>Species + class interaction</h3><p>${combinationSummary()}</p></div>`,
  equipment:()=>header("Equipment","Choose a weapon to compare its attack and damage, and see proficiency guidance for armor and shields.")+armorEquipmentMarkup()+weaponEquipmentMarkup()
  };
