@@ -494,3 +494,32 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
 .skill-override{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:14px;color:var(--gold2);cursor:pointer}
 .skill-override input[type=checkbox]{width:18px;height:18px;min-height:18px;accent-color:var(--gold2)}
 .skill-grid label span{min-width:0;overflow-wrap:anywhere}
+
+
+.class-levels{
+ display:grid;
+ gap:8px;
+ margin-top:8px;
+}
+.class-level-row{
+ min-width:0;
+ border:1px solid var(--line);
+ background:#211a17;
+ border-radius:8px;
+}
+.class-level-row[data-current="true"]{border-color:var(--gold)}
+.class-level-row>summary{
+ display:flex;
+ justify-content:space-between;
+ gap:12px;
+ padding:8px 12px;
+ min-height:44px;
+ list-style:none;
+}
+.class-level-row>summary::-webkit-details-marker{display:none}
+.class-level-row>summary::after{content:"+";color:var(--gold2)}
+.class-level-row[open]>summary::after{content:"−"}
+.class-level-row .class-level-gains{margin:0;padding:4px 12px 10px;color:var(--muted);overflow-wrap:anywhere}
+.class-level-current{color:var(--gold2);font-size:11px;margin-left:4px}
+.class-level-row .feature-summary-list{padding:0 12px;margin:0;list-style:none}
+.class-level-row .feature-summary>small{display:block;color:var(--muted)}

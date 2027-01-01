@@ -501,9 +501,41 @@ function multiclassSkillChoiceMarkup(){const classes=classRecordsForCurrentRules
 function classRulesMarkup(){
  const cl=selectedClassRecord();
  if(!cl)return "";
- const features=selectedClassFeatures(),subfeatures=selectedSubclassFeatures();
- const featureMarkup=(feature,kind)=>{const name=feature.name||feature.classFeature||feature.subclassFeature||kind,record=classFeatureRecord(feature,cl.name,kind);const content=record?.entries||feature.entries||feature,fullRules=renderRuleContent(content);return `<li class="feature-summary"><strong>${feature.isClassFeatureVariant?"Optional · ":""}Level ${feature.level}: ${escapeHtml(name)}</strong>${feature.legacyPreview?`<small>Legacy source: ${escapeHtml(sourceDisplayName(feature.subclassSource))} · check adaptation with your DM</small>`:""}<p>${escapeHtml(featureDescription(content,originalFeatureSummary(name,cl.name)))}</p>${fullRules.trim()?`<details class="feature-full-rules" data-section="${escapeHtml(kind+"-"+record.name+"-"+feature.level)}"><summary>Full rules</summary>${fullRules}</details>`:""}</li>`};
- return `<h4>Features through level ${Number(state.characterLevel)||1}</h4>${features.length||subfeatures.length?`<ul class="feature-summary-list">${features.map(x=>featureMarkup(x,"Class feature")).join("")}${subfeatures.map(x=>featureMarkup(x,"Subclass feature")).join("")}</ul>`:"<p>No class features are loaded through this level yet.</p>"}`;
+ const current=classLevelNumber();
+ const rows=Array.from({length:current},()=>[]);
+ for(const [features,kind] of [[selectedClassFeatures(),"Class feature"],[selectedSubclassFeatures(),"Subclass feature"]]){
+  for(const feature of features)rows[Number(feature.level)-1]?.push({feature,kind});
+ }
+ const featureName=feature=>feature.name||feature.classFeature||feature.subclassFeature;
+ const featureMarkup=({feature,kind})=>{
+  const name=featureName(feature)||kind;
+  const record=classFeatureRecord(feature,cl.name,kind);
+  const content=record?.entries||feature.entries||feature;
+  const fullRules=renderRuleContent(content);
+  return `<li class="feature-summary">
+   <strong>${feature.isClassFeatureVariant?"Optional · ":""}${escapeHtml(name)}</strong>
+   ${kind==="Subclass feature"?'<small>Subclass feature</small>':""}
+   ${feature.legacyPreview?`<small>Legacy source: ${escapeHtml(sourceDisplayName(feature.subclassSource))} · check adaptation with your DM</small>`:""}
+   <p>${escapeHtml(featureDescription(content,originalFeatureSummary(name,cl.name)))}</p>
+   ${fullRules.trim()?`<details class="feature-full-rules" data-section="${escapeHtml(kind+"-"+name)}"><summary>Full rules</summary>${fullRules}</details>`:""}
+  </li>`;
+ };
+ return `<h4>Level progression</h4><div class="class-levels">${rows.map((features,index)=>{
+  const level=index+1,badge=level===current?' <span class="class-level-current">Current</span>':"";
+  const milestones=[];
+  if(level===1||proficiencyBonus(level)>proficiencyBonus(level-1))milestones.push(`Proficiency bonus +${proficiencyBonus(level)}`);
+  const slots=classSpellSlots(level),previous=level===1?[]:classSpellSlots(level-1);
+  if(slots.some((count,i)=>count!==(previous[i]||0))){
+   const counts=slots.flatMap((count,i)=>count?[`level ${i+1} × ${count}`]:[]);
+   milestones.push(`${cl.name==="Warlock"?"Pact slots":"Spell slots"}: ${counts.join(", ")}`);
+  }
+  const summary=milestones.length?`<p class="class-level-gains">${escapeHtml(milestones.join(" · "))}</p>`:"";
+  const content=features.length?`<ul class="feature-summary-list">${features.map(featureMarkup).join("")}</ul>`
+   :milestones.length?"":'<p class="class-level-gains">No new features listed.</p>';
+  return `<details class="class-level-row" data-section="class-level-${level}" ${level===current?'data-current="true"':""}>
+   <summary><strong>Level ${level}${badge}</strong></summary>${summary}${content}
+  </details>`;
+ }).join("")}</div>`;
 }
 function classFeaturesThroughLevel(level){
  const cl=selectedClassRecord();if(!cl)return [];

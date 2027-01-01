@@ -407,6 +407,27 @@ test("mobile and rules regression suite",async t=>{
    assert.deepEqual(Object.keys(spells).filter(k=>!keys.has(k.toLowerCase())),[]);
   }
  });
+ await t.test("class progression interleaves class and subclass gains at their level",()=>{
+  build("Wizard",5,"Abjurer","XPHB");
+  const markup=run("classRulesMarkup()");
+  const third=markup.split('data-section="class-level-3"')[1].split('data-section="class-level-4"')[0];
+  assert.match(third,/Arcane Ward/);
+  assert.match(third,/Subclass feature/);
+  assert.match(markup,/Level 5 <span class="class-level-current">Current/);
+  assert.match(markup,/Proficiency bonus \+3/);
+  assert.match(markup,/Spell slots: level 1 × 4, level 2 × 3, level 3 × 2/);
+  assert.doesNotMatch(markup,/data-section="class-level-6"/);
+  build("Warlock",3);
+  assert.match(run("classRulesMarkup()"),/Pact slots: level 2 × 2/);
+  run('renderPanel("overview")');
+  const html=el("sheetPanel").innerHTML;
+  const classStart=html.indexOf('data-section="class"');
+  const classEnd=html.indexOf('data-section="skills"');
+  const menus=html.slice(classStart,classEnd).match(/<details class="class-level-row"/g)||[];
+  assert.equal(menus.length,3);
+  assert.equal((html.match(/<details class="class-level-row"/g)||[]).length,menus.length);
+
+ });
  await t.test("the 2024 source key only exposes eligible older core options",()=>{
   build("Wizard",3,"Abjurer","XPHB");
   assert.ok(run('backgroundOptions().every(x=>x.source!=="PHB")'));
