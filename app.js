@@ -938,8 +938,20 @@ function speciesDetailMarkup(){
  const allowedVariant=speciesVariantOptions(state.species).find(value=>value===selectedVariant)||(!selectedVariant.includes(" · ")?speciesVariantOptions(state.species).find(value=>value.split(" · ")[0]===selectedVariant):null);
  const [variantName,variantSource=""]=String(allowedVariant||"").split(" · ");
  const chosen=allowedVariant?lineages.filter(x=>x.name===variantName&&(!variantSource||x.source===variantSource)):[];
- const render=r=>{const entries=r.entries||r._copy?._mod?.entries?.items?.entries||[];return `<div class="species-source-card"><strong>${escapeHtml(r.name)} · ${escapeHtml(sourceDisplayName(r.source))}</strong><span>Size: ${escapeHtml((r.size||[]).join("/")||"—")} · Speed: ${escapeHtml(typeof r.speed==="object"?Object.entries(r.speed).map(([k,v])=>k+" "+(v===true?(typeof r.speed.walk==="number"?r.speed.walk:30):v)+" ft.").join(", "):r.speed||"—")}</span>${entries.some(e=>e.name)?`<ul class="species-trait-list">${entries.filter(e=>e.name).map(e=>`<li><details class="trait-details"><summary>${escapeHtml(e.name)}</summary><div class="species-feature-copy">${speciesFeatureMarkup(e)}</div></details></li>`).join("")}</ul>`:""}</div>`};
- return [...[record].filter(Boolean),...chosen].map(render).join("");
+ return [record,...chosen].filter(Boolean).map(r=>{
+  const entries=r.entries||r._copy?._mod?.entries?.items?.entries||[];
+  const traits=entries.filter(entry=>entry?.name);
+  const speed=typeof r.speed==="object"&&r.speed!==null
+   ?Object.entries(r.speed).map(([mode,value])=>mode+" "+(value===true?(typeof r.speed.walk==="number"?r.speed.walk:30):value)+" ft.").join(", ")
+   :r.speed?r.speed+" ft.":"—";
+  return `<section class="species-source-card">
+   <header class="species-card-header">
+    <div><h3>${escapeHtml(r.name)}</h3><p>${escapeHtml(sourceDisplayName(r.source))}</p></div>
+    <dl class="species-metadata"><div><dt>Size</dt><dd>${escapeHtml((r.size||[]).join("/")||"—")}</dd></div><div><dt>Speed</dt><dd>${escapeHtml(speed)}</dd></div></dl>
+   </header>
+   ${traits.length?`<ul class="species-trait-list">${traits.map(entry=>`<li><details class="trait-details"><summary>${escapeHtml(entry.name)}</summary><div class="species-feature-copy">${speciesFeatureMarkup(entry)}</div></details></li>`).join("")}</ul>`:""}
+  </section>`;
+ }).join("");
 }
 const speciesInfo = {Aasimar:"Celestial heritage with lineage traits to explore.",Dragonborn:"Draconic heritage with ancestry, resistance, and breath-weapon options.",Dwarf:"Dwarven heritage with resilience and sensory traits.",Elf:"Elven heritage with keen senses and lineage traits.",Gnome:"Gnomish heritage with magical or mental resilience.",Goliath:"Giant ancestry with physical and giant-related traits.",Halfling:"Small folk heritage with luck and nimble traits.",Human:"Versatile humanoid heritage with edition-specific options.",Orc:"Orcish heritage with endurance and mobility traits.",Tiefling:"Fiendish heritage with legacy and innate-magic options.","Custom Lineage":"A flexible origin choice with a selected ability boost, feat, and a defining trait."};
 const classInfo = {Artificer:"A magical inventor who uses tools, infusions, and Intelligence.",Barbarian:"A durable martial combatant whose Rage shapes their fighting style.",Bard:"A Charisma-based performer and spellcaster with broad skills.",Cleric:"A divine spellcaster whose domain shapes their abilities.",Druid:"A nature-focused spellcaster with primal magic and transformation.",Fighter:"A weapon specialist with strong combat foundations.",Monk:"A mobile martial artist commonly focused on Dexterity and Wisdom.",Paladin:"A martial champion combining weapons, resilience, and divine magic.",Ranger:"A martial explorer combining weapon skill and nature magic.",Rogue:"A skill specialist built around precision and Sneak Attack.",Sorcerer:"A Charisma-based spellcaster with innate magic.",Warlock:"A Charisma-based spellcaster whose power comes through a pact.",Wizard:"An Intelligence-based spellcaster who studies arcane magic."};
@@ -992,7 +1004,7 @@ function selectedLineageRecord(){
 function movementSpeeds(){const r=selectedSpeciesRecord(),l=selectedLineageRecord(),speed={...(r?.speed&&typeof r.speed==="object"?r.speed:{walk:r?.speed||30}),...(l?.speed&&typeof l.speed==="object"?l.speed:{})};return Object.entries(speed).map(([k,v])=>[k,v===true?(typeof speed.walk==="number"?speed.walk:30):v]).filter(([,v])=>typeof v==="number")}
 function movementText(){const speeds=movementSpeeds();return speeds.length?speeds.map(([k,v])=>k+" "+v+" ft.").join(" · "):"—"}
 function carryingCapacity(){const str=effectiveAbilityScore("STR");return str===null?null:str*15}
-function speciesSourceMarkup(){const versions=speciesVersions(),current=selectedSpeciesRecord();return versions.length>1?`<label class="field">Species source<select id="speciesSourceChoice">${versions.map(x=>`<option value="${escapeHtml(x.source)}" ${x.source===current?.source?"selected":""}>${escapeHtml(sourceDisplayName(x.source))}</option>`).join("")}</select></label>`:current?`<p class="detail-hint">Source: ${escapeHtml(sourceDisplayName(current.source))}</p>`:""}
+function speciesSourceMarkup(){const versions=speciesVersions(),current=selectedSpeciesRecord();return versions.length>1?`<label class="field">Species source<select id="speciesSourceChoice">${versions.map(x=>`<option value="${escapeHtml(x.source)}" ${x.source===current?.source?"selected":""}>${escapeHtml(sourceDisplayName(x.source))}</option>`).join("")}</select></label>`:""}
 function inventoryItemRecord(name){return findItem(name)||(itemDetails?.item||[]).find(x=>x.name===String(name||"").split("|")[0])||null}
 function inventoryQuantity(name){const n=Number(state.inventoryQuantities?.[name]??1);return Number.isFinite(n)?Math.max(1,Math.floor(n)):1}
 function inventoryWeight(){const carried=new Set(state.selectedItems||[]);let total=(state.selectedItems||[]).reduce((sum,name)=>sum+(Number(inventoryItemRecord(name)?.weight)||0)*inventoryQuantity(name),0);[state.equippedArmor,state.equippedShield,state.equippedWeapon].filter(Boolean).forEach(key=>{const name=String(key).split("|")[0];if(!carried.has(name)){const item=findItem(key);if(item&&Number.isFinite(Number(item.weight)))total+=Number(item.weight)}});return total}
@@ -1484,11 +1496,12 @@ function renderPanel(panel){
 ${statMarkup()}<div class="sheet-inline-grid">
 ${sectionHead('species')}<div class="planner-choice-section species-choice-section">
 
- <div class="form-row">
-  <div class="field"><select id="overviewSpecies" aria-label="Species"><option value="">Choose…</option>${speciesOptions.map(x=>`<option value="${x}" ${state.species===x?"selected":""}>${x}</option>`).join("")}</select></div>
-  <div class="field" ${speciesVariantOptions(state.species).length?"":"hidden"}><label for="overviewVariant">LINEAGE</label><select id="overviewVariant" ${state.species&&speciesVariantOptions(state.species).length?"":"disabled"}><option value="">${state.species&&speciesVariantOptions(state.species).length?"Choose…":"No variants available"}</option>${speciesVariantOptions(state.species).map(x=>`<option value="${escapeHtml(x)}" ${state.speciesVariant===x?"selected":""}>${escapeHtml(String(x).split(" · ")[0]+(String(x).includes(" · ")?" · "+sourceDisplayName(String(x).split(" · ")[1]):""))}</option>`).join("")}</select></div>
+ <div class="species-controls">
+  <div class="field"><label for="overviewSpecies">Species</label><select id="overviewSpecies" aria-label="Species"><option value="">Choose…</option>${speciesOptions.map(x=>`<option value="${x}" ${state.species===x?"selected":""}>${x}</option>`).join("")}</select></div>
+  <div class="field" ${speciesVariantOptions(state.species).length?"":"hidden"}><label for="overviewVariant">Lineage</label><select id="overviewVariant" ${state.species&&speciesVariantOptions(state.species).length?"":"disabled"}><option value="">${state.species&&speciesVariantOptions(state.species).length?"Choose…":"No variants available"}</option>${speciesVariantOptions(state.species).map(x=>`<option value="${escapeHtml(x)}" ${state.speciesVariant===x?"selected":""}>${escapeHtml(String(x).split(" · ")[0]+(String(x).includes(" · ")?" · "+sourceDisplayName(String(x).split(" · ")[1]):""))}</option>`).join("")}</select></div>
+  ${state.species?speciesSourceMarkup():""}
  </div>
- ${state.species?speciesSourceMarkup()+flexibleSpeciesAbilityMarkup():""}${speciesDetailMarkup()}
+ ${state.species?flexibleSpeciesAbilityMarkup():""}${speciesDetailMarkup()}
 </div>
 </details>
 ${sectionHead('background')}<div class="field"><select id="backgroundChoice" aria-label="Background"><option value="">Choose…</option>${backgroundOptions().map(x=>`<option value="${escapeHtml(x.name+"|"+x.source)}" ${selectedBackgroundRecord()?.name===x.name&&selectedBackgroundRecord()?.source===x.source?"selected":""}>${escapeHtml(x.name)} · ${escapeHtml(sourceDisplayName(x.source))}</option>`).join("")}</select></div><div class="background-details">${backgroundRulesMarkup()}${backgroundAbilityMarkup()}</div></details>
