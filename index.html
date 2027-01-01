@@ -21,13 +21,8 @@
         <h1>D&amp;D Character<br><span>Planner</span></h1>
         
         <div class="setup-card">
-          <div class="step-heading"><span class="step-number">01</span><div><h2>Ruleset</h2><p>All supported books are available in both editions.</p></div></div>
-          <div class="choice-grid" id="editionChoices">
-            <button class="choice-card selected" data-value="2014" type="button"><span class="choice-title">D&amp;D 5e</span><span class="choice-subtitle">2014 rules</span><span class="choice-check">✓</span></button>
-            <button class="choice-card" data-value="2024" type="button"><span class="choice-title">D&amp;D 5.5e</span><span class="choice-subtitle">2024 rules</span><span class="choice-check">✓</span></button>
-          </div>
-          <div class="setup-divider"></div>
-          <div class="step-heading"><span class="step-number">02</span><div><h2>Ability scores</h2></div></div>
+          <div class="step-heading"><div><h2>Ability scores</h2><p>D&amp;D 5.5e · 2024 rules</p></div></div>
+          <p id="legacyDraftNotice" class="privacy-note" hidden>Your 2014 draft is still stored in this browser. This planner opens 2024 characters.</p>
           <div class="method-list" id="methodChoices">
             <button class="method-choice selected" data-value="rolled" type="button"><span class="method-icon">🎲</span><span><strong>Rolled Stats</strong><small>Roll 4d6, keep the best 3, or enter scores.</small></span><span class="radio-dot"></span></button>
             <button class="method-choice" data-value="standard" type="button"><span class="method-icon">▦</span><span><strong>Standard Array</strong><small>15, 14, 13, 12, 10, 8</small></span><span class="radio-dot"></span></button>
@@ -64,6 +59,6 @@
   <input id="characterFile" type="file" accept=".json,application/json" hidden>
   <article id="paper"></article>
   <div class="toast" id="toast" role="status"></div>
-  <script src="app.js?v=46"></script>
+  <script src="app.js?v=47"></script>
 </body>
 </html>

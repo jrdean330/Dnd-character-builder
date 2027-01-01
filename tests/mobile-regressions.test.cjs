@@ -19,7 +19,7 @@ const cx=vm.createContext({console,localStorage:{getItem(){return stored},setIte
 const run=s=>vm.runInContext(s,cx),json=s=>JSON.parse(JSON.stringify(run(s)));
 run(fs.readFileSync(path.join(root,"app.js"),"utf8"));
 async function edition(value){run('state.edition='+JSON.stringify(value));assert.equal(await run("loadSpeciesCatalog()"),true);assert.equal(await run("loadOptionCatalogs()"),true)}
-function build(name,level,sub="",source=""){run('Object.assign(state,'+JSON.stringify({characterClass:name,characterLevel:level,subclass:sub,subclassSource:source,spellPlans:{},spellChoicesBySlot:{},selectedSpells:[],spellPlanMigrated:true,species:"",speciesSource:"",background:"",backgroundAbilityPicks:{},flexibleSpeciesAbilities:false,flexibleSpeciesAbilityPicks:[],scores:{STR:10,DEX:10,CON:10,INT:16,WIS:10,CHA:10}})+')')}
+function build(name,level,sub="",source=""){run('Object.assign(state,'+JSON.stringify({characterClass:name,characterLevel:level,subclass:sub,subclassSource:source,spellPlans:{},spellChoicesBySlot:{},selectedSpells:[],spellPlanMigrated:true,selectedFeats:[],advancementBonuses:{},speciesSkillPicks:{},species:"",speciesSource:"",background:"",backgroundAbilityPicks:{},flexibleSpeciesAbilities:false,flexibleSpeciesAbilityPicks:[],scores:{STR:10,DEX:10,CON:10,INT:16,WIS:10,CHA:10}})+')')}
 test("mobile and rules regression suite",async t=>{
  await edition("2014");
  await t.test("source identity survives catalog loading, legacy and revised previews differ",()=>{
@@ -99,15 +99,15 @@ test("mobile and rules regression suite",async t=>{
   assert.ok(run('grantedSpellRecords().some(x=>x.name==="Aid")'));
   assert.ok(run('spellSlotsForChoices().filter(s=>s.kind==="choice").every(s=>!s.options.some(x=>x.name==="Aid"))'));
  });
- await t.test("2024 background increases take precedence and selected background source honored",()=>{
+ await t.test("2024 background increases take precedence and superseded backgrounds resolve to their revision",()=>{
   build("Wizard",1);run('Object.assign(state,{species:"Half-Orc",background:"Scribe|XPHB",backgroundAbilityPicks:{mode:"split",abilities:["INT","WIS"]},flexibleSpeciesAbilities:true,flexibleSpeciesAbilityPicks:["INT","CON"]})');
   assert.deepEqual(json("speciesAbilityBonuses()"),{});assert.deepEqual(json("backgroundAbilityBonuses()"),{INT:2,WIS:1});
-  run('state.background="Acolyte|PHB"');assert.equal(run("selectedBackgroundRecord().source"),"PHB");
+  run('state.background="Acolyte|PHB"');assert.equal(run("selectedBackgroundRecord().source"),"XPHB");
   run('state.background="Acolyte|XPHB"');assert.equal(run("selectedBackgroundRecord().source"),"XPHB");
   run('state.backgroundAbilityPicks={mode:"split",abilities:["INT","INT"]}');assert.deepEqual(json("backgroundAbilityBonuses()"),{});
  });
  await t.test("2024 older backgrounds give flexible bonuses and a starting Origin feat choice",()=>{
-  build("Wizard",1);run('Object.assign(state,{background:"Acolyte|PHB",species:"Human",speciesSource:"XPHB",backgroundAbilityPicks:{mode:"triple",abilities:["STR","DEX","CON"]},originFeatPicks:{}})');
+  build("Wizard",1);run('Object.assign(state,{background:"Anthropologist|ToA",species:"Human",speciesSource:"XPHB",backgroundAbilityPicks:{mode:"triple",abilities:["STR","DEX","CON"]},originFeatPicks:{}})');
   assert.deepEqual(json("backgroundAbilityBonuses()"),{STR:1,DEX:1,CON:1});
   assert.deepEqual(json("originFeatSlots().map(x=>x.key)"),["background","human"]);
   assert.ok(run('originFeatOptions().some(x=>x.name==="Alert"&&x.source==="XPHB")'));
@@ -153,7 +153,7 @@ test("mobile and rules regression suite",async t=>{
   assert.doesNotMatch(run("skillMarkup()"),/value="Intimidation"/);
   for(const skill of json("skillList()"))assert.ok(run('effectiveSkillProficiencies().includes('+JSON.stringify(skill)+') || validSkillPicks(['+JSON.stringify(skill)+']).length===1'));
   run('state.skillProficiencies=["Acrobatics","Animal Handling","Intimidation","Perception","Arcana"];renderPanel("overview")');
-  assert.deepEqual(json("state.skillProficiencies"),["Acrobatics","Animal Handling","Perception"]);
+  assert.deepEqual(json("validSkillPicks(state.skillProficiencies)"),["Acrobatics","Animal Handling","Perception"]);
   assert.equal(run('skillBonus("Acrobatics")'),2);
   assert.match(run("skillChoiceStatus()"),/Acrobatics/);
   assert.match(run("skillMarkup()"),/Uncheck a skill to swap/);
@@ -161,7 +161,9 @@ test("mobile and rules regression suite",async t=>{
   run("state.showAllSkills=false");
   assert.deepEqual(json("readCharacter(JSON.stringify(characterData())).skillProficiencies"),json("state.skillProficiencies"));
   run('state.characterLevel=2;renderPanel("overview")');
-  assert.deepEqual(json("state.skillProficiencies"),["Acrobatics","Animal Handling"]);
+  assert.deepEqual(json("validSkillPicks(state.skillProficiencies)"),["Acrobatics","Animal Handling"]);
+  run('state.characterLevel=3;renderPanel("overview")');
+  assert.deepEqual(json("validSkillPicks(state.skillProficiencies)"),["Acrobatics","Animal Handling","Perception"]);
   run('state.edition="2014";state.characterLevel=3');
   assert.equal(run("classSkillChoiceRules().count"),2);
   run('state.edition="2024"');
@@ -172,7 +174,7 @@ test("mobile and rules regression suite",async t=>{
   assert.deepEqual(json("statRows().map(x=>x[1])"),[12,44,"+2","30 ft","+3",14]);
   assert.equal(run('savingThrowBonus("CON")'),5);
   run('state.background="Scribe|XPHB";renderPanel("overview")');
-  assert.equal(run("state.skillProficiencies.length"),0);
+  assert.equal(run("validSkillPicks(state.skillProficiencies).length"),0);
   assert.equal(run('skillBonus("Perception")'),4);
   assert.equal(run('sectionInfo("skills")[2]'),"Incomplete");
   assert.match(run("skillMarkup()"),/Background/);
@@ -251,7 +253,7 @@ test("mobile and rules regression suite",async t=>{
    assert.deepEqual(json("speciesAbilityBonuses()"),{INT:2,WIS:1});
   }finally{panel.querySelector=original}
  });
- await t.test("Class audit: both editions, every source variant and levels 1–20",async()=>{
+ await t.test("Class audit: supported variants and levels 1–20",async()=>{
   const base={Artificer:[8,"CON INT"],Barbarian:[12,"STR CON"],Bard:[8,"DEX CHA"],Cleric:[8,"WIS CHA"],Druid:[8,"INT WIS"],Fighter:[10,"STR CON"],Monk:[8,"STR DEX"],Paladin:[10,"WIS CHA"],Ranger:[10,"STR DEX"],Rogue:[8,"DEX INT"],Sorcerer:[6,"CON CHA"],Warlock:[8,"WIS CHA"],Wizard:[6,"INT WIS"]};
   for(const ed of ["2024","2014"]){
    await edition(ed);
@@ -259,11 +261,11 @@ test("mobile and rules regression suite",async t=>{
     const counts={},issues=[];
     for(const cl of classRecordsForCurrentRuleset()){
      Object.assign(state,{characterClass:cl.name,classRoles:{},circleLand:"",subclass:"",subclassSource:"",activeClassLevels:[],species:"",background:"",skillProficiencies:[],scores:Object.fromEntries(abilities.map(k=>[k,10]))});
-     const variants=allSubclassVersions(cl);
+     const variants=state.edition==="2024"?classSubclassChoices(cl):allSubclassVersions(cl);
      counts[cl.name]=[cl.hitDie,classSavingThrows().join(" "),variants.length];
      for(let l=1;l<=20;l++){
       state.characterLevel=l;
-      if(proficiencyBonus()!==Math.ceil(l/4)+1||estimatedHitPoints()!==cl.hitDie+(l-1)*(cl.hitDie/2+1))issues.push([cl.name,l,"baseline"]);
+      if(proficiencyBonus()!==Math.ceil(l/4)+1||estimatedHitPoints()!==cl.hitDie+(l-1)*(cl.hitDie/2+1)+(state.edition==="2024"&&cl.name==="Barbarian"&&l===20?40:0))issues.push([cl.name,l,"baseline"]);
       if(!selectedClassFeatures().length||selectedClassFeatures().some(f=>f.level>l||f.classSource!==cl.source))issues.push([cl.name,l,"features"]);
      }
      for(const sub of variants){
@@ -288,7 +290,7 @@ test("mobile and rules regression suite",async t=>{
    })()`);
    const {issues,counts}=JSON.parse(JSON.stringify(checks));
    assert.deepEqual(issues.slice(0,10),[]);
-   assert.deepEqual(Object.keys(counts).sort(),Object.keys(base).sort());
+   assert.deepEqual(Object.keys(counts).sort(),Object.keys(base).filter(name=>ed==="2014"||name!=="Artificer").sort());
    for(const [name,[die,saves,n]] of Object.entries(counts)){assert.deepEqual([die,saves],base[name],ed+" "+name);assert.ok(n>0)}
    console.log(ed, Object.values(counts).reduce((n,x)=>n+x[2]*20,0),"subclass-level combinations checked");
   }
@@ -317,10 +319,65 @@ test("mobile and rules regression suite",async t=>{
   assert.ok(run('classArmorProficiencies().includes("heavy")'));assert.ok(!run('selectedClassFeatures().some(x=>["Potent Spellcasting","Thaumaturge"].includes(x.name))'));
   for(const [name,speed] of [["Monk","60 ft"],["Barbarian","40 ft"]]){
    build(name,20);run('state.species="Human";Object.assign(state.scores,{DEX:16,CON:14,WIS:14})');
-   assert.equal(run("armorClassValue()"),15);assert.equal(run("statRows()[3][1]"),speed);
+   assert.equal(run("armorClassValue()"),name==="Monk"?19:17);assert.equal(run("statRows()[3][1]"),speed);
   }
   build("Bard",9);assert.ok(!run('eligibleSpells().some(x=>x.name==="Shield")'));run("state.characterLevel=10");
   assert.ok(run('eligibleSpells().some(x=>x.name==="Shield")'));
+ });
+ await t.test("2024 pickers prefer revisions, retaining unrevised older official content",()=>{
+  build("Wizard",17);
+  assert.equal(run('eligibleSpells().some(x=>x.name==="Fireball"&&x.source==="PHB")'),false);
+  assert.equal(run('eligibleSpells().some(x=>x.name==="Fireball"&&x.source==="XPHB")'),true);
+  assert.equal(run('visibleSpells().some(x=>["Feeblemind","Branding Smite"].includes(x.name))'),false);
+  assert.equal(run('recordKey(selectedSpellRecord(visibleSpells(),"Feeblemind|PHB"))'),"Befuddlement|XPHB");
+  assert.equal(run('classSubclassChoices(selectedClassRecord()).find(x=>x.name==="Bladesinger").source'),"FRHoF");
+  for(const school of ["Conjurer","Enchanter","Necromancer","Transmuter"]){
+   assert.equal(run('classSubclassChoices(selectedClassRecord()).find(x=>x.name==='+JSON.stringify(school)+').source'),"AU");
+  }
+  assert.equal(run('classRecordsForCurrentRuleset().some(x=>x.name==="Artificer")'),false);
+  assert.equal(run('backgroundOptions().some(x=>x.name==="Anthropologist"&&x.source==="ToA")'),true);
+  run('state.species="Warforged";state.speciesSource="ERLW"');
+  assert.equal(run('selectedSpeciesRecord().source'),"EFA");
+  build("Warlock",3,"The Undead","VRGR");
+  assert.equal(run("selectedSubclassRecord().source"),"RHW");
+  assert.equal(run('classSubclassChoices(selectedClassRecord()).some(x=>x.name==="The Hexblade"&&x.source==="XGE")'),true);
+  assert.equal(run('classSubclassChoices(selectedClassRecord()).some(x=>x.name==="Vestige Patron"&&x.source==="AU")'),true);
+  build("Fighter",3,"Arcane Archer","XGE");
+  assert.equal(run("selectedSubclassRecord().source"),"AU");
+  build("Cleric",3,"Ambition Domain (PSA)","PSA");
+  assert.equal(run("selectedSubclassRecord()"),null);
+ });
+ await t.test("advancement increases repeat and respect their own milestone and cap",()=>{
+  build("Monk",8);run('state.method="custom";state.scores.DEX=16;state.selectedFeats=[abilityImprovement,abilityImprovement];state.advancementBonuses={"0":"DEX/DEX","1":"DEX/DEX"}');
+  assert.equal(run('effectiveAbilityScore("DEX")'),20);
+  assert.deepEqual(json("advancementSummary().rows.map(x=>x.valid)"),[true,true]);
+  run('state.characterLevel=4');assert.equal(run('effectiveAbilityScore("DEX")'),18);
+  run('state.characterLevel=20;state.selectedFeats.push("","","Boon of Combat Prowess|XPHB");state.advancementBonuses[4]="DEX"');
+  assert.equal(run('effectiveAbilityScore("DEX")'),25);
+  assert.deepEqual(json('readCharacter(JSON.stringify(characterData())).advancementBonuses'),json('state.advancementBonuses'));
+ });
+ await t.test("older 2024 drafts retain feat choices at legal milestones",()=>{
+  build("Fighter",19);
+  run('delete state.advancementByLevel;state.selectedFeats=["Boon of Combat Prowess|XPHB","Grappler|XPHB"];migrateAdvancementChoices()');
+  assert.equal(run('state.selectedFeats[0]'),"Grappler|XPHB");
+  assert.equal(run('state.selectedFeats[6]'),"Boon of Combat Prowess|XPHB");
+  assert.equal(run('state.advancementByLevel'),true);
+ });
+ await t.test("Martial Arts, negative Wisdom AC, feature weapons and spell metadata",()=>{
+  build("Monk",5);run('Object.assign(state,{equippedArmor:"",equippedShield:"",equippedWeapon:"Quarterstaff|XPHB",weaponAbility:"",scores:{STR:8,DEX:16,CON:10,INT:10,WIS:8,CHA:10}})');
+  assert.equal(run("weaponAttackBonus()"),6);
+  assert.match(run("weaponDamageText()"),/^1d8/);
+  assert.equal(run("armorClassValue()"),13);
+  assert.match(run("armorEquipmentMarkup()"),/Unarmored Defense would give 12/);
+  assert.ok(run('weaponOptions().every(x=>x.name!=="Psychic Blade")'));
+  assert.match(run('spellComponents(exactRecord(spellCatalog.spells,"Revivify|XPHB"))'),/300.*consumes/);
+  assert.match(run('spellRange({range:{type:"cone",distance:{type:"feet",amount:15}}})'),/15 ft\. cone/);
+ });
+ await t.test("2024 selectable species skills affect the sheet",()=>{
+  build("Fighter",1);run('state.species="Human";state.speciesSource="XPHB";state.speciesSkillPicks={0:"Perception"}');
+  assert.deepEqual(json("speciesSkillNames()"),["Perception"]);
+  assert.ok(run('effectiveSkillProficiencies().includes("Perception")'));
+  assert.match(run("skillMarkup()"),/data-species-skill/);
  });
  await t.test("subclass training follows the active version and level",()=>{
   build("Warlock",3,"The Hexblade","XGE");
