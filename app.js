@@ -120,7 +120,7 @@ const damageOverrides={
    "meteor swarm|xphb":"20d6 Fire + 20d6 Bludgeoning"
   };
 async function loadOptionCatalogs(full=true,includeGear=full){
- const gear=includeGear||!!(state.selectedItems.length||state.equippedWeapon||state.equippedArmor||state.equippedShield);
+ const gear=includeGear||!!(state.equippedWeapon||state.equippedSecondaryWeapon||state.equippedArmor||state.equippedShield);
  const empty={ok:true,json:async()=>({})};
  try{
   const [options,featDescriptionData,base,part1,part2,classes,spellClasses,alternateSpellClasses,speciesData,backgroundData,itemData,coreItemData,startingItemData,spellDescriptionData,alternateSpellDescriptionData,extraSpellDescriptionData,castingDetailsData,damageDetailsData,skillData,revisedArtificerData]=await Promise.all([
@@ -166,8 +166,6 @@ async function loadOptionCatalogs(full=true,includeGear=full){
   itemDetails.item=[...starterByKey.values()];
   optionCatalog.items=coreItems.map(({name,source,type,rarity})=>({name,source,type,rarity}));
   optionCatalog.counts.items=coreItems.length;
-  const allowedItemNames=new Set([...starterByKey.values()].map(x=>x.name));
-  state.selectedItems=state.selectedItems.filter(name=>allowedItemNames.has(String(name).split("|")[0]));
   if(state.equippedWeapon)state.equippedWeapon=itemKey(weaponOptions().find(item=>itemKey(item)===itemKey(findItem(state.equippedWeapon))));
   if(state.equippedArmor)state.equippedArmor=itemKey(armorOptions().find(item=>itemKey(item)===itemKey(findItem(state.equippedArmor))));
   if(state.equippedShield)state.equippedShield=itemKey(shieldOptions().find(item=>itemKey(item)===itemKey(findItem(state.equippedShield))));
@@ -407,13 +405,6 @@ function classRecordsForCurrentRuleset(){
  for(const record of builderClasses()){const current=byName.get(record.name);if(!current||record.edition===preferred)byName.set(record.name,record)}
  return [...byName.values()];
 }
-function startingEquipmentGroups(){const cl=selectedClassRecord(),raw=cl?.startingEquipment?.defaultData||[];return raw.map((group,index)=>({index,options:Object.entries(group||{}).filter(([key])=>/^[A-Z]$/i.test(key)).map(([key,entries])=>({key,entries:Array.isArray(entries)?entries:[entries]}))})).filter(x=>x.options.length)}
-function startingEquipmentEntryText(entry){if(typeof entry==="string")return entry.replace(/\\{@item ([^}|]+)(?:\\|([^}|]+))?(?:\\|[^}]*)?\\}/g,"$1").replace(/\\{@[^}]+\\}/g,"").replace(/\\s+/g," ").trim();if(!entry||typeof entry!=="object")return String(entry??"");if(entry.item)return (entry.quantity&&entry.quantity>1?entry.quantity+" × ":"")+String(entry.item).split("|")[0];if(entry.equipmentType)return "Choose "+(entry.quantity&&entry.quantity>1?entry.quantity+" ":"")+String(entry.equipmentType).replace(/^weapon/,"")+" weapon(s)";if(entry.value!==undefined)return (Number(entry.value)/100).toFixed(0)+" GP";return flattenRulesText(entry.entries||entry.name||"")}
-function startingWeaponOptions(entry){const category=String(entry.equipmentType||"").toLowerCase().includes("martial")?"martial":"simple";return weaponOptions().filter(w=>w.weaponCategory===category&&weaponAllowedByClass(w))}
-function startingEquipmentMarkup(){const groups=startingEquipmentGroups();if(!groups.length)return "";state.startingEquipmentChoices=state.startingEquipmentChoices||{};state.startingEquipmentWeaponPicks=state.startingEquipmentWeaponPicks||{};return `<div class="panel-card"><h3>Class Starting Equipment</h3><p>Choose from the equipment packages allowed by this class and ruleset. Weapon choices are restricted to weapons your class can use.</p>${groups.map(group=>{const chosen=state.startingEquipmentChoices[group.index]||"",selected=group.options.find(x=>x.key===chosen);return `<div class="field"><label>Equipment choice ${group.index+1}</label><select data-starting-choice="${group.index}"><option value="">Choose an option…</option>${group.options.map(o=>`<option value="${o.key}" ${chosen===o.key?"selected":""}>${o.key}</option>`).join("")}</select>${selected?`<div class="detail-hint">${selected.entries.map((entry,index)=>{if(!entry?.equipmentType)return escapeHtml(startingEquipmentEntryText(entry));return Array.from({length:Math.max(1,Number(entry.quantity)||1)},(_,n)=>{const id=group.index+"-"+index+"-"+n,key=state.startingEquipmentWeaponPicks[id]||"";return `<label class="field">Choose ${escapeHtml(String(entry.equipmentType).replace(/^weapon/,""))} weapon<select data-starting-weapon="${id}"><option value="">Choose weapon…</option>${startingWeaponOptions(entry).map(w=>`<option value="${escapeHtml(itemKey(w))}" ${key===itemKey(w)?"selected":""}>${escapeHtml(w.name)}</option>`).join("")}</select></label>`}).join("")}).join("")}</div><button type="button" data-add-starting-package="${group.index}" ${selected.entries.some((e,i)=>e?.equipmentType&&Array.from({length:Math.max(1,Number(e.quantity)||1)},(_,n)=>!state.startingEquipmentWeaponPicks[group.index+"-"+i+"-"+n]).some(Boolean))?"disabled":""}>Add this package to inventory</button>`:""}</div>`}).join("")}</div>`}
-function backgroundEquipmentGroups(){const bg=selectedBackgroundRecord(),raw=bg?.startingEquipment||[];return raw.map((group,index)=>({index,options:Object.entries(group||{}).filter(([key])=>key==="_"||/^[A-Z]$/i.test(key)).map(([key,entries])=>({key,entries:Array.isArray(entries)?entries:[entries]}))})).filter(x=>x.options.length)}
-function backgroundEquipmentEntryText(entry){if(typeof entry==="string")return entry.split("|")[0];if(!entry||typeof entry!=="object")return String(entry??"");if(entry.item)return (Number(entry.quantity)>1?entry.quantity+" × ":"")+(entry.displayName||String(entry.item).split("|")[0]);if(entry.special)return (Number(entry.quantity)>1?entry.quantity+" × ":"")+entry.special;if(entry.value!==undefined)return (Number(entry.value)/100).toFixed(0)+" GP";return flattenRulesText(entry.entries||entry.name||"")}
-function backgroundEquipmentMarkup(){const groups=backgroundEquipmentGroups();if(!groups.length)return "";state.backgroundEquipmentChoices=state.backgroundEquipmentChoices||{};return `<div class="panel-card"><h3>Background Starting Equipment</h3><p>Choose the equipment options granted by this background. Fixed equipment is included automatically when you add its group.</p>${groups.map(group=>{const fixed=group.options.find(x=>x.key==="_"),choices=group.options.filter(x=>x.key!=="_"),chosen=state.backgroundEquipmentChoices[group.index]||"",selected=choices.find(x=>x.key===chosen);return `<div class="field"><label>Background equipment ${group.index+1}</label>${choices.length?`<select data-background-equipment-choice="${group.index}"><option value="">Choose an option…</option>${choices.map(o=>`<option value="${o.key}" ${chosen===o.key?"selected":""}>${o.key.toUpperCase()}</option>`).join("")}</select>`:`<p class="detail-hint">Fixed equipment</p>`}${fixed?`<p class="detail-hint">Included: ${escapeHtml(fixed.entries.map(backgroundEquipmentEntryText).join(", "))}</p>`:""}${selected?`<p class="detail-hint">Selected: ${escapeHtml(selected.entries.map(backgroundEquipmentEntryText).join(", "))}</p>`:""}<button type="button" data-add-background-equipment="${group.index}" ${choices.length&&!selected?"disabled":""}>Add background equipment</button></div>`}).join("")}</div>`}
 function selectedBackgroundRecord(){
  return currentRecord(backgroundDetails?.background||[],state.background);
 }
@@ -1139,10 +1130,6 @@ function movementSpeeds(){const r=selectedSpeciesRecord(),l=selectedLineageRecor
 function movementText(){const speeds=movementSpeeds();return speeds.length?speeds.map(([k,v])=>k+" "+v+" ft.").join(" · "):"—"}
 function carryingCapacity(){const str=effectiveAbilityScore("STR");return str===null?null:str*15}
 function speciesSourceMarkup(){const versions=speciesVersions(),current=selectedSpeciesRecord();return versions.length>1?`<label class="field">Species source<select id="speciesSourceChoice">${versions.map(x=>`<option value="${escapeHtml(x.source)}" ${x.source===current?.source?"selected":""}>${escapeHtml(sourceDisplayName(x.source))}</option>`).join("")}</select></label>`:""}
-function inventoryItemRecord(name){return findItem(name)||(itemDetails?.item||[]).find(x=>x.name===String(name||"").split("|")[0])||null}
-function inventoryQuantity(name){const n=Number(state.inventoryQuantities?.[name]??1);return Number.isFinite(n)?Math.max(1,Math.floor(n)):1}
-function inventoryWeight(){const carried=new Set(state.selectedItems||[]);let total=(state.selectedItems||[]).reduce((sum,name)=>sum+(Number(inventoryItemRecord(name)?.weight)||0)*inventoryQuantity(name),0);[state.equippedArmor,state.equippedShield,state.equippedWeapon].filter(Boolean).forEach(key=>{const name=String(key).split("|")[0];if(!carried.has(name)){const item=findItem(key);if(item&&Number.isFinite(Number(item.weight)))total+=Number(item.weight)}});return total}
-function inventoryMarkup(){const names=state.selectedItems||[];return `<div class="panel-card"><label class="field">Currency (GP)<input type="number" min="0" step="0.01" value="${Number(state.currencyGP)||0}" data-currency-gp></label>${names.length?names.map(name=>{const item=inventoryItemRecord(name),qty=inventoryQuantity(name);return `<div class="selected-choice"><strong>${escapeHtml(recordName(name))}</strong><small>${escapeHtml([item?.type,item?.rarity].filter(Boolean).join(" · ")||"Equipment")}</small><label class="field">Quantity<input type="number" min="1" max="999" step="1" value="${qty}" data-item-qty="${escapeHtml(name)}"></label><button type="button" data-remove-item="${escapeHtml(name)}">Remove</button></div>`}).join(""):`<p>No items added yet.</p>`}</div>`}
 // Unconditional equipment grants only. Temporary effects and chosen weapon types
 // need a separate player choice and do not grant blanket proficiency.
 function subclassTraining(){
@@ -1368,12 +1355,45 @@ function weaponDamageText(w=selectedWeapon()){if(!w)return "—";const ability=e
 const weaponPropertyHelp={A:["Ammunition","Needs the listed ammunition and range."],F:["Finesse","Use Strength or Dexterity for the attack and damage."],H:["Heavy","Small creatures have disadvantage on attacks with it."],L:["Light","Can pair with another light weapon for an extra attack under the rules."],LD:["Loading","Normally allows one shot per action, bonus action, or reaction."],R:["Reach","Adds 5 feet to your reach when attacking with it."],T:["Thrown","Can be thrown to make a ranged attack."],"2H":["Two-handed","Requires two hands when attacking."],V:["Versatile","Can be used with one or two hands; the damage die changes when held in two hands."]};
 function weaponPropertySummary(w){return (w?.property||[]).map(code=>weaponPropertyHelp[code]?.[0]||code).join(", ")||"—"}
 function weaponPropertyTooltip(w){return (w?.property||[]).map(code=>weaponPropertyHelp[code]?.join(": ")||code).join(" ")}
-function weaponEquipmentMarkup(){const options=weaponOptions(),w=selectedWeapon(),ability=weaponAbilityKey(w);return `<div class="panel-card"><label class="field">Weapon<select id="equippedWeapon" ${options.length?"":"disabled"}><option value="">${options.length?"Choose a weapon…":"Choose a class first"}</option>${options.map(x=>`<option value="${escapeHtml(itemKey(x))}" ${state.equippedWeapon===itemKey(x)?"selected":""}>${escapeHtml(sourceOptionLabel(x))}</option>`).join("")}</select></label>${w?`<div class="info-list"><div class="info-row"><span>Damage</span><strong>${escapeHtml(weaponDamageText(w))}</strong></div><div class="info-row"><span>Attack ability</span><strong>${ability==="DEX"?"Dexterity":"Strength"}</strong></div><div class="info-row"><span>Attack bonus</span><strong>${weaponAttackBonus(w)===null?"—":signed(weaponAttackBonus(w))}</strong></div><div class="info-row"><span>Proficiency</span><strong>${weaponIsProficient(w)?"Included":"Not included"}</strong></div></div>${weaponAbilityChoice(w)?`<label class="field">Attack ability<select id="weaponAbility"><option value="STR" ${ability==="STR"?"selected":""}>Strength</option><option value="DEX" ${ability==="DEX"?"selected":""}>Dexterity</option></select></label>`:""}`:`<p class="detail-hint"></p>`}</div>`}
+function secondaryWeaponOptions(options=weaponOptions()){
+ const main=selectedWeapon();
+ if(!main)return [];
+ const light=weapon=>(weapon.property||[]).includes("L");
+ const twoHanded=weapon=>(weapon.property||[]).includes("2H");
+ const secondaryArms=[selectedSpeciesRecord(),selectedLineageRecord()].some(
+  record=>record?.entries?.some(entry=>entry.name==="Secondary Arms")
+ );
+ const shield=selectedShield();
+ if(shield&&twoHanded(main))return [];
+ if(secondaryArms)return options.filter(light);
+ if(shield||twoHanded(main))return [];
+ const dualWielder=state.edition==="2024"&&currentFeats().includes("Dual Wielder");
+ return options.filter(weapon=>{
+  if(twoHanded(weapon))return false;
+  if(light(main)&&light(weapon))return true;
+  return dualWielder&&(light(main)&&weapon.type==="M"||light(weapon)&&main.type==="M");
+ });
+}
+function selectedSecondaryWeapon(options=secondaryWeaponOptions()){
+ const key=itemKey(findItem(state.equippedSecondaryWeapon));
+ return options.find(weapon=>itemKey(weapon)===key)||null;
+}
+function weaponPicker(id,label,options,selected,placeholder){
+ return `<label class="field">${label}<select id="${id}" ${options.length?"":"disabled"}><option value="">${placeholder}</option>${options.map(weapon=>
+  `<option value="${escapeHtml(itemKey(weapon))}" ${selected===itemKey(weapon)?"selected":""}>${escapeHtml(sourceOptionLabel(weapon))}</option>`
+ ).join("")}</select></label>`;
+}
+function weaponEquipmentMarkup(){
+ const options=weaponOptions(),w=selectedWeapon(),ability=weaponAbilityKey(w);
+ const secondary=secondaryWeaponOptions(options);
+ const mainPicker=weaponPicker("equippedWeapon","Weapon",options,state.equippedWeapon,options.length?"Choose a weapon…":"Choose a class first");
+ const secondPicker=secondary.length?weaponPicker("equippedSecondaryWeapon","Additional weapon",secondary,itemKey(selectedSecondaryWeapon(secondary)),"No additional weapon"):"";
+ return `<div class="panel-card">${secondPicker?`<div class="form-row">${mainPicker}${secondPicker}</div>`:mainPicker}${w?`<div class="info-list"><div class="info-row"><span>Damage</span><strong>${escapeHtml(weaponDamageText(w))}</strong></div><div class="info-row"><span>Attack ability</span><strong>${ability==="DEX"?"Dexterity":"Strength"}</strong></div><div class="info-row"><span>Attack bonus</span><strong>${weaponAttackBonus(w)===null?"—":signed(weaponAttackBonus(w))}</strong></div><div class="info-row"><span>Proficiency</span><strong>${weaponIsProficient(w)?"Included":"Not included"}</strong></div></div>${weaponAbilityChoice(w)?`<label class="field">Attack ability<select id="weaponAbility"><option value="STR" ${ability==="STR"?"selected":""}>Strength</option><option value="DEX" ${ability==="DEX"?"selected":""}>Dexterity</option></select></label>`:""}`:""}</div>`;
+}
 function refreshEquipmentEligibility(){
  if(state.equippedWeapon&&!weaponAllowedByClass(findItem(state.equippedWeapon)))state.equippedWeapon="";
  if(state.equippedArmor&&!armorOptions().some(x=>itemKey(x)===state.equippedArmor))state.equippedArmor="";
  if(state.equippedShield&&!shieldOptions().some(x=>itemKey(x)===state.equippedShield))state.equippedShield="";
- state.startingEquipmentChoices={};state.startingEquipmentWeaponPicks={};
 }
 function reconcileOrigins(){
  const background=selectedBackgroundRecord(),species=selectedSpeciesRecord();
@@ -1684,7 +1704,7 @@ ${isPotentialSpellcaster()?sectionHead("spells")+(textReady?renderSpellChoiceGro
  panelEl.querySelectorAll("[data-score]").forEach(input=>input.addEventListener("change",()=>{const n=Number(input.value),ability=input.dataset.score;if(usingDice()&&input.value!==""&&!remainingRolls(ability).includes(n)){renderPanel(state.panel);return}
  if(input.value===""){state.scores[ability]=null;state.scoreEdited=true;refreshScores();return;}if(Number.isInteger(n)&&n>=1&&n<=20&&(state.method==="rolled"||state.method==="custom"||(state.method==="standard"&&standardArray.includes(n))||(state.method==="pointbuy"&&pointBuyCosts[n]!==undefined&&pointBuySpent(ability)+pointBuyCosts[n]<=27))){if(state.method==="standard"&&abilities.some(a=>a!==ability&&Number(state.scores[a])===n)){toast("Each Standard Array number can be assigned only once.");renderPanel(state.panel);return;}state.scores[ability]=n;state.scoreEdited=true;refreshScores();}else{input.value=state.scores[ability]??"";toast("Choose a valid ability score")}}));
  const apply=panelEl.querySelector("#applyScores");if(apply)apply.addEventListener("click",()=>toast("Ability scores updated"));
- const backgroundChoice=panelEl.querySelector("#backgroundChoice");if(backgroundChoice)backgroundChoice.addEventListener("change",()=>{state.background=backgroundChoice.value;state.backgroundToolPicks={};state.backgroundLanguagePicks={};state.backgroundAbilityPicks={mode:"split",abilities:[]};state.backgroundCharacterPicks={};state.backgroundEquipmentChoices={};saveDraftSilently();renderPanel(state.panel)});const backgroundAbilityMode=panelEl.querySelector("#backgroundAbilityMode");if(backgroundAbilityMode)backgroundAbilityMode.addEventListener("change",()=>{state.backgroundAbilityPicks={mode:backgroundAbilityMode.value,abilities:[]};saveDraftSilently();renderPanel(state.panel)});panelEl.querySelectorAll("[data-background-ability]").forEach(el=>el.addEventListener("change",()=>{const picks=state.backgroundAbilityPicks||{mode:backgroundAbilityMode?.value||"split",abilities:[]};picks.abilities=picks.abilities||[];const index=Number(el.dataset.backgroundAbility);if(el.value&&picks.abilities.some((v,i)=>i!==index&&v===el.value)){toast("Choose a different ability.");renderPanel(state.panel);return}picks.abilities[index]=el.value;state.backgroundAbilityPicks=picks;saveDraftSilently();renderPanel(state.panel)}));
+ const backgroundChoice=panelEl.querySelector("#backgroundChoice");if(backgroundChoice)backgroundChoice.addEventListener("change",()=>{state.background=backgroundChoice.value;state.backgroundToolPicks={};state.backgroundLanguagePicks={};state.backgroundAbilityPicks={mode:"split",abilities:[]};state.backgroundCharacterPicks={};saveDraftSilently();renderPanel(state.panel)});const backgroundAbilityMode=panelEl.querySelector("#backgroundAbilityMode");if(backgroundAbilityMode)backgroundAbilityMode.addEventListener("change",()=>{state.backgroundAbilityPicks={mode:backgroundAbilityMode.value,abilities:[]};saveDraftSilently();renderPanel(state.panel)});panelEl.querySelectorAll("[data-background-ability]").forEach(el=>el.addEventListener("change",()=>{const picks=state.backgroundAbilityPicks||{mode:backgroundAbilityMode?.value||"split",abilities:[]};picks.abilities=picks.abilities||[];const index=Number(el.dataset.backgroundAbility);if(el.value&&picks.abilities.some((v,i)=>i!==index&&v===el.value)){toast("Choose a different ability.");renderPanel(state.panel);return}picks.abilities[index]=el.value;state.backgroundAbilityPicks=picks;saveDraftSilently();renderPanel(state.panel)}));
  panelEl.querySelectorAll("[data-background-characteristic]").forEach(el=>el.addEventListener("change",()=>{state.backgroundCharacterPicks=state.backgroundCharacterPicks||{};state.backgroundCharacterPicks[el.dataset.backgroundCharacteristic]=Number(el.value)||null;saveDraftSilently();renderPanel(state.panel)}));panelEl.querySelectorAll("[data-background-roll]").forEach(button=>button.addEventListener("click",()=>{const key=button.dataset.backgroundRoll,select=panelEl.querySelector(`[data-background-characteristic="${key}"]`),rows=select?[...select.options].slice(1):[];if(rows.length){state.backgroundCharacterPicks=state.backgroundCharacterPicks||{};state.backgroundCharacterPicks[key]=Number(rows[Math.floor(Math.random()*rows.length)].value);saveDraftSilently();renderPanel(state.panel)}}));
 const originMode=panelEl.querySelector("#originMode");
 if(originMode)originMode.addEventListener("change",()=>{
@@ -1697,22 +1717,21 @@ panelEl.querySelectorAll("[data-flexible-species-ability]").forEach(el=>el.addEv
  panelEl.querySelectorAll("[data-discard-spell]").forEach(el=>el.addEventListener("click",()=>{delete spellPlanForCurrentClass()[el.dataset.discardSpell];reconcileSelectedSpells();renderPanel(state.panel)}));
  panelEl.querySelectorAll("[data-remove-spell]").forEach(el=>el.addEventListener("click",()=>{const plan=spellPlanForCurrentClass();for(const [key,value] of Object.entries(plan))if(value===el.dataset.removeSpell)delete plan[key];reconcileSelectedSpells();saveDraftSilently();renderPanel(state.panel)}));
  const weaponSelect=panelEl.querySelector("#equippedWeapon");if(weaponSelect)weaponSelect.addEventListener("change",()=>{state.equippedWeapon=weaponSelect.value;saveDraftSilently();renderPanel(state.panel)});
+ const secondarySelect=panelEl.querySelector("#equippedSecondaryWeapon");
+ if(secondarySelect)secondarySelect.addEventListener("change",()=>{
+  if(!secondarySelect.value||secondaryWeaponOptions().some(weapon=>itemKey(weapon)===secondarySelect.value)){
+   state.equippedSecondaryWeapon=secondarySelect.value;
+   saveDraftSilently();
+  }
+  renderPanel(state.panel);
+ });
  const weaponAbilitySelect=panelEl.querySelector("#weaponAbility");if(weaponAbilitySelect)weaponAbilitySelect.addEventListener("change",()=>{state.weaponAbility=weaponAbilitySelect.value;saveDraftSilently();renderPanel(state.panel)});
  const armorSelect=panelEl.querySelector("#equippedArmor");if(armorSelect)armorSelect.addEventListener("change",()=>{state.equippedArmor=armorSelect.value;saveDraftSilently();renderPanel(state.panel)});
  const shieldSelect=panelEl.querySelector("#equippedShield");if(shieldSelect)shieldSelect.addEventListener("change",()=>{state.equippedShield=shieldSelect.value;saveDraftSilently();renderPanel(state.panel)});
- const currencyInput=panelEl.querySelector("[data-currency-gp]");if(currencyInput)currencyInput.addEventListener("change",()=>{state.currencyGP=Math.max(0,Number(currencyInput.value)||0);saveDraftSilently();renderPanel(state.panel)});
-  panelEl.querySelectorAll("[data-item-qty]").forEach(el=>el.addEventListener("change",()=>{state.inventoryQuantities=state.inventoryQuantities||{};state.inventoryQuantities[el.dataset.itemQty]=Math.max(1,Math.min(999,Math.floor(Number(el.value)||1)));saveDraftSilently();renderPanel(state.panel)}));
- panelEl.querySelectorAll("[data-starting-choice]").forEach(el=>el.addEventListener("change",()=>{state.startingEquipmentChoices=state.startingEquipmentChoices||{};state.startingEquipmentChoices[el.dataset.startingChoice]=el.value;saveDraftSilently();renderPanel(state.panel)}));
- panelEl.querySelectorAll("[data-starting-weapon]").forEach(el=>el.addEventListener("change",()=>{state.startingEquipmentWeaponPicks=state.startingEquipmentWeaponPicks||{};state.startingEquipmentWeaponPicks[el.dataset.startingWeapon]=el.value;saveDraftSilently();renderPanel(state.panel)}));
  panelEl.querySelectorAll("[data-multiclass-tool]").forEach(el=>el.addEventListener("change",()=>{state.multiclassToolPicks=state.multiclassToolPicks||{};state.multiclassToolPicks[el.dataset.multiclassTool]=el.value;saveDraftSilently();renderPanel(state.panel)}));
   panelEl.querySelectorAll("[data-multiclass-skill]").forEach(el=>el.addEventListener("change",()=>{let chosen=Array.from(panelEl.querySelectorAll("[data-multiclass-skill]:checked")).map(x=>x.value).filter(x=>!backgroundSkillNames().includes(x));const target=(classCatalog?.classes||[]).find(x=>x.name===state.multiclassTarget);const rule=(target?.multiclassing?.proficienciesGained?.skills||[]).find(x=>x?.choose?.from);const limit=Number(rule?.choose?.count)||0;if(chosen.length>limit){chosen=chosen.slice(0,limit);toast("This multiclass choice allows "+limit+" skill proficiency.");}state.multiclassSkillPicks=chosen;saveDraftSilently();renderPanel(state.panel)}));
   const multiclassTarget=panelEl.querySelector("#multiclassTarget");if(multiclassTarget)multiclassTarget.addEventListener("change",()=>{state.multiclassTarget=multiclassTarget.value;saveDraftSilently();renderPanel(state.panel)});
   panelEl.querySelectorAll("[data-bg-prof-kind]").forEach(el=>el.addEventListener("change",()=>{const kind=el.dataset.bgProfKind;state[kind]=state[kind]||{};state[kind][el.dataset.bgProfId]=el.value;saveDraftSilently();renderPanel(state.panel)}));
-  panelEl.querySelectorAll("[data-background-equipment-choice]").forEach(el=>el.addEventListener("change",()=>{state.backgroundEquipmentChoices=state.backgroundEquipmentChoices||{};state.backgroundEquipmentChoices[el.dataset.backgroundEquipmentChoice]=el.value;saveDraftSilently();renderPanel(state.panel)}));
-  panelEl.querySelectorAll("[data-add-background-equipment]").forEach(el=>el.addEventListener("click",()=>{const group=backgroundEquipmentGroups().find(x=>String(x.index)===el.dataset.addBackgroundEquipment);if(!group)return;const fixed=group.options.find(x=>x.key==="_"),selected=group.options.find(x=>x.key===state.backgroundEquipmentChoices?.[group.index]);if(group.options.some(x=>x.key!=="_")&&!selected)return;let added=0;const entries=[...(fixed?.entries||[]),...(selected?.entries||[])];entries.forEach(entry=>{let item=null,quantity=Number(entry?.quantity)||1;if(typeof entry==="string"||entry?.item){const raw=typeof entry==="string"?entry:entry.item;const [name,source]=String(raw).split("|");item=(itemDetails?.item||[]).find(x=>x.name.toLowerCase()===name.toLowerCase()&&(!source||x.source.toLowerCase()===source.toLowerCase()))||(itemDetails?.item||[]).find(x=>x.name.toLowerCase()===name.toLowerCase());if(item){const key=itemKey(item);if(!state.selectedItems.includes(key))state.selectedItems.push(key);state.inventoryQuantities[key]=quantity;added++;}else if(entry?.displayName||entry?.special){const key="Custom: "+(entry.displayName||entry.special);if(!state.selectedItems.includes(key))state.selectedItems.push(key);state.inventoryQuantities[key]=quantity;added++;}}else if(entry?.special){const key="Custom: "+entry.special;if(!state.selectedItems.includes(key))state.selectedItems.push(key);state.inventoryQuantities[key]=quantity;added++;}else if(entry?.value!==undefined){state.currencyGP=(Number(state.currencyGP)||0)+Number(entry.value)/100;}});saveDraftSilently();toast(added+" background equipment item(s) added"+(entries.some(x=>x?.value!==undefined)?"; currency updated":""));renderPanel(state.panel)}));
-  panelEl.querySelectorAll("[data-add-starting-package]").forEach(el=>el.addEventListener("click",()=>{const group=startingEquipmentGroups().find(x=>String(x.index)===el.dataset.addStartingPackage),option=group?.options.find(x=>x.key===state.startingEquipmentChoices[group.index]);if(!option)return;let added=0,gold=0;option.entries.forEach((entry,index)=>{let item=null,quantity=Number(entry?.quantity)||1;if(typeof entry==="string"||entry?.item){const raw=typeof entry==="string"?entry:entry.item;const [name,source]=String(raw).split("|");item=(itemDetails?.item||[]).find(x=>x.name.toLowerCase()===name.toLowerCase()&&(!source||x.source.toLowerCase()===source.toLowerCase()))||(itemDetails?.item||[]).find(x=>x.name.toLowerCase()===name.toLowerCase());}if(item){const key=itemKey(item);if(!state.selectedItems.includes(key))state.selectedItems.push(key);state.inventoryQuantities[key]=Math.max(quantity,inventoryQuantity(key));added++;}else if(entry?.equipmentType){for(let n=0;n<Math.max(1,quantity);n++){const key=state.startingEquipmentWeaponPicks?.[group.index+"-"+index+"-"+n];if(key){if(!state.selectedItems.includes(key))state.selectedItems.push(key);state.inventoryQuantities[key]=Math.max(1,inventoryQuantity(key));added++;}}}else if(entry?.value!==undefined){gold+=Number(entry.value)/100;}else if(entry?.special){const key="Custom: "+entry.special;if(!state.selectedItems.includes(key))state.selectedItems.push(key);state.inventoryQuantities[key]=quantity;added++;}});state.currencyGP=(Number(state.currencyGP)||0)+gold;saveDraftSilently();toast(added+" starting equipment item(s) added"+(gold?"; "+gold+" GP added":""));renderPanel(state.panel)}));
- const itemChoice=panelEl.querySelector("#itemChoice");if(itemChoice)itemChoice.addEventListener("change",()=>{if(itemChoice.value&&!state.selectedItems.includes(itemChoice.value))state.selectedItems.push(itemChoice.value);saveDraftSilently();renderPanel(state.panel)});
- panelEl.querySelectorAll("[data-remove-item]").forEach(el=>el.addEventListener("click",()=>{state.selectedItems=state.selectedItems.filter(x=>x!==el.dataset.removeItem);saveDraftSilently();renderPanel(state.panel)}));
  panelEl.querySelectorAll("[data-advancement]").forEach(el=>el.addEventListener("change",()=>{
   const index=Number(el.dataset.advancement);
   while(state.selectedFeats.length<=index)state.selectedFeats.push("");
@@ -1813,10 +1832,8 @@ function skillMarkup(){
  }).join("");
  return '<div class="panel-card"><h3>Saving throws</h3><div class="save-grid">'+abilities.map(a=>'<span>'+a+' <b>'+fmt(savingThrowBonus(a))+'</b></span>').join("")+'</div>'+grants+speciesSkillMarkup()+'<p class="skill-count" aria-live="polite">'+escapeHtml(skillChoiceStatus())+'</p>'+toggle+'<div class="skill-grid">'+rows+'</div></div>'+backgroundProficiencyMarkup();
 }
-function gearMarkup(){
- return armorEquipmentMarkup()+weaponEquipmentMarkup()+'<div class="panel-card"><label class="field"><select id="itemChoice" aria-label="Add to inventory"><option value="">Add to inventory…</option>'+sourceChoices(currentRecords(optionCatalog.items)).filter(x=>!state.selectedItems.includes(itemKey(x))).map(x=>'<option value="'+escapeHtml(itemKey(x))+'">'+escapeHtml(sourceOptionLabel(x))+'</option>').join("")+'</select></label></div>'+inventoryMarkup();
-}
-function equippedNames(){return [state.equippedWeapon,state.equippedArmor,state.equippedShield].filter(Boolean).map(recordName)}
+function gearMarkup(){return armorEquipmentMarkup()+weaponEquipmentMarkup()}
+function equippedNames(){return [state.equippedWeapon,itemKey(selectedSecondaryWeapon()),state.equippedArmor,state.equippedShield].filter(Boolean).map(recordName)}
 function currentFeats(){
  const feats=[...backgroundGrantedFeats().map(x=>x.record.name),...originFeatRecords().map(x=>x.name)];
  const added=advancementSummary().rows.filter(row=>row.active).map(row=>row.feat.name);
@@ -1850,7 +1867,7 @@ function sectionInfo(key){
  }
  case "gear":{
   const worn=equippedNames().length;
-  return ["Equipment & Inventory",[worn?worn+" equipped":"",state.selectedItems.length?state.selectedItems.length+" carried":""].filter(Boolean).join(" · "),"Optional"];
+  return ["Equipment",worn?worn+" equipped":"","Optional"];
  }
  case "spells":{
   const c=spellSelectionCapacity(),total=(state.characterClass==="Bard"&&state.edition==="2014"&&state.subclass==="College of Lore"&&state.subclassSource==="PHB"&&classLevelNumber()>=6?2:0)+c.cantrips+c.spellbook+(c.known??c.prepared??0)+c.arcanum.length,count=Object.keys(state.spellChoicesBySlot).length;
@@ -1905,7 +1922,7 @@ function loadSection(el){
 
 // The portable format contains player choices only. Rebuild derived values from the catalogs.
 const fileFields={
- text:"circleLand edition method species speciesVariant speciesSource characterClass characterName background subclass subclassSource equippedArmor equippedShield equippedWeapon weaponAbility",
+ text:"circleLand edition method species speciesVariant speciesSource characterClass characterName background subclass subclassSource equippedArmor equippedShield equippedWeapon equippedSecondaryWeapon weaponAbility",
  flag:"advancementByLevel flexibleSpeciesAbilities scoreEdited spellPlanMigrated",
  list:"flexibleSpeciesAbilityPicks skillProficiencies selectedItems selectedFeats selectedSpells",
  map:"speciesSkillPicks advancementBonuses classRoles originFeatPicks inventoryQuantities backgroundToolPicks backgroundLanguagePicks backgroundCharacterPicks spellChoicesBySlot scores",
@@ -2001,7 +2018,6 @@ function paperMarkup(){
  section("Land",terrainTables().filter(x=>x.caption===state.circleLand).map(x=>x.caption))+section("Features",[...new Set([...selectedClassFeatures(),...selectedSubclassFeatures()].map(x=>x.name).filter(Boolean))])+
  section("Feats",currentFeats())+section("Equipped",equippedNames())+
  section("Attack",weapon?[weapon.name+" "+fmt(weaponAttackBonus()),weaponDamageText()]:[])+
- section("Inventory",[...state.selectedItems.map(x=>recordName(x)+" × "+inventoryQuantity(x)),(state.currencyGP||0)+" GP"])+
  (isPotentialSpellcaster()?section("Spell slots",classSpellSlots().flatMap((n,i)=>n?["Level "+(i+1)+" × "+n]:[]))+
  section("Granted spells",grantedSpellRecords().map(x=>x.name))+
  [["secrets","Magical Secrets"],["cantrip","Cantrips"],["book","Spellbook"],["choice","Known or prepared spells"],["prepared","Prepared spells"],["arcanum","Mystic Arcanum"]].map(([kind,title])=>section(title,slots.filter(([k])=>k.startsWith(kind+":")).map(([,v])=>recordName(v)))).join(""):"");

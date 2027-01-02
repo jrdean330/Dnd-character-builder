@@ -240,8 +240,32 @@ test("mobile and rules regression suite",async t=>{
   }
   assert.ok(run("gearReady&&textReady"));
   assert.ok(run('exactRecord(spellCatalog.spells,"Ice Storm|XPHB").description.length>50'));
-  assert.match(run("gearMarkup()"),/Add to inventory/);
+  assert.match(run("gearMarkup()"),/id="equippedWeapon"/);
+  assert.doesNotMatch(run("gearMarkup()"),/Add to inventory|Currency/);
   assert.match(run("paperMarkup()"),/Spell slots/);
+ });
+ await t.test("equipment only offers an additional weapon for a compatible loadout",()=>{
+  build("Fighter",4);
+  run('state.equippedWeapon="";state.equippedShield="";state.equippedSecondaryWeapon="";state.equippedArmor="";state.scores.STR=16');
+  assert.equal(run('sectionInfo("gear")[0]'),"Equipment");
+  assert.doesNotMatch(run("gearMarkup()"),/equippedSecondaryWeapon|Inventory|Currency/);
+  run('state.equippedWeapon="Shortsword|XPHB";state.equippedSecondaryWeapon="Dagger|XPHB"');
+  assert.match(run("gearMarkup()"),/id="equippedSecondaryWeapon"/);
+  assert.ok(run('secondaryWeaponOptions().every(x=>x.property.includes("L"))'));
+  assert.deepEqual(json("equippedNames()"),["Shortsword","Dagger"]);
+  assert.equal(run('readCharacter(JSON.stringify(characterData())).equippedSecondaryWeapon'),"Dagger|XPHB");
+  assert.doesNotMatch(run("paperMarkup()"),/<h2>Inventory<\/h2>/);
+  run('state.selectedFeats=["Dual Wielder|XPHB"]');
+  assert.ok(run('secondaryWeaponOptions().some(x=>x.name==="Longsword")'));
+  assert.ok(run('secondaryWeaponOptions().every(x=>x.name!=="Greatsword")'));
+  run('state.equippedShield="Shield|XPHB"');
+  assert.doesNotMatch(run("gearMarkup()"),/equippedSecondaryWeapon/);
+  assert.equal(run("selectedSecondaryWeapon()"),null);
+  run('state.species="Thri-kreen"');
+  assert.ok(run('secondaryWeaponOptions().some(x=>x.name==="Dagger")'));
+  run('state.species="";state.equippedShield="";state.equippedWeapon="Greatsword|XPHB"');
+  assert.doesNotMatch(run("gearMarkup()"),/equippedSecondaryWeapon/);
+  run('state.equippedWeapon="";state.equippedSecondaryWeapon=""');
  });
  await t.test("empty selections stay quiet and species rules remain expandable",()=>{
   build("Paladin",1);run('renderPanel("overview")');
