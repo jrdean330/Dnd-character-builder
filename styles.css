@@ -148,7 +148,12 @@
 .planner-choice-section{margin:14px 0}
 .planner-choice-section .form-row{margin:12px 0}
 .species-choice-intro{margin:4px 0 10px!important}
-.class-choice-section .class-preview-intro{margin:10px 0}
+.class-choice-section .class-preview-intro{
+ max-width:520px;
+ margin:10px auto 14px;
+ text-align:center;
+ text-wrap:balance;
+}
 :root{--text:#fff;--muted:#fff}
 body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000}
 .intro,.privacy-note,.welcome-screen footer,.sheet-screen footer,.nav-label,.nav-item,.nav-note,.background-overview,.detail-hint,.class-preview-intro,.species-feature-copy,.spell-capacity-summary,.feature-summary>p,.selected-spell .spell-effect{color:#fff!important}
@@ -163,7 +168,12 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
 
 /* Keep character-builder descriptions and field labels on a consistent type scale. */
 .sheet-inline-section .species-choice-intro,.sheet-inline-section .class-preview-intro,.sheet-inline-section .planner-choice-section p{font-size:12px!important;line-height:1.5}
-.sheet-inline-section .class-rules-details h4{font-size:12px!important;line-height:1.4;margin:8px 0 6px}
+.sheet-inline-section .class-rules-details>h4{
+ margin:12px 0 8px;
+ font-size:14px;
+ line-height:1.4;
+ text-align:center;
+}
 
 /* Keep dropdowns consistent and compact across the character planner. */
 .sheet-panel select{width:100%;max-width:520px}
