@@ -1067,8 +1067,9 @@ function speciesDetailMarkup(){
  const [variantName,variantSource=""]=String(allowedVariant||"").split(" · ");
  const chosen=allowedVariant?lineages.filter(x=>x.name===variantName&&(!variantSource||x.source===variantSource)):[];
  return [record,...chosen].filter(Boolean).map(r=>{
-  const entries=r.entries||r._copy?._mod?.entries?.items?.entries||[];
-  const traits=entries.filter(entry=>entry?.name);
+  const changes=[].concat(r._copy?._mod?.entries||[]);
+  const entries=r.entries??changes.flatMap(change=>change.items||[]);
+  const traits=[].concat(entries).filter(entry=>entry?.name);
   const speed=typeof r.speed==="object"&&r.speed!==null
    ?Object.entries(r.speed).map(([mode,value])=>mode+" "+(value===true?(typeof r.speed.walk==="number"?r.speed.walk:30):value)+" ft.").join(", ")
    :r.speed?r.speed+" ft.":"—";

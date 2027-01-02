@@ -270,19 +270,26 @@ test("mobile and rules regression suite",async t=>{
   run('state.equippedWeapon="";state.equippedSecondaryWeapon=""');
  });
  await t.test("every selectable species and 2024 core weapon has its own bundled illustration",()=>{
-  const species=json("builderSpeciesOptions()").map(name=>({name}));
+  const species=json("builderSpeciesOptions()");
   const weapons=require("../data/items/core-2024.json").items.filter(item=>item.weapon&&item.dmg1);
-  assert.ok(species.some(record=>record.name==="Draenei"));
-  assert.ok(species.some(record=>record.name==="Thri-kreen"));
-  for(const [records,render] of [[species,"speciesPortraitMarkup"],[weapons,"weaponThumbnailMarkup"]]){
-   const images=records.map(record=>{
-    const markup=run(render+"("+JSON.stringify(record)+")");
-    const asset=markup.match(/src="(assets\/[^"]+\.jpg)"/)?.[1];
-    assert.ok(asset,record.name);
-    assert.ok(fs.existsSync(path.join(root,asset)),asset);
-    return asset;
-   });
-   assert.equal(new Set(images).size,records.length);
+  assert.ok(species.includes("Draenei"));
+  assert.ok(species.includes("Flamekin"));
+  assert.ok(species.includes("Thri-kreen"));
+  const assetIn=(markup,name)=>{
+   const asset=markup.match(/src="(assets\/[^"]+\.jpg)"/)?.[1];
+   assert.ok(asset,name);
+   assert.ok(fs.existsSync(path.join(root,asset)),asset);
+   return asset;
+  };
+  const portraits=species.map(name=>{
+   run("Object.assign(state,"+JSON.stringify({species:name,speciesSource:"",speciesVariant:""})+");renderPanel('overview')");
+   const html=el("sheetPanel").innerHTML;
+   if(name==="Flamekin")assert.match(html,/<summary>Reach to the Blaze<\/summary>/);
+   return assetIn(html,name);
+  });
+  assert.equal(new Set(portraits).size,species.length);
+  for(const weapon of weapons){
+   assetIn(run("weaponThumbnailMarkup("+JSON.stringify(weapon)+")"),weapon.name);
   }
   assert.equal(run('speciesPortraitMarkup(null)'),"");
   assert.equal(run('weaponThumbnailMarkup(null)'),"");
