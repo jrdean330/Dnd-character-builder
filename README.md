@@ -5,7 +5,7 @@ An independent, single-class planner for D&D 5.5e using the 2024 rules. Build fr
 - Assign scores with animated 4d6 rolls, Standard Array, Point Buy, or manual entry.
 - Choose a species, background, class and subclass. Review class features, ability increases, feats, and skills.
 - Explore class spells and choose armor, a shield, and weapons.
-- See example portraits for the 2024 Player’s Handbook species and illustrations for selected core weapons.
+- See an example portrait for every selectable species and illustrations for selected core weapons.
 - Save one draft in the browser, download and import 2024 character JSON, or print a sheet.
 
 The builder applies core calculations and selected feature effects. For example, it applies Ability Score Improvement and tracks the choice at its class level. Many other feature effects, conditional bonuses, and options from supplementary books still need table review. Section completion tracks the choices the planner supports.

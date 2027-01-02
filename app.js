@@ -1051,11 +1051,11 @@ function speciesVariantOptions(name){
 }
 function speciesLabel(name,variant){return variant?name+" — "+String(variant).split(" · ")[0]:name;}
 function speciesFeatureMarkup(entry){return renderRuleContent(entry?.entries||entry);}
-const coreSpeciesArt=new Set(["Aasimar","Dragonborn","Dwarf","Elf","Gnome","Goliath","Halfling","Human","Orc","Tiefling"]);
 function speciesPortraitMarkup(species){
- if(state.edition!=="2024"||species?.source!=="XPHB"||!coreSpeciesArt.has(species.name))return "";
+ if(state.edition!=="2024"||!species)return "";
+ const filename=species.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/-$/,"");
  return `<figure class="species-portrait">
-  <img src="assets/species/${species.name.toLowerCase()}.jpg" width="720" height="480" loading="lazy" decoding="async" alt="Illustration of a ${escapeHtml(species.name)}">
+  <img src="assets/species/${filename}.jpg" width="720" height="480" loading="lazy" decoding="async" alt="${escapeHtml(species.name)} example portrait">
   <figcaption>Example appearance</figcaption>
  </figure>`;
 }
@@ -1074,7 +1074,7 @@ function speciesDetailMarkup(){
    :r.speed?r.speed+" ft.":"—";
   return `<section class="species-source-card">
    <header class="species-card-header">
-    <div><h3>${escapeHtml(r.name)}</h3><p>${escapeHtml(sourceDisplayName(r.source))}</p></div>
+    <div><h3>${escapeHtml(r.name)}</h3><small>${escapeHtml(sourceDisplayName(r.source))}</small></div>
     <dl class="species-metadata"><div><dt>Size</dt><dd>${escapeHtml((r.size||[]).join("/")||"—")}</dd></div><div><dt>Speed</dt><dd>${escapeHtml(speed)}</dd></div></dl>
    </header>
    ${traits.length?`<ul class="species-trait-list">${traits.map(entry=>`<li><details class="trait-details"><summary>${escapeHtml(entry.name)}</summary><div class="species-feature-copy">${speciesFeatureMarkup(entry)}</div></details></li>`).join("")}</ul>`:""}
@@ -1137,7 +1137,16 @@ function selectedLineageRecord(){
 function movementSpeeds(){const r=selectedSpeciesRecord(),l=selectedLineageRecord(),speed={...(r?.speed&&typeof r.speed==="object"?r.speed:{walk:r?.speed||30}),...(l?.speed&&typeof l.speed==="object"?l.speed:{})};return Object.entries(speed).map(([k,v])=>[k,v===true?(typeof speed.walk==="number"?speed.walk:30):v]).filter(([,v])=>typeof v==="number")}
 function movementText(){const speeds=movementSpeeds();return speeds.length?speeds.map(([k,v])=>k+" "+v+" ft.").join(" · "):"—"}
 function carryingCapacity(){const str=effectiveAbilityScore("STR");return str===null?null:str*15}
-function speciesSourceMarkup(){const versions=speciesVersions(),current=selectedSpeciesRecord();return versions.length>1?`<label class="field">Species source<select id="speciesSourceChoice">${versions.map(x=>`<option value="${escapeHtml(x.source)}" ${x.source===current?.source?"selected":""}>${escapeHtml(sourceDisplayName(x.source))}</option>`).join("")}</select></label>`:""}
+function speciesSourceMarkup(){
+ const versions=speciesVersions(),current=selectedSpeciesRecord();
+ if(versions.length<=1)return "";
+ return `<div class="field">
+  <label for="speciesSourceChoice">Species source</label>
+  <select id="speciesSourceChoice">${versions.map(record=>
+   `<option value="${escapeHtml(record.source)}" ${record.source===current?.source?"selected":""}>${escapeHtml(sourceDisplayName(record.source))}</option>`
+  ).join("")}</select>
+ </div>`;
+}
 // Unconditional equipment grants only. Temporary effects and chosen weapon types
 // need a separate player choice and do not grant blanket proficiency.
 function subclassTraining(){

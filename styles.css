@@ -26,19 +26,32 @@
 .feature-entry p{font-size:12px;line-height:1.55;color:var(--muted);margin:0}
 .feature-summary-list{padding-left:20px;margin:10px 0}.feature-summary{padding:9px 0;border-top:1px solid #62513d}.feature-summary>strong{color:var(--gold2)}.feature-summary>p{margin:5px 0 0;color:#f5ecda;font-size:12px;line-height:1.55}.table-wrap{width:100%;max-width:100%;overflow-x:auto;margin:12px 0;border:1px solid #62513d;border-radius:8px}.reference-table{width:100%;min-width:360px;border-collapse:collapse;table-layout:auto;background:#25201d}.reference-table th,.reference-table td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #62513d;line-height:1.45;white-space:normal}.reference-table th{background:#403129;color:var(--gold2);font-size:11px;font-weight:650}.reference-table td{color:var(--text);font-size:12px}.reference-table tbody tr:last-child td{border-bottom:0}.reference-table tbody tr:nth-child(even){background:#302924}
 .armor-class-preview{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 14px;margin-top:12px;padding:12px 14px;border:1px solid #62513d;border-radius:8px;background:#25201d}.armor-class-preview>span{color:var(--gold2);font-size:12px;font-weight:650}.armor-class-preview>strong{grid-column:2;grid-row:1 / span 2;font-size:26px;color:var(--text)}.armor-class-preview>p{margin:0;color:var(--muted);font-size:11px;line-height:1.5}.background-overview{padding:10px 0;color:var(--muted);font-size:12px;line-height:1.55}.background-overview p{margin:5px 0}.class-preview-intro{color:var(--muted);line-height:1.55}
+.species-choice-section{padding-top:14px}
 .has-species-portrait{display:grid;gap:16px;align-items:start}
 .species-choice-content{min-width:0}
-.species-portrait{min-width:0;margin:0}
+.species-portrait{
+ min-width:0;
+ margin:0;
+ overflow:hidden;
+ border:1px solid var(--line);
+ border-radius:8px;
+ background:#251e1a;
+}
 .species-portrait img{
  display:block;
  width:100%;
  height:auto;
  aspect-ratio:3/2;
  object-fit:cover;
- border:1px solid var(--line);
- border-radius:10px;
 }
-.species-portrait figcaption{margin-top:6px;text-align:center;color:var(--muted);font-size:13px}
+.species-portrait figcaption{
+ margin:0;
+ padding:6px 12px;
+ border-top:1px solid var(--line);
+ text-align:center;
+ color:#e6dac5;
+ font:italic 400 16px/1.35 var(--reading,Georgia);
+}
 .species-controls{
  display:grid;
  grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));
@@ -46,11 +59,9 @@
  gap:12px;
 }
 .species-source-card{
- margin-top:16px;
- padding:16px;
- border:1px solid var(--line);
- border-radius:10px;
- background:#251e1a;
+ margin-top:14px;
+ padding-top:12px;
+ border-top:1px solid var(--line);
 }
 .species-card-header{
  display:flex;
@@ -59,26 +70,19 @@
  gap:12px 24px;
  padding-bottom:12px;
 }
-.species-card-header h3{margin:0;color:var(--gold2);font:600 20px/1.25 Cinzel,Georgia,serif}
-.species-card-header p{margin:4px 0 0;color:var(--muted)}
+.species-card-header h3{margin:0;color:var(--gold2);font:600 20px/1.3 var(--display,Georgia)}
+.species-card-header small{display:block;margin-top:3px;color:#e6dac5;font:400 13px/1.4 system-ui,sans-serif}
 .species-metadata{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0;align-items:start}
 .species-metadata dt{color:var(--muted);font-size:12px}
 .species-metadata dd{margin:2px 0 0;font-size:14px}
 .species-trait-list{
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
- gap:8px 12px;
- align-items:start;
  list-style:none;
  margin:0;
  padding:0;
 }
 .species-trait-list>li{
  min-width:0;
- border:1px solid var(--line);
- border-radius:8px;
- background:#1e1917;
- padding:0 12px;
+ border-top:1px solid var(--line);
  overflow-wrap:normal;
 }
 .table-wrap,.spell-table-wrap{overflow-wrap:normal;word-break:normal;hyphens:none}
@@ -101,12 +105,7 @@
 }
 @media(min-width:880px){
  .has-species-portrait{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
- .has-species-portrait .species-trait-list{grid-template-columns:minmax(0,1fr)}
  .weapon-pickers.has-secondary-weapon{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:620px){
- .species-source-card{padding:12px}
- .species-trait-list{grid-template-columns:minmax(0,1fr)}
 }
 
 .selected-choice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px solid #62513d;padding:9px 0;font-size:12px}.selected-choice strong{color:var(--text);font-weight:650}.selected-choice small{flex-basis:100%;color:var(--muted);line-height:1.45}.selected-choice button{margin-left:auto}
@@ -164,7 +163,6 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
 
 /* Keep character-builder descriptions and field labels on a consistent type scale. */
 .sheet-inline-section .species-choice-intro,.sheet-inline-section .class-preview-intro,.sheet-inline-section .planner-choice-section p{font-size:12px!important;line-height:1.5}
-.sheet-inline-section .planner-choice-section .field>label{font-size:10px!important;line-height:1.35}
 .sheet-inline-section .class-rules-details h4{font-size:12px!important;line-height:1.4;margin:8px 0 6px}
 
 /* Keep dropdowns consistent and compact across the character planner. */
@@ -329,9 +327,14 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
 }
 .welcome-content>h1{margin-bottom:22px}
 .sheet-screen [hidden],.section-copy small:empty,.sheet-inline-section[open]>summary .section-copy small,.detail-hint:empty{display:none}
-.sheet-inline-section .trait-details>summary{padding:8px 0;font:600 14px system-ui}
+.sheet-inline-section .trait-details>summary{
+ min-height:42px;
+ padding:8px 10px;
+ font:600 14px/1.4 var(--display,Georgia);
+}
+.sheet-inline-section .trait-details>summary::after{flex:none}
 .sheet-inline-section .trait-details:not([open])>summary::after{content:"+"}
-.trait-details .species-feature-copy{padding:0 0 10px}
+.trait-details .species-feature-copy{padding:0 10px 12px}
 
 /* The totals stay visible when motion is disabled. */
 .dice-tray{margin-bottom:12px;text-align:center;container-type:inline-size}
@@ -373,7 +376,7 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
 
 /* Warm parchment, brass and oxblood */
 @media screen {
- :root{--display:"Cinzel",Georgia,serif;--crimson:#922e32;color-scheme:dark}
+ :root{--display:"Cinzel",Georgia,serif;--reading:"Crimson Pro",Georgia,serif;--crimson:#922e32;color-scheme:dark}
  .welcome-screen h1,.step-heading h2,.choice-title,.sheet-inline-section>summary,.sheet-heading h1{font-family:var(--display);letter-spacing:.015em}
  .welcome-screen h1{font-size:clamp(27px,7.8vw,54px);line-height:1.16;text-wrap:balance}
  .brand-mark{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:8px}
@@ -387,7 +390,8 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
  .sheet-inline-section[open]{border-color:#a38351}
  .sheet-inline-section>summary{line-height:1.4}
  .section-copy small{letter-spacing:normal}
- .sheet-panel .species-feature-copy p,.sheet-panel .rule-content p,.sheet-panel .background-overview p,.sheet-panel .feat-description p{font:400 17px/1.45 "Crimson Pro",Georgia,serif!important}
+ .sheet-panel .species-feature-copy p,.sheet-panel .rule-content p,.sheet-panel .background-overview p,.sheet-panel .feat-description p{font:400 17px/1.45 var(--reading)!important}
+ .species-feature-copy .reference-table td{font:400 16px/1.4 var(--reading)}
  .method-choice strong{font-size:14px}
  .method-choice small{font-size:12px}
  .method-choice>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
@@ -498,7 +502,7 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
     position:relative;
     justify-content:center;
     white-space:normal;
-    overflow-wrap:anywhere;
+    overflow-wrap:normal;
     text-align:center;
     border-radius:5px;
    }
@@ -522,7 +526,16 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
  }
  .sheet-panel .field:has(>select)>label,
  .sheet-panel .field:has(>select)>span,
- .sheet-panel label.field:has(>select){text-align:center}
+ .sheet-panel label.field:has(>select){
+  display:block;
+  margin:0;
+  color:var(--text);
+  font:650 14px/1.4 system-ui,sans-serif;
+  text-align:center;
+ }
+ .sheet-panel .field:has(>select)>label,
+ .sheet-panel .field:has(>select)>span{margin-bottom:6px}
+ .sheet-panel label.field:has(>select)>select{margin-top:6px}
  .sheet-panel .species-ability-summary .field{width:100%;justify-self:center}
  .sheet-panel .form-row>.field:only-child:has(>select){grid-column:1/-1}
 }

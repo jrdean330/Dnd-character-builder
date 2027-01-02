@@ -269,9 +269,11 @@ test("mobile and rules regression suite",async t=>{
   assert.doesNotMatch(run("gearMarkup()"),/equippedSecondaryWeapon/);
   run('state.equippedWeapon="";state.equippedSecondaryWeapon=""');
  });
- await t.test("each 2024 core species and weapon has its own bundled illustration",()=>{
-  const species=require("../data/species/2024.json").races.filter(record=>record.source==="XPHB");
+ await t.test("every selectable species and 2024 core weapon has its own bundled illustration",()=>{
+  const species=json("builderSpeciesOptions()").map(name=>({name}));
   const weapons=require("../data/items/core-2024.json").items.filter(item=>item.weapon&&item.dmg1);
+  assert.ok(species.some(record=>record.name==="Draenei"));
+  assert.ok(species.some(record=>record.name==="Thri-kreen"));
   for(const [records,render] of [[species,"speciesPortraitMarkup"],[weapons,"weaponThumbnailMarkup"]]){
    const images=records.map(record=>{
     const markup=run(render+"("+JSON.stringify(record)+")");
@@ -282,8 +284,7 @@ test("mobile and rules regression suite",async t=>{
    });
    assert.equal(new Set(images).size,records.length);
   }
-  assert.equal(run('speciesPortraitMarkup({name:"Dwarf",source:"PHB"})'),"");
-  assert.equal(run('speciesPortraitMarkup({name:"Draenei",source:"WoW"})'),"");
+  assert.equal(run('speciesPortraitMarkup(null)'),"");
   assert.equal(run('weaponThumbnailMarkup(null)'),"");
  });
  await t.test("empty selections stay quiet and species rules remain expandable",()=>{
@@ -293,6 +294,9 @@ test("mobile and rules regression suite",async t=>{
   run('state.species="Human";state.speciesSource="XPHB"');
   assert.match(run("speciesDetailMarkup()"),/trait-details/);
   assert.match(run("renderSpellChoiceGroups()"),/Available spell slots/);
+  run('state.species="Dwarf";renderPanel("overview")');
+  assert.match(el("sheetPanel").innerHTML,/<label for="overviewSpecies">Species<\/label>/);
+  assert.match(el("sheetPanel").innerHTML,/<label for="speciesSourceChoice">Species source<\/label>/);
  });
  await t.test("all 1,296 possible 4d6 results drop exactly one lowest die",()=>{
   for(let i=0;i<1296;i++){
