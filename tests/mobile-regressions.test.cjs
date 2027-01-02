@@ -513,6 +513,8 @@ test("mobile and rules regression suite",async t=>{
  await t.test("accordion titles replace redundant captions without losing accessible names",()=>{
   build("Wizard",3,"Abjurer","XPHB");run('renderPanel("overview")');
   const html=el("sheetPanel").innerHTML;
+  const sectionOrder=[...html.matchAll(/class="sheet-inline-section" data-section="([^"]+)"/g)].map(match=>match[1]);
+  assert.deepEqual(sectionOrder.slice(0,3),["species","class","background"]);
   for(const [id,name] of [["backgroundChoice","Background"],["overviewClass","Class"],["featPreview","Preview feat"]]){
    assert.ok(html.includes('id="'+id+'" aria-label="'+name+'"'));
    assert.ok(!html.includes('<label for="'+id+'">'));

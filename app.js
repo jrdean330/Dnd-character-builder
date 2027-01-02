@@ -1640,8 +1640,6 @@ ${sectionHead('species')}<div class="planner-choice-section species-choice-secti
  ${state.species?flexibleSpeciesAbilityMarkup():""}${speciesDetailMarkup()}
 </div>
 </details>
-${sectionHead('background')}<div class="field"><select id="backgroundChoice" aria-label="Background"><option value="">Choose…</option>${backgroundOptions().map(x=>`<option value="${escapeHtml(x.name+"|"+x.source)}" ${selectedBackgroundRecord()?.name===x.name&&selectedBackgroundRecord()?.source===x.source?"selected":""}>${escapeHtml(x.name)} · ${escapeHtml(sourceDisplayName(x.source))}</option>`).join("")}</select></div><div class="background-details">${backgroundRulesMarkup()}${backgroundAbilityMarkup()}</div></details>
-
 ${sectionHead('class')}<div class="planner-choice-section class-choice-section">
 
  <div class="field"><select id="overviewClass" aria-label="Class"><option value="">Choose…</option>${(classRecordsForCurrentRuleset().map(x=>x.name).sort()).map(x=>`<option value="${x}" ${state.characterClass===x?"selected":""}>${x}</option>`).join("")}</select></div>
@@ -1649,6 +1647,7 @@ ${sectionHead('class')}<div class="planner-choice-section class-choice-section">
  <div class="field" ${state.characterClass?"":"hidden"}><label for="subclassChoice">${escapeHtml(selectedClassRecord()?.subclassTitle||"Subclass")}</label><select id="subclassChoice" ${state.characterClass?"":"disabled"}>${subclassSelectOptions()}</select></div>${subclassVersionMarkup()}${selectedSubclassRecord()&&subclassUnlockLevel(selectedClassRecord(),selectedSubclassRecord())>classLevelNumber()?`<p class="detail-hint">Retained for later: ${escapeHtml(state.subclass)} unlocks at level ${subclassUnlockLevel(selectedClassRecord(),selectedSubclassRecord())}.</p>`:""}
  ${roleMarkup()}${landMarkup()}<div class="class-rules-details">${classRulesMarkup()}</div>
 </div></details>
+${sectionHead('background')}<div class="field"><select id="backgroundChoice" aria-label="Background"><option value="">Choose…</option>${backgroundOptions().map(x=>`<option value="${escapeHtml(x.name+"|"+x.source)}" ${selectedBackgroundRecord()?.name===x.name&&selectedBackgroundRecord()?.source===x.source?"selected":""}>${escapeHtml(x.name)} · ${escapeHtml(sourceDisplayName(x.source))}</option>`).join("")}</select></div><div class="background-details">${backgroundRulesMarkup()}${backgroundAbilityMarkup()}</div></details>
 ${sectionHead("skills")}${skillMarkup()}</details>
 ${sectionHead("feats")}${featPanelMarkup()}</details>
 ${sectionHead("gear")}${gearReady?gearMarkup():deferredMessage("gear")}</details>
