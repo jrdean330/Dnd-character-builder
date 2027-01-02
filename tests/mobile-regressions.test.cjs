@@ -251,6 +251,8 @@ test("mobile and rules regression suite",async t=>{
   assert.doesNotMatch(run("gearMarkup()"),/equippedSecondaryWeapon|Inventory|Currency/);
   run('state.equippedWeapon="Shortsword|XPHB";state.equippedSecondaryWeapon="Dagger|XPHB"');
   assert.match(run("gearMarkup()"),/id="equippedSecondaryWeapon"/);
+  assert.match(run("gearMarkup()"),/assets\/weapons\/shortsword\.jpg/);
+  assert.match(run("gearMarkup()"),/assets\/weapons\/dagger\.jpg/);
   assert.ok(run('secondaryWeaponOptions().every(x=>x.property.includes("L"))'));
   assert.deepEqual(json("equippedNames()"),["Shortsword","Dagger"]);
   assert.equal(run('readCharacter(JSON.stringify(characterData())).equippedSecondaryWeapon'),"Dagger|XPHB");
@@ -259,13 +261,30 @@ test("mobile and rules regression suite",async t=>{
   assert.ok(run('secondaryWeaponOptions().some(x=>x.name==="Longsword")'));
   assert.ok(run('secondaryWeaponOptions().every(x=>x.name!=="Greatsword")'));
   run('state.equippedShield="Shield|XPHB"');
-  assert.doesNotMatch(run("gearMarkup()"),/equippedSecondaryWeapon/);
+  assert.doesNotMatch(run("gearMarkup()"),/equippedSecondaryWeapon|assets\/weapons\/dagger/);
   assert.equal(run("selectedSecondaryWeapon()"),null);
   run('state.species="Thri-kreen"');
   assert.ok(run('secondaryWeaponOptions().some(x=>x.name==="Dagger")'));
   run('state.species="";state.equippedShield="";state.equippedWeapon="Greatsword|XPHB"');
   assert.doesNotMatch(run("gearMarkup()"),/equippedSecondaryWeapon/);
   run('state.equippedWeapon="";state.equippedSecondaryWeapon=""');
+ });
+ await t.test("each 2024 core species and weapon has its own bundled illustration",()=>{
+  const species=require("../data/species/2024.json").races.filter(record=>record.source==="XPHB");
+  const weapons=require("../data/items/core-2024.json").items.filter(item=>item.weapon&&item.dmg1);
+  for(const [records,render] of [[species,"speciesPortraitMarkup"],[weapons,"weaponThumbnailMarkup"]]){
+   const images=records.map(record=>{
+    const markup=run(render+"("+JSON.stringify(record)+")");
+    const asset=markup.match(/src="(assets\/[^"]+\.jpg)"/)?.[1];
+    assert.ok(asset,record.name);
+    assert.ok(fs.existsSync(path.join(root,asset)),asset);
+    return asset;
+   });
+   assert.equal(new Set(images).size,records.length);
+  }
+  assert.equal(run('speciesPortraitMarkup({name:"Dwarf",source:"PHB"})'),"");
+  assert.equal(run('speciesPortraitMarkup({name:"Draenei",source:"WoW"})'),"");
+  assert.equal(run('weaponThumbnailMarkup(null)'),"");
  });
  await t.test("empty selections stay quiet and species rules remain expandable",()=>{
   build("Paladin",1);run('renderPanel("overview")');

@@ -1051,6 +1051,14 @@ function speciesVariantOptions(name){
 }
 function speciesLabel(name,variant){return variant?name+" — "+String(variant).split(" · ")[0]:name;}
 function speciesFeatureMarkup(entry){return renderRuleContent(entry?.entries||entry);}
+const coreSpeciesArt=new Set(["Aasimar","Dragonborn","Dwarf","Elf","Gnome","Goliath","Halfling","Human","Orc","Tiefling"]);
+function speciesPortraitMarkup(species){
+ if(state.edition!=="2024"||species?.source!=="XPHB"||!coreSpeciesArt.has(species.name))return "";
+ return `<figure class="species-portrait">
+  <img src="assets/species/${species.name.toLowerCase()}.jpg" width="720" height="480" loading="lazy" decoding="async" alt="Illustration of a ${escapeHtml(species.name)}">
+  <figcaption>Example appearance</figcaption>
+ </figure>`;
+}
 function speciesDetailMarkup(){
  if(!state.species||!speciesDetails)return ""; const record=selectedSpeciesRecord();
  const lineages=(speciesDetails.lineages||[]).filter(x=>x.raceName===state.species);
@@ -1378,17 +1386,30 @@ function selectedSecondaryWeapon(options=secondaryWeaponOptions()){
  const key=itemKey(findItem(state.equippedSecondaryWeapon));
  return options.find(weapon=>itemKey(weapon)===key)||null;
 }
+const coreWeaponArt=new Set([
+ "Battleaxe","Blowgun","Club","Dagger","Dart","Flail","Glaive","Greataxe","Greatclub","Greatsword",
+ "Halberd","Hand Crossbow","Handaxe","Heavy Crossbow","Javelin","Lance","Light Crossbow","Light Hammer",
+ "Longbow","Longsword","Mace","Maul","Morningstar","Musket","Pike","Pistol","Quarterstaff","Rapier",
+ "Scimitar","Shortbow","Shortsword","Sickle","Sling","Spear","Trident","War Pick","Warhammer","Whip"
+]);
+function weaponThumbnailMarkup(weapon){
+ if(state.edition!=="2024"||weapon?.source!=="XPHB"||!coreWeaponArt.has(weapon.name))return "";
+ const filename=weapon.name.toLowerCase().replaceAll(" ","-");
+ return `<img class="weapon-thumbnail" src="assets/weapons/${filename}.jpg" width="224" height="224" loading="lazy" decoding="async" alt="">`;
+}
 function weaponPicker(id,label,options,selected,placeholder){
- return `<label class="field">${label}<select id="${id}" ${options.length?"":"disabled"}><option value="">${placeholder}</option>${options.map(weapon=>
-  `<option value="${escapeHtml(itemKey(weapon))}" ${selected===itemKey(weapon)?"selected":""}>${escapeHtml(sourceOptionLabel(weapon))}</option>`
- ).join("")}</select></label>`;
+ const thumbnail=weaponThumbnailMarkup(selected);
+ return `<div class="weapon-picker${thumbnail?" has-weapon-art":""}">
+  ${thumbnail}<label class="field">${label}<select id="${id}" ${options.length?"":"disabled"}><option value="">${placeholder}</option>${options.map(weapon=>
+  `<option value="${escapeHtml(itemKey(weapon))}" ${itemKey(selected)===itemKey(weapon)?"selected":""}>${escapeHtml(sourceOptionLabel(weapon))}</option>`
+ ).join("")}</select></label></div>`;
 }
 function weaponEquipmentMarkup(){
  const options=weaponOptions(),w=selectedWeapon(),ability=weaponAbilityKey(w);
  const secondary=secondaryWeaponOptions(options);
- const mainPicker=weaponPicker("equippedWeapon","Weapon",options,state.equippedWeapon,options.length?"Choose a weapon…":"Choose a class first");
- const secondPicker=secondary.length?weaponPicker("equippedSecondaryWeapon","Additional weapon",secondary,itemKey(selectedSecondaryWeapon(secondary)),"No additional weapon"):"";
- return `<div class="panel-card">${secondPicker?`<div class="form-row">${mainPicker}${secondPicker}</div>`:mainPicker}${w?`<div class="info-list"><div class="info-row"><span>Damage</span><strong>${escapeHtml(weaponDamageText(w))}</strong></div><div class="info-row"><span>Attack ability</span><strong>${ability==="DEX"?"Dexterity":"Strength"}</strong></div><div class="info-row"><span>Attack bonus</span><strong>${weaponAttackBonus(w)===null?"—":signed(weaponAttackBonus(w))}</strong></div><div class="info-row"><span>Proficiency</span><strong>${weaponIsProficient(w)?"Included":"Not included"}</strong></div></div>${weaponAbilityChoice(w)?`<label class="field">Attack ability<select id="weaponAbility"><option value="STR" ${ability==="STR"?"selected":""}>Strength</option><option value="DEX" ${ability==="DEX"?"selected":""}>Dexterity</option></select></label>`:""}`:""}</div>`;
+ const mainPicker=weaponPicker("equippedWeapon","Weapon",options,w,options.length?"Choose a weapon…":"Choose a class first");
+ const secondPicker=secondary.length?weaponPicker("equippedSecondaryWeapon","Additional weapon",secondary,selectedSecondaryWeapon(secondary),"No additional weapon"):"";
+ return `<div class="panel-card"><div class="weapon-pickers${secondPicker?" has-secondary-weapon":""}">${mainPicker}${secondPicker}</div>${w?`<div class="info-list"><div class="info-row"><span>Damage</span><strong>${escapeHtml(weaponDamageText(w))}</strong></div><div class="info-row"><span>Attack ability</span><strong>${ability==="DEX"?"Dexterity":"Strength"}</strong></div><div class="info-row"><span>Attack bonus</span><strong>${weaponAttackBonus(w)===null?"—":signed(weaponAttackBonus(w))}</strong></div><div class="info-row"><span>Proficiency</span><strong>${weaponIsProficient(w)?"Included":"Not included"}</strong></div></div>${weaponAbilityChoice(w)?`<label class="field">Attack ability<select id="weaponAbility"><option value="STR" ${ability==="STR"?"selected":""}>Strength</option><option value="DEX" ${ability==="DEX"?"selected":""}>Dexterity</option></select></label>`:""}`:""}</div>`;
 }
 function refreshEquipmentEligibility(){
  if(state.equippedWeapon&&!weaponAllowedByClass(findItem(state.equippedWeapon)))state.equippedWeapon="";
@@ -1647,17 +1668,21 @@ function renderPanel(panel){
  const focusId=panelEl.contains(focused)?focused.id:null;
 
  const content={
- overview:()=>`
+ overview:()=>{
+ const speciesPortrait=speciesPortraitMarkup(selectedSpeciesRecord());
+ return `
  ${sourceLegendMarkup()}<div class="panel-card score-panel"><div class="score-title"><h3>Ability Scores</h3><span id="budget">${budgetText()}</span></div>${diceMarkup()}<div class="ability-grid">${abilities.map(a=>`<div class="ability-card"><div class="ability-label"><label for="overview-score-${a}">${a}</label><button type="button" class="ability-help" data-ability-help="${a}" aria-label="About ${a}">ⓘ</button></div>${scoreControl(a,"overview-score-"+a)}<div class="ability-mod" aria-label="Modifier">${abilityScoreSummary(a)}</div></div>`).join("")}</div></div>
 ${statMarkup()}<div class="sheet-inline-grid">
-${sectionHead('species')}<div class="planner-choice-section species-choice-section">
-
+${sectionHead('species')}<div class="planner-choice-section species-choice-section${speciesPortrait?" has-species-portrait":""}">
+ <div class="species-choice-content">
  <div class="species-controls">
   <div class="field"><label for="overviewSpecies">Species</label><select id="overviewSpecies"><option value="">Choose…</option>${builderSpeciesOptions().map(x=>`<option value="${x}" ${state.species===x?"selected":""}>${x}</option>`).join("")}</select></div>
   <div class="field" ${speciesVariantOptions(state.species).length?"":"hidden"}><label for="overviewVariant">Lineage</label><select id="overviewVariant" ${state.species&&speciesVariantOptions(state.species).length?"":"disabled"}><option value="">${state.species&&speciesVariantOptions(state.species).length?"Choose…":"No variants available"}</option>${speciesVariantOptions(state.species).map(x=>`<option value="${escapeHtml(x)}" ${state.speciesVariant===x?"selected":""}>${escapeHtml(String(x).split(" · ")[0]+(String(x).includes(" · ")?" · "+sourceDisplayName(String(x).split(" · ")[1]):""))}</option>`).join("")}</select></div>
   ${state.species?speciesSourceMarkup():""}
  </div>
  ${state.species?flexibleSpeciesAbilityMarkup():""}${speciesDetailMarkup()}
+ </div>
+ ${speciesPortrait}
 </div>
 </details>
 ${sectionHead('class')}<div class="planner-choice-section class-choice-section">
@@ -1672,7 +1697,8 @@ ${sectionHead("skills")}${skillMarkup()}</details>
 ${sectionHead("feats")}${featPanelMarkup()}</details>
 ${sectionHead("gear")}${gearReady?gearMarkup():deferredMessage("gear")}</details>
 ${isPotentialSpellcaster()?sectionHead("spells")+(textReady?renderSpellChoiceGroups():deferredMessage("spells"))+"</details>":""}
-</div>`,
+</div>`;
+ },
  abilities:()=>header("Ability Scores","Enter or assign your six ability scores. You can change them at any time.")+`<div class="panel-card"><h3>${labels[state.method]}</h3><p>${state.method==="standard"?"Assign each standard array value to one ability. Each number can be used once.":state.method==="pointbuy"?"Choose each score from the dropdown. The total cannot exceed 27 points.":state.method==="rolled"?"Enter the six final totals from your physical dice rolls.": "Enter the scores permitted by your table's house rules. Adventurer scores normally cap at 20."}</p></div>`+scoreCards()+`<div class="panel-actions"><button class="small-button" id="applyScores">Update sheet</button></div><div class="panel-card"><h3>Final ability modifiers</h3><div class="info-list">${abilities.map(a=>`<div class="info-row"><span>${a}</span><strong>${abilityScoreSummary(a)}</strong></div>`).join("")}</div></div>`,
  species:()=>header("Species","Choose a species from the dropdown and inspect its overview before deciding.")+`<div class="form-row"><div class="field"><label for="speciesSelect">Choose a species</label><select id="speciesSelect"><option value="">Select a species…</option>${builderSpeciesOptions().map(x=>`<option value="${x}" ${state.species===x?"selected":""}>${x}</option>`).join("")}</select></div><div class="field"><label for="speciesVariantSelect">Choose a variant / lineage</label><select id="speciesVariantSelect" ${state.species&&speciesVariantOptions(state.species).length?"":"disabled"}><option value="">${state.species&&speciesVariantOptions(state.species).length?"Select a variant…":"No variants available"}</option>${speciesVariantOptions(state.species).map(x=>`<option value="${escapeHtml(x)}" ${state.speciesVariant===x?"selected":""}>${escapeHtml(String(x).split(" · ")[0])}</option>`).join("")}</select></div></div><div class="field"><label>Ruleset</label><input disabled value="D&D ${state.edition} rules"></div><div id="speciesDetails" class="panel-card">${state.species?speciesSummary(state.species):"<h3>No species selected</h3><p>Choose an option to see its overview and traits to investigate.</p>"}</div><div class="panel-card"><h3>Species + class interaction</h3><p>${combinationSummary()}</p></div><div class="panel-actions"><button class="small-button" id="clearSpecies">Clear selection</button></div>`,
  class:()=>header("Class","Choose a class from the dropdown. Each class shows its role and primary ability focus.")+`<div class="field"><label for="classSelect">Choose a class</label><select id="classSelect"><option value="">Select a class…</option>${classes.map(c=>`<option title="${classInfo[c]}" value="${c}" ${state.characterClass===c?"selected":""}>${c} — ${primary[c]}</option>`).join("")}</select></div><div id="classDetails" class="panel-card">${state.characterClass?classSummary(state.characterClass):"<h3>No class selected</h3><p>Choose a class to see its overview and primary ability focus.</p>"}</div><div class="panel-card"><h3>Species + class interaction</h3><p>${combinationSummary()}</p></div>`,

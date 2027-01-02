@@ -26,6 +26,19 @@
 .feature-entry p{font-size:12px;line-height:1.55;color:var(--muted);margin:0}
 .feature-summary-list{padding-left:20px;margin:10px 0}.feature-summary{padding:9px 0;border-top:1px solid #62513d}.feature-summary>strong{color:var(--gold2)}.feature-summary>p{margin:5px 0 0;color:#f5ecda;font-size:12px;line-height:1.55}.table-wrap{width:100%;max-width:100%;overflow-x:auto;margin:12px 0;border:1px solid #62513d;border-radius:8px}.reference-table{width:100%;min-width:360px;border-collapse:collapse;table-layout:auto;background:#25201d}.reference-table th,.reference-table td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #62513d;line-height:1.45;white-space:normal}.reference-table th{background:#403129;color:var(--gold2);font-size:11px;font-weight:650}.reference-table td{color:var(--text);font-size:12px}.reference-table tbody tr:last-child td{border-bottom:0}.reference-table tbody tr:nth-child(even){background:#302924}
 .armor-class-preview{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 14px;margin-top:12px;padding:12px 14px;border:1px solid #62513d;border-radius:8px;background:#25201d}.armor-class-preview>span{color:var(--gold2);font-size:12px;font-weight:650}.armor-class-preview>strong{grid-column:2;grid-row:1 / span 2;font-size:26px;color:var(--text)}.armor-class-preview>p{margin:0;color:var(--muted);font-size:11px;line-height:1.5}.background-overview{padding:10px 0;color:var(--muted);font-size:12px;line-height:1.55}.background-overview p{margin:5px 0}.class-preview-intro{color:var(--muted);line-height:1.55}
+.has-species-portrait{display:grid;gap:16px;align-items:start}
+.species-choice-content{min-width:0}
+.species-portrait{min-width:0;margin:0}
+.species-portrait img{
+ display:block;
+ width:100%;
+ height:auto;
+ aspect-ratio:3/2;
+ object-fit:cover;
+ border:1px solid var(--line);
+ border-radius:10px;
+}
+.species-portrait figcaption{margin-top:6px;text-align:center;color:var(--muted);font-size:13px}
 .species-controls{
  display:grid;
  grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));
@@ -66,7 +79,30 @@
  border-radius:8px;
  background:#1e1917;
  padding:0 12px;
- overflow-wrap:anywhere;
+ overflow-wrap:normal;
+}
+.table-wrap,.spell-table-wrap{overflow-wrap:normal;word-break:normal;hyphens:none}
+.weapon-pickers{display:grid;gap:12px}
+.weapon-picker{min-width:0}
+.weapon-picker.has-weapon-art{
+ display:grid;
+ grid-template-columns:clamp(64px,20%,112px) minmax(0,1fr);
+ gap:12px;
+ align-items:center;
+}
+.weapon-thumbnail{
+ display:block;
+ width:100%;
+ height:auto;
+ aspect-ratio:1;
+ object-fit:cover;
+ border:1px solid var(--line);
+ border-radius:8px;
+}
+@media(min-width:880px){
+ .has-species-portrait{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+ .has-species-portrait .species-trait-list{grid-template-columns:minmax(0,1fr)}
+ .weapon-pickers.has-secondary-weapon{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:620px){
  .species-source-card{padding:12px}

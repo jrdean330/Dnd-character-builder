@@ -5,6 +5,7 @@ An independent, single-class planner for D&D 5.5e using the 2024 rules. Build fr
 - Assign scores with animated 4d6 rolls, Standard Array, Point Buy, or manual entry.
 - Choose a species, background, class and subclass. Review class features, ability increases, feats, and skills.
 - Explore class spells and choose armor, a shield, and weapons.
+- See example portraits for the 2024 Player’s Handbook species and illustrations for selected core weapons.
 - Save one draft in the browser, download and import 2024 character JSON, or print a sheet.
 
 The builder applies core calculations and selected feature effects. For example, it applies Ability Score Improvement and tracks the choice at its class level. Many other feature effects, conditional bonuses, and options from supplementary books still need table review. Section completion tracks the choices the planner supports.
@@ -32,6 +33,8 @@ node --test
 Use the main branch and the repository root as the build output directory. The site has no build step. If the project is private, configure Cloudflare Access for preview deployments and the production hostname separately. [Cloudflare preview deployment settings](https://developers.cloudflare.com/pages/configuration/preview-deployments/)
 
 ## Catalogs and licensing
+
+The species portraits and weapon thumbnails in `assets/` are original AI-generated examples created for the planner.
 
 The checked-in catalogs include individual source identifiers, and some include an upstream revision. The planner uses structured reference data from the 5etools sources listed in the import script. Catalog inclusion by itself does not establish redistribution rights. Verify the source and applicable terms for each contributed or imported dataset before publishing it.
 
