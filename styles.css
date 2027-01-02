@@ -523,3 +523,25 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
 .class-level-current{color:var(--gold2);font-size:11px;margin-left:4px}
 .class-level-row .feature-summary-list{padding:0 12px;margin:0;list-style:none}
 .class-level-row .feature-summary>small{display:block;color:var(--muted)}
+
+
+[data-section="spells"] .spell-level-accordion>summary{flex-wrap:nowrap;font-size:15px}
+[data-section="spells"] .spell-level-accordion>summary>.spell-choice-count{margin-left:auto}
+.spell-choice-count{
+ display:inline-flex;
+ align-items:baseline;
+ gap:5px;
+ width:max-content;
+ max-width:100%;
+ color:#f5ecda;
+ background:#1e1917;
+ border:1px solid #a58c61;
+ border-radius:6px;
+ padding:4px 8px;
+ font-size:13px;
+ line-height:1.2;
+}
+.spell-choice-count strong{font-size:18px;color:var(--gold2);font-variant-numeric:tabular-nums}
+[data-section="spells"] .spell-level-group h4,
+[data-section="spells"] .spell-level-group h5{margin:8px 0 2px;color:var(--gold2)}
+[data-section="spells"] .section-copy small{font-size:14px;font-weight:650;color:#f5ecda}

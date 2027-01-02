@@ -263,14 +263,8 @@ function renderSelectedChoices(values,kind,{removable=true}={}){
   const higher=kind==="spell"&&Number(record?.level)>0?spellDescriptionText(record?.higherLevel):"";
   const damage=kind==="spell"?spellDamageSummary(record):"";
   const featDescription=kind==="feat"?record?.entries||[]:[];
-  return `<div class="selected-choice${kind==="spell"?" selected-spell":""}${kind==="feat"?" selected-feat":""}"><strong>${safe}</strong>${record?.source?`<small>${escapeHtml(sourceDisplayName(record.source))}</small>`:""}${detail?`<small>${escapeHtml(detail)}</small>`:""}${kind==="spell"?`${damage?`<p class="spell-damage"><b>Damage:</b> ${escapeHtml(damage)}</p>`:""}<div class="spell-effect"><b>${record?.descriptionIsSummary?"Summary (source-specific text unavailable)":"What it does"}</b>${description?renderSpellDescription(description):"<p>A description is not available in the included SRD reference for this spell.</p>"}</div>${higher?`<details class="spell-upcast"><summary>When cast with a higher-level slot</summary><p>${escapeHtml(higher)}</p></details>`:""}`:kind==="feat"?`<div class="feat-description"><b>What it does</b>${featDescription.length?renderRuleContent(featDescription):"<p>A full description is not available for this feat yet.</p>"}</div>`:""} ${removable?`<button type="button" data-remove-${kind}="${safeKey}">Remove</button>`:""}</div>`;
+  return `<div class="selected-choice${kind==="spell"?" selected-spell":""}${kind==="feat"?" selected-feat":""}"><strong>${safe}</strong>${record?.source?`<small>${escapeHtml(sourceDisplayName(record.source))}</small>`:""}${detail?`<small>${escapeHtml(detail)}</small>`:""}${kind==="spell"?`${damage?`<p class="spell-damage"><b>Damage:</b> ${escapeHtml(damage)}</p>`:""}<div class="spell-effect"><b>${record?.descriptionIsSummary?"Summary (source-specific text unavailable)":"What it does"}</b>${description?renderSpellDescription(description):"<p>A description is not available in the included SRD reference for this spell.</p>"}</div>${higher?`<div class="spell-upcast"><b>When cast with a higher-level slot</b><p>${escapeHtml(higher)}</p></div>`:""}`:kind==="feat"?`<div class="feat-description"><b>What it does</b>${featDescription.length?renderRuleContent(featDescription):"<p>A full description is not available for this feat yet.</p>"}</div>`:""} ${removable?`<button type="button" data-remove-${kind}="${safeKey}">Remove</button>`:""}</div>`;
  }).join("");
-}
-function renderSelectedSpellGroups(values){
- const cantrips=[],leveled=[];
- for(const name of values||[]){const record=exactRecord(spellCatalog?.spells||[],name);(Number(record?.level)===0?cantrips:leveled).push(name);}
- const group=(label,names)=>names.length?`<details class="selected-spell-group" data-section="chosen-${label}"><summary>${label} <small>${names.length} chosen</small></summary><div class="selected-spell-group-list">${renderSelectedChoices(names,"spell")}</div></details>`:"";
- return `<div class="selected-spell-groups">${group("Cantrips",cantrips)}${group("Leveled spells",leveled)}</div>`;
 }
 function recordKey(record){return record ? record.name+"|"+record.source : ""}
 function recordName(value){return String(value||"").split("|")[0]}
@@ -965,41 +959,73 @@ function spellSelectMarkup(slot,options,selected){
  const id="spell-"+slot.key.replace(/[^a-z0-9]/gi,"-");
  return '<label class="field spell-choice-field">'+(slot.kind==="secrets"?'<span>Bard level '+Number(slot.key.split(":")[1])+'</span>':'')+'<select id="'+id+'" data-spell-choice="'+escapeHtml(slot.key)+'" aria-label="'+escapeHtml(slot.label)+'"><option value="">Choose…</option>'+options.map(x=>'<option value="'+escapeHtml(recordKey(x))+'" '+(recordKey(x)===selected?"selected":"")+'>'+escapeHtml(spellOptionLabel(x))+'</option>').join("")+'</select></label>';
 }
+function spellChoiceCount(chosen,limit,label){
+ return `<span class="spell-choice-count"><strong>${chosen} of ${limit}</strong> ${escapeHtml(label)}</span>`;
+}
 function renderSpellChoiceGroups(){
- reconcileSelectedSpells();const capacity=spellSelectionCapacity(),slots=spellSlotsForChoices(),plan=spellPlanForCurrentClass(),active=state.spellChoicesBySlot||{},grants=grantedSpellRecords();
- const selectedNames=new Map(Object.entries(active).filter(([k])=>!k.startsWith("prepared:")).map(([k,v])=>[recordName(v).toLowerCase(),k]));
- const select=(slot,options=slot.options)=>spellSelectMarkup(slot,options.filter(x=>!selectedNames.has(x.name.toLowerCase())||selectedNames.get(x.name.toLowerCase())===slot.key),active[slot.key]||"");
- // Keep available empty controls incremental to avoid thousands of duplicate DOM options
- // on phones, while revealing the exact capacity and exposing all chosen controls.
- const controls=(group,render=select)=>{const next=group.find(x=>!active[x.key]);return group.filter(x=>active[x.key]||x===next).map(x=>render(x)).join("")};
- const groupMarkup=(id,title,summary,body,locked=false)=>'<details class="spell-level-accordion'+(locked?" is-locked":"")+'" data-section="'+id+'"><summary><span>'+escapeHtml(title)+'</span><small>'+escapeHtml(summary)+'</small></summary><div class="spell-level-group">'+body+'</div></details>';
- const availableSlots=classSpellSlots(),slotText=availableSlots.map((n,i)=>n?("Level "+(i+1)+": "+n):null).filter(Boolean).join(" · ")||"No slots yet";
- const groups=[];
- const cantrips=slots.filter(x=>x.kind==="cantrip"),choices=slots.filter(x=>x.kind==="choice"),book=slots.filter(x=>x.kind==="book");
- const secrets=slots.filter(x=>x.kind==="secrets");
- if(secrets.length)groups.push(groupMarkup("bard-secrets","Magical Secrets",secrets.filter(x=>active[x.key]).length+" / "+secrets.length,controls(secrets)));
- if(cantrips.length)groups.push(groupMarkup("spell-cantrips","Cantrips",cantrips.filter(x=>active[x.key]).length+" / "+capacity.cantrips+" chosen",controls(cantrips)));
- if(choices.length)groups.push(groupMarkup("spell-choices",capacity.known!==null?"Known Spells":"Prepared Spells",choices.filter(x=>active[x.key]).length+" / "+choices.length+" chosen",controls(choices)));
+ reconcileSelectedSpells();
+ const capacity=spellSelectionCapacity(),slots=spellSlotsForChoices(),plan=spellPlanForCurrentClass();
+ const active=state.spellChoicesBySlot||{},grants=grantedSpellRecords();
+ const selectedNames=new Map(Object.entries(active).filter(([key])=>!key.startsWith("prepared:")).map(([key,value])=>[recordName(value).toLowerCase(),key]));
+ const select=slot=>spellSelectMarkup(slot,slot.options.filter(spell=>{
+  const selected=selectedNames.get(spell.name.toLowerCase());
+  return !selected||selected===slot.key;
+ }),active[slot.key]||"");
+ // Show the next empty picker and keep all chosen pickers editable.
+ const controls=(group,render=select)=>{
+  const next=group.find(slot=>!active[slot.key]);
+  return group.filter(slot=>active[slot.key]||slot===next).map(render).join("");
+ };
+ const count=(group,label)=>spellChoiceCount(group.filter(slot=>active[slot.key]).length,group.length,label);
+ const accordion=(id,title,progress,body)=>`<details class="spell-level-accordion" data-section="${id}"><summary><strong>${title}</strong>${progress}</summary><div class="spell-level-group">${body}</div></details>`;
+ const cards=(chosen,granted)=>
+  renderSelectedChoices(chosen,"spell")+
+  (granted.length?'<h4>Granted automatically</h4>'+renderSelectedChoices(granted.map(recordKey),"spell",{removable:false}):"");
+
+ const cantrips=slots.filter(slot=>slot.kind==="cantrip");
+ const choices=slots.filter(slot=>slot.kind==="choice");
+ const book=slots.filter(slot=>slot.kind==="book");
+ const secrets=slots.filter(slot=>slot.kind==="secrets");
+ const cantripGrants=grants.filter(spell=>Number(spell.level)===0);
+ const cantripBody=controls(cantrips)+cards(cantrips.map(slot=>active[slot.key]).filter(Boolean),cantripGrants);
+ const cantripMenu=cantripBody?accordion("spell-cantrips","Cantrips",count(cantrips,"chosen"),cantripBody):"";
+
+ const availableSlots=classSpellSlots();
+ const slotText=availableSlots.flatMap((amount,index)=>amount?[`Level ${index+1} × ${amount}`]:[]).join(" · ");
+ const slotsLabel=state.characterClass==="Warlock"?"Pact Magic slots":"Available spell slots";
+ const unlock=spellLevelUnlockCharacterLevel(1);
+ let slotBody=slotText?`<p><strong>${slotsLabel}</strong> · ${slotText}</p>`
+  :unlock?`<p>Spell slots unlock at level ${unlock}.</p>`:"<p>No spell slots are available.</p>";
+ const choiceLabel=capacity.known!==null?"known":"prepared";
+ let progress=choices.length?count(choices,choiceLabel):"";
+ if(choices.length)slotBody+=controls(choices);
+ if(secrets.length)slotBody+='<h4>Magical Secrets</h4>'+count(secrets,"chosen")+controls(secrets);
+
  if(book.length){
-  groups.push(groupMarkup("spellbook","Spellbook",book.filter(x=>active[x.key]).length+" / "+capacity.spellbook+" spells", [...new Set(book.map(x=>x.maxLevel))].map(max=>{const section=book.filter(x=>x.maxLevel===max);return groupMarkup("book-max-"+max,"Up to level "+max,section.filter(x=>active[x.key]).length+" / "+section.length+" chosen",controls(section))}).join("")));
-  const chosen=book.map(x=>exactRecord(spellCatalog.spells,active[x.key])).filter(Boolean),ps=Array.from({length:capacity.prepared},(_,i)=>({key:"prepared:"+i,label:"Prepared spell "+(i+1),options:chosen}));
-  const prepared=new Map(Object.entries(active).filter(([k])=>k.startsWith("prepared:")).map(([k,v])=>[v,k]));
-  groups.push(groupMarkup("wizard-prepared","Prepared Spells",ps.filter(x=>active[x.key]).length+" / "+capacity.prepared+" prepared",chosen.length?controls(ps,x=>spellSelectMarkup(x,chosen.filter(y=>!prepared.has(recordKey(y))||prepared.get(recordKey(y))===x.key),active[x.key]||"")):"<p>Add spells to your spellbook first.</p>"));
+  const chosen=book.map(slot=>exactRecord(spellCatalog.spells,active[slot.key])).filter(Boolean);
+  const prepared=new Map(Object.entries(active).filter(([key])=>key.startsWith("prepared:")).map(([key,value])=>[value,key]));
+  const preparation=Array.from({length:capacity.prepared},(_,index)=>({key:"prepared:"+index,label:"Prepared spell "+(index+1)}));
+  progress=count(preparation,"prepared");
+  slotBody+='<h4>Spellbook</h4>'+count(book,"recorded");
+  for(const max of new Set(book.map(slot=>slot.maxLevel))){
+   const section=book.filter(slot=>slot.maxLevel===max);
+   slotBody+=`<h5>Spells up to level ${max}</h5>`+controls(section);
+  }
+  slotBody+='<h4>Prepared Spells</h4>'+(chosen.length?controls(preparation,slot=>spellSelectMarkup(slot,
+   chosen.filter(spell=>!prepared.has(recordKey(spell))||prepared.get(recordKey(spell))===slot.key),active[slot.key]||"")):"<p>Add spells to your spellbook first.</p>");
  }
- if(state.characterClass==="Warlock")for(const n of [6,7,8,9]){const slot=slots.find(x=>x.key==="arcanum:"+n),unlock=arcanumUnlock(n);groups.push(groupMarkup("arcanum-"+n,"Mystic Arcanum · Level "+n,slot?(active[slot.key]?"Chosen":"Choose one"):"Unlocks at level "+unlock,slot?select(slot):"<p>Unlocks at character level "+unlock+". This is separate from Pact Magic slots.</p>",!slot))}
- if(grants.length)groups.push(groupMarkup("spell-grants","Granted Spells",grants.length+" · don't use choice capacity",renderSelectedChoices(grants.map(recordKey),"spell",{removable:false})));
- // Every spell level can be browsed without adding a spell to the build. A single
- // preview dropdown shows source-specific text, including future-level spells.
- const all=eligibleSpells(20);
- for(let n=0;n<=9;n++){
-  const records=all.filter(x=>Number(x.level)===n);if(!records.length)continue;
-  const unlock=n===0?spellLevelUnlockCharacterLevel(1):spellLevelUnlockCharacterLevel(n),locked=classLevelNumber()<unlock;
-   const preview=state.spellPreviewByLevel?.[n],record=exactRecord(records,preview);
-  groups.push(groupMarkup("spell-preview-"+n,n===0?"Preview cantrips":"Preview level "+n,locked?"Unlocks at level "+unlock:records.length+" options",'<label class="field"><select aria-label="Preview spell" data-spell-preview="'+n+'" id="spell-preview-'+n+'"><option value="">Choose…</option>'+records.map(x=>'<option value="'+escapeHtml(recordKey(x))+'" '+(recordKey(x)===preview?"selected":"")+'>'+escapeHtml(spellOptionLabel(x))+'</option>').join("")+'</select></label>'+(record?renderSelectedChoices([recordKey(record)],"spell",{removable:false}):""),locked));
+ if(state.characterClass==="Warlock"){
+  const arcanum=slots.filter(slot=>slot.kind==="arcanum");
+  const nextLevel=[6,7,8,9].map(arcanumUnlock).find(level=>level>classLevelNumber());
+  if(arcanum.length)slotBody+='<h4>Mystic Arcanum</h4>'+count(arcanum,"chosen")+
+   arcanum.map(slot=>`<h5>${escapeHtml(slot.label)}</h5>${select(slot)}`).join("");
+  if(nextLevel)slotBody+=`<p>${arcanum.length?"Next Mystic Arcanum unlocks":"Mystic Arcanum unlocks"} at level ${nextLevel}.</p>`;
  }
- const inactive=Object.entries(plan).filter(([k,v])=>v&&active[k]!==v);
- const inactiveText=inactive.length?'<div class="panel-card"><h3>Retained for later</h3><p>These selections are currently unavailable. They remain in your plan and will restore when eligible.</p><ul>'+inactive.map(([k,v])=>'<li>'+escapeHtml(recordName(v))+' <button type="button" data-discard-spell="'+escapeHtml(k)+'">Forget</button></li>').join("")+'</ul></div>':"";
- return '<p class="spell-capacity-summary">'+(state.characterClass==="Warlock"?"Pact Magic":"Spell slots")+': '+escapeHtml(slotText)+'</p><div class="spell-level-groups">'+groups.join("")+'</div>'+inactiveText;
+ const leveledChoices=slots.filter(slot=>slot.kind!=="cantrip").map(slot=>active[slot.key]).filter(Boolean);
+ slotBody+=cards(leveledChoices,grants.filter(spell=>Number(spell.level)>0));
+ const inactive=Object.entries(plan).filter(([key,value])=>value&&active[key]!==value);
+ const inactiveText=inactive.length?'<div class="panel-card"><h3>Retained for later</h3><p>These selections are currently unavailable. They remain in your plan and will restore when eligible.</p><ul>'+inactive.map(([key,value])=>'<li>'+escapeHtml(recordName(value))+' <button type="button" data-discard-spell="'+escapeHtml(key)+'">Forget</button></li>').join("")+'</ul></div>':"";
+ return '<div class="spell-level-groups">'+cantripMenu+accordion("spell-slots","Spell Slots",progress,slotBody)+'</div>'+inactiveText;
 }
 function updateSpellChoice(key,value){
  const plan=spellPlanForCurrentClass();if(value)plan[key]=value;else delete plan[key];reconcileSelectedSpells();
@@ -1614,7 +1640,7 @@ ${sectionHead('class')}<div class="planner-choice-section class-choice-section">
 ${sectionHead("skills")}${skillMarkup()}</details>
 ${sectionHead("feats")}${featPanelMarkup()}</details>
 ${sectionHead("gear")}${gearReady?gearMarkup():deferredMessage("gear")}</details>
-${isPotentialSpellcaster()?sectionHead("spells")+(textReady?renderSpellChoiceGroups()+'<div id="selectedSpellList">'+renderSelectedSpellGroups(state.selectedSpells)+'</div>':deferredMessage("spells"))+"</details>":""}
+${isPotentialSpellcaster()?sectionHead("spells")+(textReady?renderSpellChoiceGroups():deferredMessage("spells"))+"</details>":""}
 </div>`,
  abilities:()=>header("Ability Scores","Enter or assign your six ability scores. You can change them at any time.")+`<div class="panel-card"><h3>${labels[state.method]}</h3><p>${state.method==="standard"?"Assign each standard array value to one ability. Each number can be used once.":state.method==="pointbuy"?"Choose each score from the dropdown. The total cannot exceed 27 points.":state.method==="rolled"?"Enter the six final totals from your physical dice rolls.": "Enter the scores permitted by your table's house rules. Adventurer scores normally cap at 20."}</p></div>`+scoreCards()+`<div class="panel-actions"><button class="small-button" id="applyScores">Update sheet</button></div><div class="panel-card"><h3>Final ability modifiers</h3><div class="info-list">${abilities.map(a=>`<div class="info-row"><span>${a}</span><strong>${abilityScoreSummary(a)}</strong></div>`).join("")}</div></div>`,
  species:()=>header("Species","Choose a species from the dropdown and inspect its overview before deciding.")+`<div class="form-row"><div class="field"><label for="speciesSelect">Choose a species</label><select id="speciesSelect"><option value="">Select a species…</option>${builderSpeciesOptions().map(x=>`<option value="${x}" ${state.species===x?"selected":""}>${x}</option>`).join("")}</select></div><div class="field"><label for="speciesVariantSelect">Choose a variant / lineage</label><select id="speciesVariantSelect" ${state.species&&speciesVariantOptions(state.species).length?"":"disabled"}><option value="">${state.species&&speciesVariantOptions(state.species).length?"Select a variant…":"No variants available"}</option>${speciesVariantOptions(state.species).map(x=>`<option value="${escapeHtml(x)}" ${state.speciesVariant===x?"selected":""}>${escapeHtml(String(x).split(" · ")[0])}</option>`).join("")}</select></div></div><div class="field"><label>Ruleset</label><input disabled value="D&D ${state.edition} rules"></div><div id="speciesDetails" class="panel-card">${state.species?speciesSummary(state.species):"<h3>No species selected</h3><p>Choose an option to see its overview and traits to investigate.</p>"}</div><div class="panel-card"><h3>Species + class interaction</h3><p>${combinationSummary()}</p></div><div class="panel-actions"><button class="small-button" id="clearSpecies">Clear selection</button></div>`,
@@ -1657,7 +1683,6 @@ if(originMode)originMode.addEventListener("change",()=>{
 });
 panelEl.querySelectorAll("[data-flexible-species-ability]").forEach(el=>el.addEventListener("change",()=>{state.flexibleSpeciesAbilityPicks=state.flexibleSpeciesAbilityPicks||[];const index=Number(el.dataset.flexibleSpeciesAbility);if(el.value&&state.flexibleSpeciesAbilityPicks.some((v,i)=>i!==index&&v===el.value)){toast("Choose a different ability.");renderPanel(state.panel);return}state.flexibleSpeciesAbilityPicks[index]=el.value;saveDraftSilently();renderPanel(state.panel)}));
  panelEl.querySelectorAll("[data-spell-choice]").forEach(el=>el.addEventListener("change",()=>{updateSpellChoice(el.dataset.spellChoice,el.value);saveDraftSilently();renderPanel(state.panel)}));
- panelEl.querySelectorAll("[data-spell-preview]").forEach(el=>el.addEventListener("change",()=>{state.spellPreviewByLevel=state.spellPreviewByLevel||{};state.spellPreviewByLevel[el.dataset.spellPreview]=el.value;renderPanel(state.panel)}));
  panelEl.querySelectorAll("[data-discard-spell]").forEach(el=>el.addEventListener("click",()=>{delete spellPlanForCurrentClass()[el.dataset.discardSpell];reconcileSelectedSpells();renderPanel(state.panel)}));
  panelEl.querySelectorAll("[data-remove-spell]").forEach(el=>el.addEventListener("click",()=>{const plan=spellPlanForCurrentClass();for(const [key,value] of Object.entries(plan))if(value===el.dataset.removeSpell)delete plan[key];reconcileSelectedSpells();saveDraftSilently();renderPanel(state.panel)}));
  const weaponSelect=panelEl.querySelector("#equippedWeapon");if(weaponSelect)weaponSelect.addEventListener("change",()=>{state.equippedWeapon=weaponSelect.value;saveDraftSilently();renderPanel(state.panel)});
@@ -1818,7 +1843,7 @@ function sectionInfo(key){
  }
  case "spells":{
   const c=spellSelectionCapacity(),total=(state.characterClass==="Bard"&&state.edition==="2014"&&state.subclass==="College of Lore"&&state.subclassSource==="PHB"&&classLevelNumber()>=6?2:0)+c.cantrips+c.spellbook+(c.known??c.prepared??0)+c.arcanum.length,count=Object.keys(state.spellChoicesBySlot).length;
-  return ["Spellcasting",total?count+" / "+total:"Unlocks at level "+(spellLevelUnlockCharacterLevel(1)||"—"),!total?"Locked":count<total?"Incomplete":"Complete"];
+  return ["Spellcasting",total?count+" of "+total+" choices filled":"Unlocks at level "+(spellLevelUnlockCharacterLevel(1)||"—"),!total?"Locked":count<total?"Incomplete":"Complete"];
  }
  }
 }

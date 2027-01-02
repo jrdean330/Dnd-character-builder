@@ -138,20 +138,31 @@ test("mobile and rules regression suite",async t=>{
   assert.equal(run("spellSelectionCapacity().cantrips"),2);
   assert.ok(run('grantedSpellRecords().some(x=>x.name==="Mage Hand")'));
  });
- await t.test("locked selections survive level drop and restore; future spell preview doesn't add",()=>{
+ await t.test("locked selections survive level drop and restore without preview menus",()=>{
   build("Warlock",11);run('updateSpellChoice("arcanum:6","Circle of Death|XPHB")');
   assert.equal(run('state.spellChoicesBySlot["arcanum:6"]'),"Circle of Death|XPHB");
   run('state.characterLevel=10;reconcileSelectedSpells()');assert.equal(run('state.spellChoicesBySlot["arcanum:6"]'),undefined);
   assert.equal(run('spellPlanForCurrentClass()["arcanum:6"]'),"Circle of Death|XPHB");
   assert.match(run("renderSpellChoiceGroups()"),/Retained for later/);
   run('state.characterLevel=11;reconcileSelectedSpells()');assert.equal(run('state.spellChoicesBySlot["arcanum:6"]'),"Circle of Death|XPHB");
-  run('state.characterLevel=1;state.spellPreviewByLevel={6:"Circle of Death|XPHB"};reconcileSelectedSpells()');
-  assert.match(run("renderSpellChoiceGroups()"),/Unlocks at level 11/);
+  run('state.characterLevel=1;reconcileSelectedSpells()');
+  assert.match(run("renderSpellChoiceGroups()"),/Mystic Arcanum unlocks at level 11/);
+  assert.doesNotMatch(run("renderSpellChoiceGroups()"),/spell-preview|selected-spell-group/);
   assert.ok(!run('state.selectedSpells.includes("Circle of Death|XPHB")'));
+ });
+ await t.test("spell choices use only the cantrip and slot accordions with readable counts",()=>{
+  build("Wizard",5);run('updateSpellChoice("cantrip:0","Fire Bolt|XPHB");updateSpellChoice("book:0","Magic Missile|XPHB");updateSpellChoice("prepared:0","Magic Missile|XPHB")');
+  const html=run("renderSpellChoiceGroups()");
+  assert.deepEqual([...html.matchAll(/<details[^>]*data-section="([^"]+)"/g)].map(match=>match[1]),["spell-cantrips","spell-slots"]);
+  assert.match(html,/1 of 4<\/strong> chosen/);
+  assert.match(html,/1 of 9<\/strong> prepared/);
+  assert.match(html,/1 of 14<\/strong> recorded/);
+  assert.match(html,/data-remove-spell="Magic Missile\|XPHB"/);
+  assert.match(html,/When cast with a higher-level slot/);
  });
  await t.test("render overview for all classes and high-level spellcasters without error",()=>{
   for(const name of json('classRecordsForCurrentRuleset().map(x=>x.name)')){build(name,1);run('renderPanel("overview")');assert.match(el("sheetPanel").innerHTML,/Source key/)}
-  build("Wizard",20);run('renderPanel("overview")');assert.match(el("sheetPanel").innerHTML,/44 spells/);
+  build("Wizard",20);run('renderPanel("overview")');assert.match(el("sheetPanel").innerHTML,/0 of 44<\/strong> recorded/);
  });
  await t.test("World Tree Half-Orc accepts any skill and keeps fixed grants separate",()=>{
   build("Barbarian",3,"Path of the World Tree","XPHB");
@@ -223,7 +234,7 @@ test("mobile and rules regression suite",async t=>{
   assert.doesNotMatch(el("sheetPanel").innerHTML,/This background has no printed|Choose a class to see its subclass|Enter a score to see/);
   run('state.species="Human";state.speciesSource="XPHB"');
   assert.match(run("speciesDetailMarkup()"),/trait-details/);
-  assert.match(run("renderSpellChoiceGroups()"),/Unlocks at level/);
+  assert.match(run("renderSpellChoiceGroups()"),/Available spell slots/);
  });
  await t.test("all 1,296 possible 4d6 results drop exactly one lowest die",()=>{
   for(let i=0;i<1296;i++){
