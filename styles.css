@@ -545,3 +545,7 @@ body *{font-weight:700;-webkit-text-stroke:.32px #000;text-shadow:0 1px 1px #000
 [data-section="spells"] .spell-level-group h4,
 [data-section="spells"] .spell-level-group h5{margin:8px 0 2px;color:var(--gold2)}
 [data-section="spells"] .section-copy small{font-size:14px;font-weight:650;color:#f5ecda}
+
+
+[data-section="spells"] .spell-level-group>.spell-level-accordion{margin-top:8px}
+[data-section="spells"] .spell-level-accordion>summary>.spell-level-count{margin-left:auto;color:var(--text)}

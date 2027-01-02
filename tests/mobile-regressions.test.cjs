@@ -146,19 +146,34 @@ test("mobile and rules regression suite",async t=>{
   assert.match(run("renderSpellChoiceGroups()"),/Retained for later/);
   run('state.characterLevel=11;reconcileSelectedSpells()');assert.equal(run('state.spellChoicesBySlot["arcanum:6"]'),"Circle of Death|XPHB");
   run('state.characterLevel=1;reconcileSelectedSpells()');
-  assert.match(run("renderSpellChoiceGroups()"),/Mystic Arcanum unlocks at level 11/);
+  assert.doesNotMatch(run("renderSpellChoiceGroups()"),/data-section="spell-level-6"/);
   assert.doesNotMatch(run("renderSpellChoiceGroups()"),/spell-preview|selected-spell-group/);
   assert.ok(!run('state.selectedSpells.includes("Circle of Death|XPHB")'));
  });
- await t.test("spell choices use only the cantrip and slot accordions with readable counts",()=>{
+ await t.test("spell choices use unlocked level accordions with readable shared counts",()=>{
   build("Wizard",5);run('updateSpellChoice("cantrip:0","Fire Bolt|XPHB");updateSpellChoice("book:0","Magic Missile|XPHB");updateSpellChoice("prepared:0","Magic Missile|XPHB")');
   const html=run("renderSpellChoiceGroups()");
-  assert.deepEqual([...html.matchAll(/<details[^>]*data-section="([^"]+)"/g)].map(match=>match[1]),["spell-cantrips","spell-slots"]);
+  assert.deepEqual([...html.matchAll(/<details[^>]*data-section="([^"]+)"/g)].map(match=>match[1]),["spell-cantrips","spell-slots","spell-level-1","spell-level-2","spell-level-3"]);
   assert.match(html,/1 of 4<\/strong> chosen/);
   assert.match(html,/1 of 9<\/strong> prepared/);
   assert.match(html,/1 of 14<\/strong> recorded/);
   assert.match(html,/data-remove-spell="Magic Missile\|XPHB"/);
   assert.match(html,/When cast with a higher-level slot/);
+ });
+ await t.test("level pickers share capacity and higher spell menus follow character level",()=>{
+  build("Cleric",1);
+  assert.match(run("renderSpellChoiceGroups()"),/data-section="spell-level-1"/);
+  assert.doesNotMatch(run("renderSpellChoiceGroups()"),/data-section="spell-level-2"/);
+  run('state.characterLevel=3;updateSpellChoice("choice:0","Aid|XPHB")');
+  const html=run("renderSpellChoiceGroups()");
+  assert.match(html,/data-section="spell-level-2"/);
+  assert.doesNotMatch(html,/data-section="spell-level-3"/);
+  assert.match(html,/1 of 6<\/strong> prepared/);
+  assert.match(html,/id="spell-choice-1-level-1" data-spell-choice="choice:1"/);
+  assert.match(html,/id="spell-choice-1-level-2" data-spell-choice="choice:1"/);
+  run('state.characterLevel=1;reconcileSelectedSpells()');
+  assert.doesNotMatch(run("renderSpellChoiceGroups()"),/data-section="spell-level-2"/);
+  assert.match(run("renderSpellChoiceGroups()"),/Retained for later/);
  });
  await t.test("render overview for all classes and high-level spellcasters without error",()=>{
   for(const name of json('classRecordsForCurrentRuleset().map(x=>x.name)')){build(name,1);run('renderPanel("overview")');assert.match(el("sheetPanel").innerHTML,/Source key/)}
